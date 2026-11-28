@@ -1,28 +1,36 @@
 const nodemailer = require("nodemailer");
+const { getAppConfig, onAppConfigChange } = require("./appConfig");
 
-const SMTP_HOST = process.env.SMTP_HOST;
-const SMTP_PORT = parseInt(process.env.SMTP_PORT || "587", 10);
-const SMTP_USER = process.env.SMTP_USER;
-const SMTP_PASS = process.env.SMTP_PASS;
-const SMTP_FROM = process.env.SMTP_FROM;
-const BASE_PATH = process.env.BASE_PATH || "/";
-const APP_URL = process.env.APP_URL || `http://localhost:5173${BASE_PATH}`.replace(/\/+$/, "");
-
+// SMTP settings and the app URL are managed in the admin panel (settings
+// table). The transporter is rebuilt whenever those settings change.
 let transporter = null;
+onAppConfigChange(() => {
+    transporter = null;
+});
 
 function getTransporter() {
-    if (!transporter && SMTP_HOST && SMTP_USER && SMTP_PASS) {
+    const config = getAppConfig();
+    if (!config) return null;
+    const { smtpHost, smtpPort, smtpUser, smtpPass } = config;
+    if (!transporter && smtpHost && smtpUser && smtpPass) {
         transporter = nodemailer.createTransport({
-            host: SMTP_HOST,
-            port: SMTP_PORT,
-            secure: SMTP_PORT === 465,
+            host: smtpHost,
+            port: smtpPort,
+            secure: smtpPort === 465,
             auth: {
-                user: SMTP_USER,
-                pass: SMTP_PASS,
+                user: smtpUser,
+                pass: smtpPass,
             },
         });
     }
     return transporter;
+}
+
+function appUrl() {
+    const config = getAppConfig();
+    if (config && config.appUrl) return config.appUrl;
+    const basePath = (process.env.BASE_PATH || "/").trim();
+    return `http://localhost:5173${basePath}`.replace(/\/+$/, "");
 }
 
 /**
@@ -37,7 +45,7 @@ async function sendEmail({ to, subject, html, text }) {
 
     try {
         await t.sendMail({
-            from: SMTP_FROM,
+            from: getAppConfig().smtpFrom || getAppConfig().smtpUser,
             to,
             subject,
             text,
@@ -55,7 +63,7 @@ async function sendEmail({ to, subject, html, text }) {
  * The link points to the web reset password page.
  */
 async function sendPasswordResetEmail(email, token, name) {
-    const resetLink = `${APP_URL}/reset-password?token=${token}`;
+    const resetLink = `${appUrl()}/reset-password?token=${token}`;
 
     const subject = "Reset your Japam108 password";
     const text = `Hi ${name || ""},\n\nYou requested a password reset for your Japam108 account.\n\nClick the link below to reset your password:\n${resetLink}\n\nThis link expires in 1 hour.\n\nIf you didn't request this, please ignore this email.\n\n— The Japam108 Team`;

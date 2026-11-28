@@ -13,7 +13,13 @@ function requireAuth(req, res, next) {
     const token = auth.slice(7);
 
     try {
-        req.admin = verifyToken(token);
+        const payload = verifyToken(token);
+        // App tokens are signed with the same secret, so reject them here;
+        // otherwise any app user could call the admin routes.
+        if (payload.role === "user") {
+            throw new Error("Not an admin token.");
+        }
+        req.admin = payload;
         next();
     } catch (err) {
         return res.status(401).json({

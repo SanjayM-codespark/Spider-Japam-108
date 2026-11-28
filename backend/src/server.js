@@ -20,6 +20,8 @@ const subscriptionsRoutes = require("./routes/subscriptions.routes");
 const helpsRoutes = require("./routes/helps.routes");
 const helpsPublicRoutes = require("./routes/helpsPublic.routes");
 const settingsRoutes = require("./routes/settings.routes");
+const settingsPublicRoutes = require("./routes/settingsPublic.routes");
+const { loadAppConfig } = require("./services/appConfig");
 const sacredLibraryRoutes = require("./routes/sacredLibrary.routes");
 const categoriesRoutes = require("./routes/categories.routes");
 const subcategoriesRoutes = require("./routes/subcategories.routes");
@@ -89,7 +91,7 @@ api.use("/", helpsPublicRoutes);
 // published content in active categories.
 api.use("/", libraryPublicRoutes);
 // Public settings, served as /api/settings (the frontend calls this one).
-api.use("/", settingsRoutes);
+api.use("/", settingsPublicRoutes);
 // App account endpoints for the mobile app: register, login and me.
 api.use("/", userAuthRoutes);
 
@@ -179,6 +181,7 @@ app.listen(PORT, () => {
 
     console.log("[db] connecting...");
     initDb()
+        .then(() => loadAppConfig())
         .then(() => {
             dbState.ready = true;
             console.log("[db] CONNECTED, database ready");

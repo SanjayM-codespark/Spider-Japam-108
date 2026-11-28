@@ -1,17 +1,45 @@
 const { query } = require("../config/db");
+const {
+    ENVIRONMENTS,
+    ENV_PREFIX,
+    PROFILE_FIELDS,
+    CONFIG_COLUMNS,
+    normalizeEnv,
+    loadAppConfig,
+} = require("../services/appConfig");
 
+const MODES = ["live", "test"];
+
+async function readSettingsRow() {
+    const result = await query("SELECT * FROM settings WHERE id = 1");
+    return result.rows[0] || {};
+}
+
+/**
+ * Public settings (no auth): only what the website and the app need to show.
+ * Credentials are never included here.
+ */
+async function getPublicSettings(req, res) {
+    try {
+        const row = await readSettingsRow();
+        return res.json({
+            success: true,
+            settings: {
+                app_name: row.app_name || "Japam108",
+                playstore_link: row.playstore_link || "",
+                app_store_link: row.app_store_link || "",
+            },
+        });
+    } catch (err) {
+        console.error("Get public settings error:", err);
+        return res.status(500).json({ success: false, message: "Failed to fetch settings." });
+    }
+}
+
+/** Full settings for the admin panel (requires an admin token). */
 async function getSettings(req, res) {
     try {
-        const result = await query(
-            `SELECT app_name, playstore_link, app_store_link,
-                    razorpay_live_key, razorpay_live_secret,
-                    razorpay_test_key, razorpay_test_secret,
-                    razorpay_mode,
-                    admob_android_key, admob_ios_key,
-                    updated_at
-             FROM settings WHERE id = 1`
-        );
-        const row = result.rows[0] || {};
+        const row = await readSettingsRow();
 
         return res.json({
             success: true,
@@ -21,7 +49,7 @@ async function getSettings(req, res) {
                 app_store_link: row.app_store_link || "",
                 updated_at: row.updated_at || null,
                 razorpay: {
-                    mode: ["live", "test"].includes(row.razorpay_mode) ? row.razorpay_mode : "test",
+                    mode: MODES.includes(row.razorpay_mode) ? row.razorpay_mode : "test",
                     live: {
                         key: row.razorpay_live_key || "",
                         secret: row.razorpay_live_secret || "",
@@ -31,10 +59,22 @@ async function getSettings(req, res) {
                         secret: row.razorpay_test_secret || "",
                     },
                 },
-                admob: {
-                    android: row.admob_android_key || "",
-                    ios: row.admob_ios_key || "",
+                smtp: {
+                    host: row.smtp_host || "",
+                    port: row.smtp_port || "",
+                    user: row.smtp_user || "",
+                    pass: row.smtp_pass || "",
+                    from: row.smtp_from || "",
                 },
+                app_env: normalizeEnv(row.app_env),
+                environments: Object.fromEntries(
+                    ENVIRONMENTS.map((env) => [
+                        env,
+                        Object.fromEntries(
+                            PROFILE_FIELDS.map((field) => [field, row[`${ENV_PREFIX[env]}_${field}`] || ""])
+                        ),
+                    ])
+                ),
             },
         });
     } catch (err) {
@@ -46,58 +86,70 @@ async function getSettings(req, res) {
     }
 }
 
+function text(value, fallback) {
+    return String(value ?? fallback ?? "").trim();
+}
+
 async function updateSettings(req, res) {
     const body = req.body || {};
 
     try {
-        const current = await query("SELECT * FROM settings WHERE id = 1");
-        const row = current.rows[0] || {};
+        const row = await readSettingsRow();
 
-        const app_name = body.app_name ?? row.app_name ?? "Japam108";
-        if (!app_name || !app_name.trim()) {
+        const app_name = text(body.app_name, row.app_name || "Japam108");
+        if (!app_name) {
             return res.status(400).json({
                 success: false,
                 message: "App name is required.",
             });
         }
 
-        const playstore_link = body.playstore_link ?? row.playstore_link ?? "";
-        const app_store_link = body.app_store_link ?? row.app_store_link ?? "";
-        const razorpay_live_key = body.razorpay_live_key ?? row.razorpay_live_key ?? "";
-        const razorpay_live_secret = body.razorpay_live_secret ?? row.razorpay_live_secret ?? "";
-        const razorpay_test_key = body.razorpay_test_key ?? row.razorpay_test_key ?? "";
-        const razorpay_test_secret = body.razorpay_test_secret ?? row.razorpay_test_secret ?? "";
-        const razorpay_mode =
-            body.razorpay_mode && ["live", "test"].includes(body.razorpay_mode)
-                ? body.razorpay_mode
-                : ["live", "test"].includes(row.razorpay_mode)
-                    ? row.razorpay_mode
-                    : "test";
-        const admob_android_key = body.admob_android_key ?? row.admob_android_key ?? "";
-        const admob_ios_key = body.admob_ios_key ?? row.admob_ios_key ?? "";
+        const smtp_port = text(body.smtp_port, row.smtp_port);
+        if (smtp_port && !/^\d{1,5}$/.test(smtp_port)) {
+            return res.status(400).json({ success: false, message: "SMTP port must be a number." });
+        }
 
+        for (const env of ENVIRONMENTS) {
+            const col = `${ENV_PREFIX[env]}_jwt_expires_in`;
+            const value = text(body[col], row[col]);
+            if (value && !/^\d+\s*[smhdwy]?$/i.test(value)) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Login session length (${env}) must look like 7d, 12h or 3600.`,
+                });
+            }
+        }
+
+        const razorpay_mode = MODES.includes(body.razorpay_mode)
+            ? body.razorpay_mode
+            : MODES.includes(row.razorpay_mode)
+                ? row.razorpay_mode
+                : "test";
+
+        const values = {
+            app_name,
+            playstore_link: text(body.playstore_link, row.playstore_link),
+            app_store_link: text(body.app_store_link, row.app_store_link),
+            razorpay_live_key: text(body.razorpay_live_key, row.razorpay_live_key),
+            razorpay_live_secret: text(body.razorpay_live_secret, row.razorpay_live_secret),
+            razorpay_test_key: text(body.razorpay_test_key, row.razorpay_test_key),
+            razorpay_test_secret: text(body.razorpay_test_secret, row.razorpay_test_secret),
+            razorpay_mode,
+            app_env: ENVIRONMENTS.includes(body.app_env) ? body.app_env : normalizeEnv(row.app_env),
+        };
+        for (const col of CONFIG_COLUMNS) {
+            values[col] = text(body[col], row[col]);
+        }
+        values.smtp_port = smtp_port;
+
+        const keys = Object.keys(values);
+        const sets = keys.map((k, i) => `${k} = $${i + 1}`).join(", ");
         await query(
-            `UPDATE settings
-             SET app_name = $1, playstore_link = $2, app_store_link = $3,
-                 razorpay_live_key = $4, razorpay_live_secret = $5,
-                 razorpay_test_key = $6, razorpay_test_secret = $7,
-                 razorpay_mode = $8,
-                 admob_android_key = $9, admob_ios_key = $10,
-                 updated_at = NOW()
-             WHERE id = 1`,
-            [
-                app_name.trim(),
-                (playstore_link || "").trim(),
-                (app_store_link || "").trim(),
-                (razorpay_live_key || "").trim(),
-                (razorpay_live_secret || "").trim(),
-                (razorpay_test_key || "").trim(),
-                (razorpay_test_secret || "").trim(),
-                razorpay_mode,
-                (admob_android_key || "").trim(),
-                (admob_ios_key || "").trim(),
-            ]
+            `UPDATE settings SET ${sets}, updated_at = NOW() WHERE id = 1`,
+            keys.map((k) => values[k])
         );
+
+        await loadAppConfig();
 
         return res.json({
             success: true,
@@ -112,4 +164,4 @@ async function updateSettings(req, res) {
     }
 }
 
-module.exports = { getSettings, updateSettings };
+module.exports = { getPublicSettings, getSettings, updateSettings };

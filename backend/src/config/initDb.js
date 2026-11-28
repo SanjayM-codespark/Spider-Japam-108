@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const { query } = require("./db");
+const { migrateAppConfig } = require("../services/appConfig");
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
@@ -271,8 +272,6 @@ async function initDb() {
             razorpay_test_key TEXT DEFAULT '',
             razorpay_test_secret TEXT DEFAULT '',
             razorpay_mode TEXT DEFAULT 'test',
-            admob_android_key TEXT DEFAULT '',
-            admob_ios_key TEXT DEFAULT '',
             updated_at TIMESTAMPTZ DEFAULT NOW()
         )
     `);
@@ -282,8 +281,9 @@ async function initDb() {
     await query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS razorpay_test_key TEXT DEFAULT ''`);
     await query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS razorpay_test_secret TEXT DEFAULT ''`);
     await query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS razorpay_mode TEXT DEFAULT 'test'`);
-    await query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS admob_android_key TEXT DEFAULT ''`);
-    await query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS admob_ios_key TEXT DEFAULT ''`);
+    // AdMob keys were removed from the admin panel.
+    await query(`ALTER TABLE settings DROP COLUMN IF EXISTS admob_android_key`);
+    await query(`ALTER TABLE settings DROP COLUMN IF EXISTS admob_ios_key`);
 
     const existingSettings = await query("SELECT id FROM settings WHERE id = 1");
     if (existingSettings.rowCount === 0) {
@@ -297,6 +297,10 @@ async function initDb() {
             ]
         );
     }
+
+    // SMTP, app URL and JWT settings live in the settings table (edited in the
+    // admin panel); this also imports any values still set in .env.
+    await migrateAppConfig();
 
     const existing = await query("SELECT id FROM admins LIMIT 1");
     if (existing.rowCount > 0) {

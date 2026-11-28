@@ -2,12 +2,28 @@ import { useEffect, useState } from 'react'
 import { Button, Card, FormField, Input, PasswordInput } from '../../components/ui/index.js'
 import { apiFetch } from '../../api.js'
 
+// Each environment has its own app URL, deep link scheme and login session
+// length; the "Active environment" switch decides which one the server uses.
+const ENVIRONMENTS = [
+    { key: 'development', label: 'Development (local)', prefix: 'dev', urlPlaceholder: 'http://localhost:5173/japam108' },
+    { key: 'production', label: 'Production', prefix: 'prod', urlPlaceholder: 'https://example.com/japam108' },
+]
+const PROFILE_FIELDS = ['app_url', 'deep_link_scheme', 'jwt_expires_in']
+const EMPTY_ENVIRONMENTS = Object.fromEntries(
+    ENVIRONMENTS.map(({ key }) => [key, Object.fromEntries(PROFILE_FIELDS.map((f) => [f, '']))]),
+)
+
 function Settings({ section = 'general' }) {
     const [appName, setAppName] = useState('')
     const [playstoreLink, setPlaystoreLink] = useState('')
     const [appStoreLink, setAppStoreLink] = useState('')
-    const [admobAndroidKey, setAdmobAndroidKey] = useState('')
-    const [admobIosKey, setAdmobIosKey] = useState('')
+    const [appEnv, setAppEnv] = useState('development')
+    const [environments, setEnvironments] = useState(EMPTY_ENVIRONMENTS)
+    const [smtpHost, setSmtpHost] = useState('')
+    const [smtpPort, setSmtpPort] = useState('')
+    const [smtpUser, setSmtpUser] = useState('')
+    const [smtpPass, setSmtpPass] = useState('')
+    const [smtpFrom, setSmtpFrom] = useState('')
     const [razorpayLiveKey, setRazorpayLiveKey] = useState('')
     const [razorpayLiveSecret, setRazorpayLiveSecret] = useState('')
     const [razorpayTestKey, setRazorpayTestKey] = useState('')
@@ -18,12 +34,30 @@ function Settings({ section = 'general' }) {
     const [error, setError] = useState('')
     const [message, setMessage] = useState('')
 
+    const updateEnvironment = (env, field, value) => {
+        setEnvironments((prev) => ({ ...prev, [env]: { ...prev[env], [field]: value } }))
+    }
+
     const applySettings = (settings) => {
         setAppName(settings.app_name || '')
         setPlaystoreLink(settings.playstore_link || '')
         setAppStoreLink(settings.app_store_link || '')
-        setAdmobAndroidKey(settings.admob?.android || '')
-        setAdmobIosKey(settings.admob?.ios || '')
+        setAppEnv(settings.app_env === 'production' ? 'production' : 'development')
+        setEnvironments(
+            Object.fromEntries(
+                ENVIRONMENTS.map(({ key }) => [
+                    key,
+                    Object.fromEntries(
+                        PROFILE_FIELDS.map((f) => [f, settings.environments?.[key]?.[f] || '']),
+                    ),
+                ]),
+            ),
+        )
+        setSmtpHost(settings.smtp?.host || '')
+        setSmtpPort(settings.smtp?.port || '')
+        setSmtpUser(settings.smtp?.user || '')
+        setSmtpPass(settings.smtp?.pass || '')
+        setSmtpFrom(settings.smtp?.from || '')
         setRazorpayLiveKey(settings.razorpay?.live?.key || '')
         setRazorpayLiveSecret(settings.razorpay?.live?.secret || '')
         setRazorpayTestKey(settings.razorpay?.test?.key || '')
@@ -91,8 +125,17 @@ function Settings({ section = 'general' }) {
                     app_name: appName.trim(),
                     playstore_link: playstoreLink.trim(),
                     app_store_link: appStoreLink.trim(),
-                    admob_android_key: admobAndroidKey.trim(),
-                    admob_ios_key: admobIosKey.trim(),
+                    app_env: appEnv,
+                    ...Object.fromEntries(
+                        ENVIRONMENTS.flatMap(({ key, prefix }) =>
+                            PROFILE_FIELDS.map((f) => [`${prefix}_${f}`, environments[key][f].trim()]),
+                        ),
+                    ),
+                    smtp_host: smtpHost.trim(),
+                    smtp_port: String(smtpPort).trim(),
+                    smtp_user: smtpUser.trim(),
+                    smtp_pass: smtpPass.trim(),
+                    smtp_from: smtpFrom.trim(),
                     razorpay_live_key: razorpayLiveKey.trim(),
                     razorpay_live_secret: razorpayLiveSecret.trim(),
                     razorpay_test_key: razorpayTestKey.trim(),
@@ -117,7 +160,7 @@ function Settings({ section = 'general' }) {
     const subtitle =
         section === 'payment'
             ? 'Razorpay live and test credentials'
-            : 'App name and store links used across the project'
+            : 'App name, store links, app configuration and email (SMTP)'
 
     return (
         <Card
@@ -165,23 +208,122 @@ function Settings({ section = 'general' }) {
                             </FormField>
 
                             <div className="demo__gap" />
-                            <h3 className="demo__settings-heading">Google AdMob Keys</h3>
-                            <FormField label="Android AdMob key" id="settings-admob-android">
-                                <Input
-                                    id="settings-admob-android"
-                                    value={admobAndroidKey}
-                                    onChange={(e) => setAdmobAndroidKey(e.target.value)}
-                                    placeholder="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"
-                                />
+                            <h3 className="demo__settings-heading">Environment</h3>
+                            <FormField label="Active environment" id="settings-app-env">
+                                <div className="demo__payment-mode" role="radiogroup">
+                                    {ENVIRONMENTS.map(({ key, label }) => (
+                                        <label
+                                            key={key}
+                                            className={`demo__mode-option${appEnv === key ? ' demo__mode-option--active' : ''}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="app-env"
+                                                value={key}
+                                                checked={appEnv === key}
+                                                onChange={() => setAppEnv(key)}
+                                            />
+                                            {label}
+                                        </label>
+                                    ))}
+                                </div>
                             </FormField>
 
+                            {ENVIRONMENTS.map(({ key, label, urlPlaceholder }) => (
+                                <div key={key}>
+                                    <div className="demo__gap" />
+                                    <h3 className="demo__settings-heading">
+                                        {label} Configuration{appEnv === key ? ' (active)' : ''}
+                                    </h3>
+                                    <FormField
+                                        label="App URL (used in password reset emails)"
+                                        id={`settings-${key}-app-url`}
+                                    >
+                                        <Input
+                                            id={`settings-${key}-app-url`}
+                                            value={environments[key].app_url}
+                                            onChange={(e) => updateEnvironment(key, 'app_url', e.target.value)}
+                                            placeholder={urlPlaceholder}
+                                        />
+                                    </FormField>
+
+                                    <div className="demo__gap" />
+                                    <div className="demo__row">
+                                        <FormField label="Deep link scheme" id={`settings-${key}-deep-link`}>
+                                            <Input
+                                                id={`settings-${key}-deep-link`}
+                                                value={environments[key].deep_link_scheme}
+                                                onChange={(e) =>
+                                                    updateEnvironment(key, 'deep_link_scheme', e.target.value)
+                                                }
+                                                placeholder="e.g. japam108"
+                                            />
+                                        </FormField>
+                                        <FormField label="Login session length" id={`settings-${key}-jwt-expires`}>
+                                            <Input
+                                                id={`settings-${key}-jwt-expires`}
+                                                value={environments[key].jwt_expires_in}
+                                                onChange={(e) =>
+                                                    updateEnvironment(key, 'jwt_expires_in', e.target.value)
+                                                }
+                                                placeholder="e.g. 7d"
+                                            />
+                                        </FormField>
+                                    </div>
+                                </div>
+                            ))}
+
                             <div className="demo__gap" />
-                            <FormField label="iOS AdMob key" id="settings-admob-ios">
+                            <h3 className="demo__settings-heading">Email (SMTP)</h3>
+                            <div className="demo__row">
+                                <FormField label="SMTP host" id="settings-smtp-host">
+                                    <Input
+                                        id="settings-smtp-host"
+                                        value={smtpHost}
+                                        onChange={(e) => setSmtpHost(e.target.value)}
+                                        placeholder="smtp.example.com"
+                                    />
+                                </FormField>
+                                <FormField label="SMTP port" id="settings-smtp-port">
+                                    <Input
+                                        id="settings-smtp-port"
+                                        value={smtpPort}
+                                        onChange={(e) => setSmtpPort(e.target.value)}
+                                        placeholder="587"
+                                        inputMode="numeric"
+                                    />
+                                </FormField>
+                            </div>
+
+                            <div className="demo__gap" />
+                            <div className="demo__row">
+                                <FormField label="SMTP username" id="settings-smtp-user">
+                                    <Input
+                                        id="settings-smtp-user"
+                                        value={smtpUser}
+                                        onChange={(e) => setSmtpUser(e.target.value)}
+                                        placeholder="user@example.com"
+                                        autoComplete="off"
+                                    />
+                                </FormField>
+                                <FormField label="SMTP password" id="settings-smtp-pass">
+                                    <PasswordInput
+                                        id="settings-smtp-pass"
+                                        value={smtpPass}
+                                        onChange={(e) => setSmtpPass(e.target.value)}
+                                        placeholder="SMTP password"
+                                        autoComplete="new-password"
+                                    />
+                                </FormField>
+                            </div>
+
+                            <div className="demo__gap" />
+                            <FormField label="From address" id="settings-smtp-from">
                                 <Input
-                                    id="settings-admob-ios"
-                                    value={admobIosKey}
-                                    onChange={(e) => setAdmobIosKey(e.target.value)}
-                                    placeholder="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"
+                                    id="settings-smtp-from"
+                                    value={smtpFrom}
+                                    onChange={(e) => setSmtpFrom(e.target.value)}
+                                    placeholder='"Japam108" <no-reply@example.com>'
                                 />
                             </FormField>
                         </>
