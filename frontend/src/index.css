@@ -202,3 +202,44 @@ code {
     padding: 24px;
   }
 }
+
+/* Server problem banner (components/ServerStatusBanner.jsx) */
+.server-status {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: #fdecec;
+  color: #b42318;
+  border-bottom: 1px solid rgba(180, 35, 24, 0.35);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.server-status i {
+  margin-top: 3px;
+}
+
+.server-status strong {
+  display: block;
+  color: #912018;
+}
+
+.server-status span {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-color-scheme: dark) {
+  .server-status {
+    background: #3a1513;
+    color: #fca5a5;
+    border-bottom-color: rgba(252, 165, 165, 0.35);
+  }
+
+  .server-status strong {
+    color: #fecaca;
+  }
+}

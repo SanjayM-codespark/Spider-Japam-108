@@ -6,6 +6,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy.jsx'
 import TermsOfService from './pages/TermsOfService.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import { getToken } from './api.js'
+import ServerStatusBanner from './components/ServerStatusBanner.jsx'
 
 function ProtectedRoute() {
   return getToken() ? <AdminDashboard /> : <Navigate to="/admin" replace />
@@ -17,6 +18,8 @@ function LoginRoute() {
 
 function App() {
   return (
+    <>
+    <ServerStatusBanner />
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -27,6 +30,7 @@ function App() {
       <Route path="/admin/:section" element={<ProtectedRoute />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 

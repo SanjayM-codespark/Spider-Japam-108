@@ -75,6 +75,20 @@ if (BASE_PATH) {
 
 const api = express.Router();
 
+// While the database is down, answer every API call (except the status check
+// at /api/) with a clear 503 and the real reason, instead of letting each
+// route fail on its own with a vague message. The admin panel shows this
+// reason in a banner.
+api.use((req, res, next) => {
+    if (dbState.ready || req.path === "/") return next();
+    return res.status(503).json({
+        success: false,
+        message: dbState.error
+            ? `Database unavailable: ${dbState.error.message}. Fix the DB_* values in backend/.env and restart the app.`
+            : "Database is still connecting. Please try again in a moment.",
+    });
+});
+
 api.use("/admin", adminAuthRoutes);
 api.use("/admin", usersRoutes);
 api.use("/admin", subscriptionsRoutes);
