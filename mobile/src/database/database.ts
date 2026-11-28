@@ -51,6 +51,63 @@ export interface RemoteNaamInput {
 let dbPromise: Promise<any> | null = null;
 let writeQueue: Promise<any> = Promise.resolve();
 
+/**
+ * Whose counting the app is showing. Counts, totals, the daily log and meditation
+ * time live only in this phone's database and are stored against the id of the
+ * signed-in account, so two accounts on one phone keep separate figures. 0 is
+ * used while nobody is signed in.
+ */
+let activeUserId = 0;
+
+/**
+ * Columns of a naam, with the active user's count and total_beads laid over it.
+ * The naam table itself is shared by every account on the phone; the progress
+ * lives in naam_progress, one row per user per naam.
+ */
+const NAAM_SELECT = `SELECT n.id, n.name, n.mantra, n.bead_count, n.daily_goal,
+  n.weekly_goal, n.monthly_goal, n.yearly_goal, n.is_selected, n.is_default,
+  n.remote_id, n.content_id, n.user_id, n.synced, n.created_at,
+  COALESCE(p.count, 0) AS count, COALESCE(p.total_beads, 0) AS total_beads
+  FROM naam n
+  LEFT JOIN naam_progress p ON p.naam_id = n.id AND p.user_id = ?`;
+
+/**
+ * Switch the app to an account (or to 0 when signed out). The first account to
+ * sign in on a phone adopts whatever was counted before accounts kept their own
+ * figures, so an upgrade does not make existing counts disappear.
+ */
+export const setActiveUser = async (userId: number | null): Promise<void> => {
+  activeUserId = userId ?? 0;
+  if (!activeUserId) {
+    return;
+  }
+  const database = await getDatabase();
+  const adopted = await database.execute(
+    "SELECT value FROM settings WHERE key = 'legacy_counts_adopted'",
+  );
+  if (((adopted.rows as unknown[]) ?? []).length > 0) {
+    return;
+  }
+  // The flag is set first; an adoption that fails half way would otherwise be
+  // retried by the next account to sign in and hand them the first one's counts.
+  await database.execute(
+    "INSERT INTO settings (key, value) VALUES ('legacy_counts_adopted', '1')",
+  );
+  for (const table of ['count_daily', 'sessions', 'naam_progress']) {
+    await database.execute(`UPDATE ${table} SET user_id = ? WHERE user_id = 0`, [
+      activeUserId,
+    ]);
+  }
+};
+
+/** Remove everything counted by one account, e.g. when the account is deleted. */
+export const clearUserData = async (userId: number): Promise<void> => {
+  const database = await getDatabase();
+  for (const table of ['count_daily', 'sessions', 'naam_progress']) {
+    await database.execute(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
+  }
+};
+
 export const getDatabase = (): Promise<any> => {
   if (!dbPromise) {
     dbPromise = (async () => {
@@ -114,17 +171,31 @@ const createTable = async (database: any) => {
 
   await database.execute(
     `CREATE TABLE IF NOT EXISTS count_daily (
+      user_id INTEGER NOT NULL DEFAULT 0,
       naam_id INTEGER NOT NULL,
       date TEXT NOT NULL,
       count INTEGER DEFAULT 0,
       from_backfill INTEGER DEFAULT 0,
-      PRIMARY KEY (naam_id, date)
+      PRIMARY KEY (user_id, naam_id, date)
+    )`,
+  );
+
+  // Running count and completed beads per user per naam.
+  await database.execute(
+    `CREATE TABLE IF NOT EXISTS naam_progress (
+      user_id INTEGER NOT NULL DEFAULT 0,
+      naam_id INTEGER NOT NULL,
+      count INTEGER DEFAULT 0,
+      total_beads INTEGER DEFAULT 0,
+      PRIMARY KEY (user_id, naam_id)
     )`,
   );
 
   await database.execute(
     `CREATE TABLE IF NOT EXISTS sessions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL DEFAULT 0,
+      naam_id INTEGER,
       date TEXT NOT NULL,
       duration_seconds INTEGER NOT NULL DEFAULT 0
     )`,
@@ -238,6 +309,55 @@ const createTable = async (database: any) => {
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_naam_remote_id ON naam(remote_id)',
   );
 
+  // Counting used to be shared by everyone using the phone. Give the daily log
+  // and the sessions a user id (0 for what was counted before), and move each
+  // naam's running count into naam_progress.
+  const dailyCols = (
+    await database.execute('PRAGMA table_info(count_daily)')
+  ).rows.map((row: any) => row.name);
+  if (!dailyCols.includes('user_id')) {
+    // The primary key changes, which SQLite can only do by rebuilding the table.
+    await database.execute('ALTER TABLE count_daily RENAME TO count_daily_old');
+    await database.execute(
+      `CREATE TABLE count_daily (
+        user_id INTEGER NOT NULL DEFAULT 0,
+        naam_id INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        count INTEGER DEFAULT 0,
+        from_backfill INTEGER DEFAULT 0,
+        PRIMARY KEY (user_id, naam_id, date)
+      )`,
+    );
+    await database.execute(
+      `INSERT INTO count_daily (user_id, naam_id, date, count, from_backfill)
+       SELECT 0, naam_id, date, count, COALESCE(from_backfill, 0) FROM count_daily_old`,
+    );
+    await database.execute('DROP TABLE count_daily_old');
+  }
+  const sessionCols = (
+    await database.execute('PRAGMA table_info(sessions)')
+  ).rows.map((row: any) => row.name);
+  if (!sessionCols.includes('user_id')) {
+    await database.execute(
+      'ALTER TABLE sessions ADD COLUMN user_id INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (!sessionCols.includes('naam_id')) {
+    await database.execute('ALTER TABLE sessions ADD COLUMN naam_id INTEGER');
+  }
+  const progressMigrated = await database.execute(
+    "SELECT value FROM settings WHERE key = 'naam_progress_migrated'",
+  );
+  if (((progressMigrated.rows as unknown[]) ?? []).length === 0) {
+    await database.execute(
+      `INSERT OR IGNORE INTO naam_progress (user_id, naam_id, count, total_beads)
+       SELECT 0, id, count, total_beads FROM naam WHERE count > 0 OR total_beads > 0`,
+    );
+    await database.execute(
+      "INSERT INTO settings (key, value) VALUES ('naam_progress_migrated', '1')",
+    );
+  }
+
   const result = await database.execute('SELECT COUNT(*) as count FROM naam');
   const count = result.rows[0]?.count ?? 0;
 
@@ -251,7 +371,8 @@ export const getAllNaams = async (): Promise<Naam[]> => {
   // Naams from the admin panel first (in backend order), then the ones the
   // user added on this device.
   const result = await database.execute(
-    'SELECT * FROM naam ORDER BY (remote_id IS NULL), COALESCE(remote_id, id) ASC',
+    `${NAAM_SELECT} ORDER BY (n.remote_id IS NULL), COALESCE(n.remote_id, n.id) ASC`,
+    [activeUserId],
   );
   return (result.rows as Naam[]) || [];
 };
@@ -380,16 +501,19 @@ export const selectNaamForContent = async (input: {
 
 export const saveNaamCount = (id: number, count: number, totalBeads: number): Promise<void> => {
   const today = formatDateKey(new Date());
+  const userId = activeUserId;
   writeQueue = writeQueue.then(async () => {
     const database = await getDatabase();
     await database.execute(
-      'UPDATE naam SET count = ?, total_beads = ? WHERE id = ?',
-      [count, totalBeads, id],
+      `INSERT INTO naam_progress (user_id, naam_id, count, total_beads) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, naam_id) DO UPDATE SET count = excluded.count,
+         total_beads = excluded.total_beads`,
+      [userId, id, count, totalBeads],
     );
     await database.execute(
-      `INSERT INTO count_daily (naam_id, date, count) VALUES (?, ?, 1)
-       ON CONFLICT(naam_id, date) DO UPDATE SET count = count + 1`,
-      [id, today],
+      `INSERT INTO count_daily (user_id, naam_id, date, count) VALUES (?, ?, ?, 1)
+       ON CONFLICT(user_id, naam_id, date) DO UPDATE SET count = count + 1`,
+      [userId, id, today],
     );
   });
   return writeQueue;
@@ -440,7 +564,8 @@ export const getUserNaams = async (): Promise<Naam[]> => {
   const database = await getDatabase();
   // User naams have user_id set and remote_id null (they're not admin naams)
   const result = await database.execute(
-    'SELECT * FROM naam WHERE user_id IS NOT NULL ORDER BY is_default DESC, created_at ASC',
+    `${NAAM_SELECT} WHERE n.user_id IS NOT NULL ORDER BY n.is_default DESC, n.created_at ASC`,
+    [activeUserId],
   );
   return (result.rows as Naam[]) || [];
 };
@@ -501,7 +626,8 @@ export const markUserNaamSynced = async (id: number, remoteId: number): Promise<
 export const getUnsyncedUserNaams = async (): Promise<Naam[]> => {
   const database = await getDatabase();
   const result = await database.execute(
-    'SELECT * FROM naam WHERE user_id IS NOT NULL AND synced = 0',
+    `${NAAM_SELECT} WHERE n.user_id IS NOT NULL AND n.synced = 0`,
+    [activeUserId],
   );
   return (result.rows as Naam[]) || [];
 };
@@ -591,7 +717,10 @@ export const syncUserNaamsFromServer = async (userId: number, remoteNaams: {
 
 export const getSelectedNaam = async (): Promise<Naam | null> => {
   const database = await getDatabase();
-  const result = await database.execute('SELECT * FROM naam WHERE is_selected = 1 LIMIT 1');
+  const result = await database.execute(
+    `${NAAM_SELECT} WHERE n.is_selected = 1 LIMIT 1`,
+    [activeUserId],
+  );
   const rows = result.rows as Naam[];
   if (rows && rows.length > 0) {
     return rows[0];
@@ -628,8 +757,9 @@ export const getDailyCounts = async (
   options?: {excludeBackfill?: boolean},
 ): Promise<{date: string; count: number}[]> => {
   const database = await getDatabase();
-  let query = 'SELECT date, SUM(count) as count FROM count_daily WHERE date BETWEEN ? AND ?';
-  const params: any[] = [startDate, endDate];
+  let query =
+    'SELECT date, SUM(count) as count FROM count_daily WHERE user_id = ? AND date BETWEEN ? AND ?';
+  const params: any[] = [activeUserId, startDate, endDate];
   if (naamId != null) {
     query += ' AND naam_id = ?';
     params.push(naamId);
@@ -644,36 +774,47 @@ export const getDailyCounts = async (
   return (result.rows as {date: string; count: number}[]) ?? [];
 };
 
-export const recordSession = (durationSeconds: number): Promise<void> => {
+export const recordSession = (
+  durationSeconds: number,
+  naamId?: number | null,
+): Promise<void> => {
   const rounded = Math.max(0, Math.round(durationSeconds));
+  const userId = activeUserId;
   writeQueue = writeQueue.then(async () => {
     const database = await getDatabase();
     await database.execute(
-      'INSERT INTO sessions (date, duration_seconds) VALUES (?, ?)',
-      [formatDateKey(new Date()), rounded],
+      'INSERT INTO sessions (user_id, naam_id, date, duration_seconds) VALUES (?, ?, ?, ?)',
+      [userId, naamId ?? null, formatDateKey(new Date()), rounded],
     );
   });
   return writeQueue;
 };
 
 export const resetDailyCount = (date: string): Promise<void> => {
+  const userId = activeUserId;
   writeQueue = writeQueue.then(async () => {
     const database = await getDatabase();
     const result = await database.execute(
-      'SELECT naam_id, SUM(count) as c FROM count_daily WHERE date = ? GROUP BY naam_id',
-      [date],
+      'SELECT naam_id, SUM(count) as c FROM count_daily WHERE user_id = ? AND date = ? GROUP BY naam_id',
+      [userId, date],
     );
     const rows = (result.rows as {naam_id: number; c: number}[]) ?? [];
     for (const row of rows) {
       await database.execute(
-        'UPDATE naam SET total_beads = MAX(0, total_beads - ?) WHERE id = ?',
-        [row.c, row.naam_id],
+        'UPDATE naam_progress SET total_beads = MAX(0, total_beads - ?) WHERE user_id = ? AND naam_id = ?',
+        [row.c, userId, row.naam_id],
       );
     }
-    await database.execute('DELETE FROM count_daily WHERE date = ?', [date]);
+    await database.execute('DELETE FROM count_daily WHERE user_id = ? AND date = ?', [
+      userId,
+      date,
+    ]);
     if (date === formatDateKey(new Date()) && rows.length > 0) {
-      const ids = rows.map(row => row.naam_id).join(',');
-      await database.execute(`UPDATE naam SET count = 0 WHERE id IN (${ids})`);
+      const ids = rows.map(row => Number(row.naam_id)).join(',');
+      await database.execute(
+        `UPDATE naam_progress SET count = 0 WHERE user_id = ? AND naam_id IN (${ids})`,
+        [userId],
+      );
     }
   });
   return writeQueue;
@@ -684,23 +825,21 @@ export const addNaamLog = (
   date: string,
   count: number,
 ): Promise<void> => {
+  const userId = activeUserId;
   writeQueue = writeQueue.then(async () => {
     const database = await getDatabase();
     await database.execute(
-      `INSERT INTO count_daily (naam_id, date, count) VALUES (?, ?, ?)
-       ON CONFLICT(naam_id, date) DO UPDATE SET count = count + excluded.count`,
-      [naamId, date, count],
+      `INSERT INTO count_daily (user_id, naam_id, date, count) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, naam_id, date) DO UPDATE SET count = count + excluded.count`,
+      [userId, naamId, date, count],
     );
+    const addToRunningCount = date === formatDateKey(new Date()) ? count : 0;
     await database.execute(
-      'UPDATE naam SET total_beads = total_beads + ? WHERE id = ?',
-      [count, naamId],
+      `INSERT INTO naam_progress (user_id, naam_id, count, total_beads) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, naam_id) DO UPDATE SET count = count + excluded.count,
+         total_beads = total_beads + excluded.total_beads`,
+      [userId, naamId, addToRunningCount, count],
     );
-    if (date === formatDateKey(new Date())) {
-      await database.execute('UPDATE naam SET count = count + ? WHERE id = ?', [
-        count,
-        naamId,
-      ]);
-    }
   });
   return writeQueue;
 };
@@ -805,12 +944,18 @@ export const deleteNaamJapReminder = async (id: number): Promise<void> => {
 export const getSessionsInRange = async (
   startDate: string,
   endDate: string,
+  naamId?: number | null,
 ): Promise<{date: string; total_seconds: number}[]> => {
   const database = await getDatabase();
-  const result = await database.execute(
-    'SELECT date, SUM(duration_seconds) as total_seconds FROM sessions WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date',
-    [startDate, endDate],
-  );
+  let query =
+    'SELECT date, SUM(duration_seconds) as total_seconds FROM sessions WHERE user_id = ? AND date BETWEEN ? AND ?';
+  const params: any[] = [activeUserId, startDate, endDate];
+  if (naamId != null) {
+    query += ' AND naam_id = ?';
+    params.push(naamId);
+  }
+  query += ' GROUP BY date ORDER BY date';
+  const result = await database.execute(query, params);
   return (result.rows as {date: string; total_seconds: number}[]) ?? [];
 };
 

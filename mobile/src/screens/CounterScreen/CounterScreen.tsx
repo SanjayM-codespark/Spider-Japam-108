@@ -29,17 +29,7 @@ import {
   selectNaamForContent,
   Naam,
 } from '../../database/database';
-import {
-  syncNaamsOnLaunch,
-  recordCountOnServer,
-  resetCountsOnServer,
-  recordSessionOnServer,
-  fetchCountTotalsFromServer,
-  fetchStreakFromServer,
-  naamServerRef,
-  ServerCountTotal,
-} from '../../services/api';
-import {useAuth} from '../../context/AuthContext';
+import {syncNaamsOnLaunch} from '../../services/api';
 import {useSettings} from '../../context/SettingsContext';
 import {TabParamList} from '../../navigation/types';
 import {playCompletionSound} from '../../services/sound';
@@ -203,7 +193,6 @@ const IconChar = ({
 
 const CounterScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const {token} = useAuth();
   const {settings, set: setSetting} = useSettings();
   const [selectedNaam, setSelectedNaam] = useState<Naam | null>(null);
   const [allNaams, setAllNaams] = useState<Naam[]>([]);
@@ -248,114 +237,25 @@ const CounterScreen: React.FC = () => {
   const autoTrackRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const handleTapRef = useRef<() => void>(() => {});
 
-  /**
-   * Rebuilds a naam's completed-bead and current-position figures from the
-   * lifetime total the server holds.
-   *
-   * The server stores every bead counted, so it is the number to trust after a
-   * reinstall or on a second device. Only moves a naam forward: when the local
-   * count is already ahead (beads counted while offline) it is left alone rather
-   * than being wound back to the server's older figure.
-   *
-   * Returns true when anything changed, so the caller knows to re-read.
-   */
-  const applyServerTotals = useCallback(
-    async (naams: Naam[], totals: ServerCountTotal[]) => {
-      if (totals.length === 0) {
-        return false;
-      }
-      const totalByRef = new Map<string, number>();
-      for (const row of totals) {
-        totalByRef.set(`${row.source}:${row.naam_id}`, row.total);
-      }
-
-      let changed = false;
-      for (const naam of naams) {
-        const ref = naamServerRef(naam);
-        if (!ref) {
-          continue;
-        }
-        const serverTotal = totalByRef.get(`${ref.source}:${ref.naamId}`);
-        if (serverTotal === undefined) {
-          continue;
-        }
-        const localTotal = naam.total_beads + naam.count;
-        if (serverTotal <= localTotal) {
-          continue;
-        }
-        const beadCount = naam.bead_count;
-        const completed =
-          beadCount > 0
-            ? Math.floor(serverTotal / beadCount) * beadCount
-            : naam.total_beads;
-        const position = beadCount > 0 ? serverTotal % beadCount : serverTotal;
-        await saveNaamCount(naam.id, position, completed);
-        changed = true;
-      }
-      return changed;
-    },
-    [],
-  );
-
-  /**
-   * The selected naam's streak. It is derived from the same daily counts on both
-   * sides, so the server's figure (which survives a reinstall) and the phone's
-   * are normally identical; the larger is taken because either can hold beads
-   * the other has not seen yet (another device, or counting not yet pushed). A
-   * failed fetch just leaves the local figure in place.
-   */
-  const resolveStreak = useCallback(
-    async (naam: Naam | null): Promise<number> => {
-      const local = await getStreak(naam);
-      if (!token || !naam) {
-        return local;
-      }
-      const ref = naamServerRef(naam);
-      if (!ref) {
-        return local;
-      }
-      const server = await fetchStreakFromServer(
-        token,
-        ref,
-        formatDateKey(new Date()),
-      ).catch(() => null);
-      return server === null ? local : Math.max(local, server);
-    },
-    [token],
-  );
-
   const loadData = useCallback(async () => {
     // On a fresh install the local table is empty until the admin panel's naams
     // arrive, so wait for the startup sync before reading. It never rejects, so
     // the screen still loads when the server is unreachable.
     await syncNaamsOnLaunch();
 
-    let naam = await getSelectedNaam();
-    let naams = await getAllNaams();
+    // Counts, totals and the streak are kept on this phone only, against the
+    // signed-in user's id, so everything below is a local read.
+    const naam = await getSelectedNaam();
+    const naams = await getAllNaams();
     // The streak is this naam's own, so it cannot be read alongside the naam: the
     // bead count that decides whether a day counts is only known once the naam
     // itself has been read.
-    let streakValue = await resolveStreak(naam);
-
-    // Pull the account's lifetime totals so the count, malas and all-naams
-    // figures match the report and survive a reinstall. A failed fetch just
-    // leaves the locally stored figures in place.
-    if (token) {
-      const totals = await fetchCountTotalsFromServer(token).catch(() => null);
-      if (totals) {
-        const changed = await applyServerTotals(naams, totals);
-        if (changed) {
-          naam = await getSelectedNaam();
-          naams = await getAllNaams();
-          streakValue = await resolveStreak(naam);
-        }
-      }
-    }
+    const streakValue = await getStreak(naam);
 
     setSelectedNaam(naam);
     setAllNaams(naams);
     setStreak(streakValue);
-  }, [token, applyServerTotals, resolveStreak]);
+  }, []);
 
   const navigation2 = useNavigation<any>();
   const {prefill} = useRoute<RouteProp<TabParamList, 'Counter'>>().params ?? {};
@@ -433,30 +333,6 @@ const CounterScreen: React.FC = () => {
     );
   }, []);
 
-  /**
-   * Mirrors one bead onto the server for the signed-in account. Fire and forget:
-   * the count on screen is already saved locally, so a dropped request must not
-   * interrupt counting. Naams the server does not know yet are skipped.
-   */
-  const pushBeadToServer = useCallback(
-    (naam: Naam) => {
-      if (!token) {
-        return;
-      }
-      const ref = naamServerRef(naam);
-      if (!ref) {
-        return;
-      }
-      recordCountOnServer(token, {
-        source: ref.source,
-        naamId: ref.naamId,
-        date: formatDateKey(new Date()),
-        amount: 1,
-      }).catch(() => {});
-    },
-    [token],
-  );
-
   const handleTap = useCallback(() => {
     if (!selectedNaam) {
       return;
@@ -497,8 +373,7 @@ const CounterScreen: React.FC = () => {
     saveNaamCount(selectedNaam.id, newCount, newTotalBeads)
       .then(() => getStreak(updatedNaam))
       .then(setStreak);
-    pushBeadToServer(selectedNaam);
-  }, [selectedNaam, count, totalBeads, pushBeadToServer]);
+  }, [selectedNaam, count, totalBeads]);
 
   handleTapRef.current = handleTap;
 
@@ -556,15 +431,7 @@ const CounterScreen: React.FC = () => {
 
   const endTimer = () => {
     if (timerElapsed > 0) {
-      recordSession(timerElapsed);
-      if (token) {
-        recordSessionOnServer(
-          token,
-          timerElapsed,
-          formatDateKey(new Date()),
-          selectedNaam ? naamServerRef(selectedNaam) ?? undefined : undefined,
-        ).catch(() => {});
-      }
+      recordSession(timerElapsed, selectedNaam?.id);
     }
     setTimerActive(false);
     setTimerRunning(false);
@@ -591,9 +458,6 @@ const CounterScreen: React.FC = () => {
       resetDailyCount(date).then(() => {
         loadData();
       });
-      if (token) {
-        resetCountsOnServer(token, date).catch(() => {});
-      }
     }
   };
 
@@ -663,23 +527,10 @@ const CounterScreen: React.FC = () => {
       return;
     }
     setAddLogSheetOpen(false);
-    const selected = selectedNaam;
     const dateKey = formatDateKey(logDate);
-    addNaamLog(selected.id, dateKey, addedCount).then(() => {
+    addNaamLog(selectedNaam.id, dateKey, addedCount).then(() => {
       loadData();
     });
-    if (token) {
-      const ref = naamServerRef(selected);
-      if (ref) {
-        recordCountOnServer(token, {
-          source: ref.source,
-          naamId: ref.naamId,
-          date: dateKey,
-          amount: addedCount,
-          mode: 'add',
-        }).catch(() => {});
-      }
-    }
   };
 
   const renderMenuRows = () => (

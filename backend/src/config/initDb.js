@@ -80,52 +80,8 @@ async function initDb() {
         ON user_naams (user_id) WHERE is_default = true
     `);
 
-    // Bead counts per user, per mantra, per day. `source` says whether naam_id
-    // points at an admin mantra (sacred_library) or one the user created
-    // (user_naams), so the two id spaces never collide.
-    await query(`
-        CREATE TABLE IF NOT EXISTS user_naam_counts (
-            id SERIAL PRIMARY KEY,
-            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            source VARCHAR(10) NOT NULL DEFAULT 'admin',
-            naam_id INTEGER NOT NULL,
-            date DATE NOT NULL,
-            bead_count INTEGER NOT NULL DEFAULT 0,
-            created_at TIMESTAMPTZ DEFAULT NOW(),
-            updated_at TIMESTAMPTZ DEFAULT NOW(),
-            UNIQUE (user_id, source, naam_id, date)
-        )
-    `);
-
-    await query(
-        `CREATE INDEX IF NOT EXISTS user_naam_counts_user_date_idx ON user_naam_counts (user_id, date)`
-    );
-
-    // Meditation timer sessions, per user, per mantra, per day. The mantra is
-    // recorded so the timer report can be filtered by mantra; rows that predate
-    // this keep a NULL mantra and only ever count towards the all-mantras view.
-    await query(`
-        CREATE TABLE IF NOT EXISTS user_sessions (
-            id SERIAL PRIMARY KEY,
-            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            source VARCHAR(10),
-            naam_id INTEGER,
-            date DATE NOT NULL,
-            duration_seconds INTEGER NOT NULL DEFAULT 0,
-            created_at TIMESTAMPTZ DEFAULT NOW()
-        )
-    `);
-
-    await query(`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS source VARCHAR(10)`);
-    await query(`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS naam_id INTEGER`);
-
-    await query(
-        `CREATE INDEX IF NOT EXISTS user_sessions_user_date_idx ON user_sessions (user_id, date)`
-    );
-
-    await query(
-        `CREATE INDEX IF NOT EXISTS user_sessions_user_naam_date_idx ON user_sessions (user_id, source, naam_id, date)`
-    );
+    // Bead counts, totals and meditation time are not stored here: the mobile
+    // app keeps them in its local database, keyed by user id.
 
     await query(`
         CREATE TABLE IF NOT EXISTS subscriptions (

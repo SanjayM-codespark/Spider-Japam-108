@@ -1,7 +1,6 @@
 const express = require("express");
 const userAuthController = require("../controllers/userAuth.controller");
 const userMantrasRouter = require("./userMantras.routes");
-const userCountsRouter = require("./userCounts.routes");
 const { requireUserAuth } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
@@ -19,8 +18,5 @@ router.put("/auth/change-password", requireUserAuth, userAuthController.changePa
 
 // User custom mantras (require auth)
 router.use("/auth", userMantrasRouter);
-
-// User bead counts and meditation sessions (require auth)
-router.use("/auth", userCountsRouter);
 
 module.exports = router;

@@ -8,7 +8,12 @@ import React, {
   useRef,
   ReactNode,
 } from 'react';
-import {getSetting, setSetting} from '../database/database';
+import {
+  getSetting,
+  setSetting,
+  setActiveUser,
+  clearUserData,
+} from '../database/database';
 import {ApiError} from '../services/api';
 import {
   AuthUser,
@@ -111,6 +116,9 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
         try {
           const fresh = await fetchCurrentUser(storedToken);
           if (active) {
+            // Counts are stored per user on the phone, so the database has to
+            // know whose they are before any screen reads them.
+            await setActiveUser(fresh.id);
             setToken(storedToken);
             setUser(fresh);
             await setSetting(USER_KEY, JSON.stringify(fresh));
@@ -141,6 +149,7 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
           }
 
           if (active) {
+            await setActiveUser(cachedUser.id);
             setToken(storedToken);
             setUser(cachedUser);
             valid = true;
@@ -164,6 +173,7 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
   }, []);
 
   const persist = useCallback(async (nextToken: string, nextUser: AuthUser) => {
+    await setActiveUser(nextUser.id);
     setToken(nextToken);
     setUser(nextUser);
     await Promise.all([
@@ -189,6 +199,7 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
   );
 
   const signOut = useCallback(async () => {
+    await setActiveUser(null);
     setToken(null);
     setUser(null);
     await Promise.all([setSetting(TOKEN_KEY, ''), setSetting(USER_KEY, '')]);
@@ -199,10 +210,14 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
       return;
     }
     await deleteAccount(token);
+    if (user) {
+      await clearUserData(user.id);
+    }
+    await setActiveUser(null);
     setToken(null);
     setUser(null);
     await Promise.all([setSetting(TOKEN_KEY, ''), setSetting(USER_KEY, '')]);
-  }, [token]);
+  }, [token, user]);
 
   const editProfile = useCallback(
     async (input: UpdateProfileInput) => {

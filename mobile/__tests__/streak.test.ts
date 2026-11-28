@@ -53,12 +53,12 @@ describe('getStreak', () => {
       open: async () => ({
         execute: async (statement: string, params: any[] = []) => {
           if (statement.includes('FROM count_daily')) {
-            // Mirrors getDailyCounts: BETWEEN over the dates, optionally scoped
-            // to one naam, optionally dropping the backfilled rows, grouped by
-            // date.
-            const [start, end] = params;
+            // Mirrors getDailyCounts: scoped to the active user, BETWEEN over the
+            // dates, optionally scoped to one naam, optionally dropping the
+            // backfilled rows, grouped by date.
+            const [, start, end] = params;
             const scoped = statement.includes('AND naam_id = ?');
-            const naamId = scoped ? params[2] : null;
+            const naamId = scoped ? params[3] : null;
             const excludeBackfill = statement.includes('from_backfill');
             const totals = new Map<string, number>();
             rows
@@ -76,7 +76,7 @@ describe('getStreak', () => {
             return {rows: [{name: 'content_id'}]};
           }
           if (statement.includes('PRAGMA table_info(count_daily)')) {
-            return {rows: [{name: 'from_backfill'}]};
+            return {rows: [{name: 'from_backfill'}, {name: 'user_id'}]};
           }
           return {rows: []};
         },

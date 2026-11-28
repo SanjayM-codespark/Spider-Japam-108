@@ -20,7 +20,7 @@
  */
 
 /** Hostname of the backend. No protocol, no trailing slash. */
-export const API_HOST = 'spiderprojects.co.in';
+export const API_HOST = 'prd1.spidercrm.biz';
 // export const API_HOST = '192.168.1.30';
 
 /** Backend port. Only used for local development, not the HTTPS deployment. */
@@ -30,7 +30,7 @@ export const API_PORT = 5000;
 export const REQUEST_TIMEOUT_MS = 10000;
 
 const USE_LOCAL = __DEV__ && false; // set to true to hit your local backend
-const LOCAL_HOST = '192.168.88.15';
+const LOCAL_HOST = '192.168.1.3';
 
 export const ORIGIN_URL = USE_LOCAL
   ? `http://${LOCAL_HOST}:${API_PORT}`

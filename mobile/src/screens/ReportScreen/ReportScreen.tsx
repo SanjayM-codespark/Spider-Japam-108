@@ -13,13 +13,13 @@ import CustomText from '../../components/CustomText/CustomText';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useTheme} from '../../context/ThemeContext';
 import {useAuth} from '../../context/AuthContext';
-import {getAllNaams, formatDateKey, Naam} from '../../database/database';
 import {
-  fetchCountsFromServer,
-  fetchSessionsFromServer,
-  naamServerRef,
-  ServerSessionRow,
-} from '../../services/api';
+  getAllNaams,
+  getDailyCounts,
+  getSessionsInRange,
+  formatDateKey,
+  Naam,
+} from '../../database/database';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -57,7 +57,10 @@ const addMonths = (date: Date, n: number) => {
 
 const ReportScreen: React.FC = () => {
   const {colors} = useTheme();
-  const {token} = useAuth();
+  // The figures are read from this phone's database for the signed-in user. The
+  // user id is what the report reloads on when another account signs in.
+  const {user} = useAuth();
+  const userId = user?.id ?? null;
   const [activeToggle, setActiveToggle] = useState<'naam' | 'timer'>('naam');
   const [activeTab, setActiveTab] = useState<'daily' | 'monthly' | 'yearly'>('daily');
   const [selectedBar, setSelectedBar] = useState<number | null>(null);
@@ -75,9 +78,6 @@ const ReportScreen: React.FC = () => {
   const [sessionTotals, setSessionTotals] = useState<{[date: string]: number}>({});
 
   const loadData = useCallback(async () => {
-    // The mantra list still comes from the phone: it carries the names, bead
-    // counts and the local ids the dropdown and bars are keyed by. The counting
-    // itself is read from the server.
     const data = await getAllNaams();
     setNaams(data);
 
@@ -85,72 +85,27 @@ const ReportScreen: React.FC = () => {
     const startDate = formatDateKey(addDays(today, -364));
     const endDate = formatDateKey(today);
 
-    if (!token) {
-      setDailyCounts({});
-      setSessionTotals({});
-      setSelectedBar(null);
-      return;
-    }
+    // Both reads are scoped to the signed-in user inside the database layer, and
+    // by the local naam id when one mantra is chosen. Sessions recorded without a
+    // mantra only ever appear under "All mantras".
+    const [countRows, sessionRows] = await Promise.all([
+      getDailyCounts(startDate, endDate, selectedNaamId),
+      getSessionsInRange(startDate, endDate, selectedNaamId),
+    ]);
 
-    // Server rows name a mantra by (source, naam_id); the report filters by the
-    // local id, so each server id is mapped back through the naam it was synced
-    // from.
-    const localIdByRef = new Map<string, number>();
-    data.forEach(naam => {
-      if (naam.remote_id === null) {
-        return;
-      }
-      const source = naam.user_id !== null ? 'user' : 'admin';
-      localIdByRef.set(`${source}:${naam.remote_id}`, naam.id);
+    const map: {[date: string]: number} = {};
+    countRows.forEach(row => {
+      map[row.date] = Number(row.count);
     });
+    setDailyCounts(map);
 
-    const selectedNaam =
-      selectedNaamId === null
-        ? null
-        : data.find(naam => naam.id === selectedNaamId) ?? null;
-    const sessionRef = selectedNaam ? naamServerRef(selectedNaam) : null;
-
-    try {
-      // Timer sessions are stored per mantra. "All mantras" sums them all; a
-      // chosen mantra fetches only its own, and one the server does not know yet
-      // has no sessions to show rather than falling back to every mantra's.
-      const sessionRequest =
-        selectedNaamId === null
-          ? fetchSessionsFromServer(token, startDate, endDate)
-          : sessionRef
-          ? fetchSessionsFromServer(token, startDate, endDate, sessionRef)
-          : Promise.resolve([] as ServerSessionRow[]);
-
-      const [countRows, sessionRows] = await Promise.all([
-        fetchCountsFromServer(token, startDate, endDate),
-        sessionRequest,
-      ]);
-
-      const map: {[date: string]: number} = {};
-      countRows.forEach(row => {
-        if (selectedNaamId !== null) {
-          const localId = localIdByRef.get(`${row.source}:${row.naam_id}`);
-          if (localId !== selectedNaamId) {
-            return;
-          }
-        }
-        map[row.date] = (map[row.date] ?? 0) + row.count;
-      });
-      setDailyCounts(map);
-
-      const sessionMap: {[date: string]: number} = {};
-      sessionRows.forEach(row => {
-        sessionMap[row.date] = row.total_seconds;
-      });
-      setSessionTotals(sessionMap);
-    } catch {
-      // Server-only screen: when the fetch fails there is nothing to fall back
-      // to, so the chart simply shows zeros.
-      setDailyCounts({});
-      setSessionTotals({});
-    }
+    const sessionMap: {[date: string]: number} = {};
+    sessionRows.forEach(row => {
+      sessionMap[row.date] = Number(row.total_seconds);
+    });
+    setSessionTotals(sessionMap);
     setSelectedBar(null);
-  }, [selectedNaamId, token]);
+  }, [selectedNaamId, userId]);
 
   useFocusEffect(
     useCallback(() => {
