@@ -5,6 +5,7 @@ import AdminDashboard from './pages/AdminDashboard.jsx'
 import PrivacyPolicy from './pages/PrivacyPolicy.jsx'
 import TermsOfService from './pages/TermsOfService.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
+import DeleteAccount from './pages/DeleteAccount.jsx'
 import { getToken } from './api.js'
 import ServerStatusBanner from './components/ServerStatusBanner.jsx'
 
@@ -25,6 +26,7 @@ function App() {
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/delete-account" element={<DeleteAccount />} />
       <Route path="/admin" element={<LoginRoute />} />
       <Route path="/admin/dashboard" element={<ProtectedRoute />} />
       <Route path="/admin/:section" element={<ProtectedRoute />} />

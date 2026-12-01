@@ -180,6 +180,29 @@ code {
   text-decoration: underline;
 }
 
+.delete-account-warning {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 12px 16px;
+}
+
+.delete-account-submit {
+  width: 100%;
+}
+
+.delete-account-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.delete-account-actions .ui-btn {
+  flex: 1;
+}
+
 @media (max-width: 480px) {
   .reset-password-container {
     padding: 16px;

@@ -32,6 +32,7 @@ function Landing() {
         links={[
           { label: 'Privacy', to: '/privacy' },
           { label: 'Terms', to: '/terms' },
+          { label: 'Delete Account', to: '/delete-account' },
         ]}
       />
     </div>
