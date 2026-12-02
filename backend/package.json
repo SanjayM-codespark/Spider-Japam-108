@@ -9,7 +9,8 @@
     "dev": "nodemon src/server.js",
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
-    "seed:sacred-library": "node scripts/seed-sacred-library.js"
+    "seed:sacred-library": "node scripts/seed-sacred-library.js",
+    "apply:subcategory-images": "node scripts/apply-subcategory-images.js"
   },
   "keywords": [],
   "author": "",
