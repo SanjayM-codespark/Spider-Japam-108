@@ -1,0 +1,162 @@
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {
+  ActivityIndicator,
+  AppState,
+  Modal,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
+import CustomText from '../CustomText/CustomText';
+import {useTheme} from '../../context/ThemeContext';
+import {ThemeColors} from '../../theme/colors';
+import {Fonts} from '../../theme/fonts';
+import {
+  checkServer,
+  onServerFailure,
+  reportServerRecovered,
+} from '../../services/serverStatus';
+
+/** How often the server is tried again while the error screen is up. */
+const RETRY_EVERY_MS = 10000;
+
+/**
+ * Keeps the app closed until the server answers, and covers it again if the
+ * server stops working later.
+ *
+ * Once the app has opened its screens stay mounted underneath the error screen,
+ * so the user returns to where they were when the connection comes back.
+ */
+const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const {colors} = useTheme();
+  const s = styles(colors);
+
+  const [status, setStatus] = useState<'checking' | 'up' | 'down'>('checking');
+  const [opened, setOpened] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const busy = useRef(false);
+  const wasDown = useRef(false);
+  const mounted = useRef(true);
+
+  const check = useCallback(async () => {
+    if (busy.current) {
+      return;
+    }
+    busy.current = true;
+    setRetrying(true);
+    const up = await checkServer();
+    busy.current = false;
+    if (!mounted.current) {
+      return;
+    }
+    setRetrying(false);
+    setStatus(up ? 'up' : 'down');
+    if (up) {
+      setOpened(true);
+      if (wasDown.current) {
+        reportServerRecovered();
+      }
+    }
+    wasDown.current = !up;
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    check();
+    // A failed request only triggers a fresh check, so one slow or broken
+    // endpoint does not close the app while the server itself is fine.
+    const unsubscribe = onServerFailure(check);
+    const appState = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        check();
+      }
+    });
+    return () => {
+      mounted.current = false;
+      unsubscribe();
+      appState?.remove();
+    };
+  }, [check]);
+
+  useEffect(() => {
+    if (status !== 'down') {
+      return;
+    }
+    const timer = setInterval(check, RETRY_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [status, check]);
+
+  const errorScreen = (
+    <View style={s.screen}>
+      <CustomText variant="subheading" color={colors.primaryTextColor} style={s.title}>
+        Server not connected
+      </CustomText>
+      <CustomText color={colors.secondaryTextColor} style={s.message}>
+        We cannot connect to the server right now. Check your internet
+        connection and try again.
+      </CustomText>
+      <Pressable
+        onPress={check}
+        disabled={retrying}
+        style={[s.button, retrying && s.buttonBusy]}
+        accessibilityRole="button">
+        <CustomText color="#FFFFFF" style={s.buttonText}>
+          {retrying ? 'Retrying...' : 'Retry'}
+        </CustomText>
+      </Pressable>
+    </View>
+  );
+
+  if (!opened) {
+    return status === 'down' ? (
+      errorScreen
+    ) : (
+      <View style={s.screen}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <>
+      {children}
+      <Modal visible={status === 'down'} animationType="fade" onRequestClose={() => {}}>
+        {errorScreen}
+      </Modal>
+    </>
+  );
+};
+
+const styles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 32,
+      backgroundColor: colors.background,
+    },
+    title: {
+      textAlign: 'center',
+    },
+    message: {
+      marginTop: 12,
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+    button: {
+      marginTop: 24,
+      paddingVertical: 14,
+      paddingHorizontal: 48,
+      borderRadius: 14,
+      backgroundColor: colors.primary,
+    },
+    buttonBusy: {
+      opacity: 0.6,
+    },
+    buttonText: {
+      fontFamily: Fonts.semiBold,
+    },
+  });
+
+export default ServerGate;

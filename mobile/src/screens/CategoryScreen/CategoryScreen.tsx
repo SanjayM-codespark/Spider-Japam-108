@@ -16,9 +16,11 @@ import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
 import SacredContentCard from '../../components/SacredContentCard/SacredContentCard';
 import {useTheme} from '../../context/ThemeContext';
+import {Fonts} from '../../theme/fonts';
 import {assetUrl} from '../../config/apiConfig';
 import {getFavoriteContentIds, toggleFavoriteContent} from '../../database/database';
 import {errorMessage} from '../../services/api';
+import {onServerRecovered} from '../../services/serverStatus';
 import {
   LibraryContent,
   LibrarySubcategory,
@@ -175,6 +177,8 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
   useEffect(() => {
     load(false);
   }, [load]);
+
+  useEffect(() => onServerRecovered(() => load(true)), [load]);
 
   useEffect(() => {
     if (mode !== 'contents') {
@@ -367,7 +371,7 @@ const styles = (colors: any) =>
     name: {
       fontSize: 15,
       lineHeight: 20,
-      fontFamily: 'OpenSans-Bold',
+      fontFamily: Fonts.semiBold,
       textAlign: 'center',
     },
     empty: {

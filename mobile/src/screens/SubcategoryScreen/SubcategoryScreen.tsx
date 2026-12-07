@@ -15,6 +15,7 @@ import SacredContentCard from '../../components/SacredContentCard/SacredContentC
 import {useTheme} from '../../context/ThemeContext';
 import {getFavoriteContentIds, toggleFavoriteContent} from '../../database/database';
 import {errorMessage} from '../../services/api';
+import {onServerRecovered} from '../../services/serverStatus';
 import {LibraryContent, fetchLibraryContents} from '../../services/library';
 import {RootStackParamList} from '../../navigation/types';
 
@@ -95,6 +96,8 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
   useEffect(() => {
     load(false);
   }, [load]);
+
+  useEffect(() => onServerRecovered(() => load(true)), [load]);
 
   useEffect(() => {
     const term = search.trim();

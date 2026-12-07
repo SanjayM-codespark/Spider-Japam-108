@@ -25,6 +25,7 @@ import {SettingsProvider} from '../context/SettingsContext';
 import {ThemeProvider, useTheme} from '../context/ThemeContext';
 import {AuthProvider, useAuth} from '../context/AuthContext';
 import {ToastProvider} from '../context/ToastContext';
+import ServerGate from '../components/ServerGate/ServerGate';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -162,11 +163,13 @@ const AppNavigator: React.FC = () => {
   return (
     <SettingsProvider>
       <ThemeProvider>
-        <AuthProvider>
-          <ToastProvider>
-            <RootNavigator />
-          </ToastProvider>
-        </AuthProvider>
+        <ServerGate>
+          <AuthProvider>
+            <ToastProvider>
+              <RootNavigator />
+            </ToastProvider>
+          </AuthProvider>
+        </ServerGate>
       </ThemeProvider>
     </SettingsProvider>
   );

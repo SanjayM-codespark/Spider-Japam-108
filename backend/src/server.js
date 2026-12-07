@@ -13,6 +13,7 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const { logInfo, logError } = require("./utils/logger");
 const initDb = require("./config/initDb");
+const { query } = require("./config/db");
 const { UPLOAD_DIR } = require("./config/uploads");
 const adminAuthRoutes = require("./routes/adminAuth.routes");
 const usersRoutes = require("./routes/users.routes");
@@ -112,7 +113,25 @@ api.use("/", userAuthRoutes);
 // Health / test endpoint. Also reports whether the database came up, so a
 // failing deploy can be diagnosed from the browser instead of guessing.
 // cwd and pid show which process and folder is answering.
-api.get("/", (req, res) => {
+api.get("/", async (req, res) => {
+    // Ask the database now rather than trusting the start-up result: the mobile
+    // app uses this to tell whether the server is usable.
+    let pingError = null;
+    if (dbState.ready) {
+        let timer;
+        try {
+            await Promise.race([
+                query("SELECT 1"),
+                new Promise((resolve, reject) => {
+                    timer = setTimeout(() => reject(new Error("Database did not answer in time")), 3000);
+                }),
+            ]);
+        } catch (err) {
+            pingError = err.message || err.code;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
     res.json({
         success: true,
         message: "SpiderFullStack Backend API is running",
@@ -120,8 +139,8 @@ api.get("/", (req, res) => {
         pid: process.pid,
         basePath: BASE_PATH || "/",
         envLoaded: Boolean(process.env.DB_NAME),
-        database: dbState.ready ? "connected" : "unavailable",
-        databaseError: dbState.error ? dbState.error.message : null,
+        database: dbState.ready && !pingError ? "connected" : "unavailable",
+        databaseError: dbState.error ? dbState.error.message : pingError,
     });
 });
 

@@ -16,6 +16,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {assetUrl} from '../../config/apiConfig';
 import {getFavoriteContentIds, toggleFavoriteContent} from '../../database/database';
 import {errorMessage} from '../../services/api';
+import {onServerRecovered} from '../../services/serverStatus';
 import {LibraryContent, contentInitial, fetchLibraryContent} from '../../services/library';
 import {Fonts} from '../../theme/fonts';
 import {RootStackParamList} from '../../navigation/types';
@@ -111,6 +112,10 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Bumped when the server comes back, to load the entry again.
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => onServerRecovered(() => setReloadKey(key => key + 1)), []);
 
   useEffect(() => {
     let active = true;
@@ -143,7 +148,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
     return () => {
       active = false;
     };
-  }, [contentId]);
+  }, [contentId, reloadKey]);
 
   const onToggleFavorite = useCallback(async () => {
     if (!content) {

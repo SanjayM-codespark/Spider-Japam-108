@@ -3,8 +3,9 @@
  *
  * The address itself lives in one place: src/config/apiConfig.ts
  */
-import {API_ADDRESS, apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
+import {apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
 import {Naam, selectNaam, upsertRemoteNaams} from '../database/database';
+import {reportServerFailure, SERVER_NOT_CONNECTED_MESSAGE} from './serverStatus';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -58,8 +59,17 @@ export const SERVER_UNREACHABLE_MESSAGE =
   "We're having trouble connecting to the server. Please try again later.";
 
 /** Failure text for a non-2xx response: the server's message, else the line above. */
-const serverFailureMessage = (serverMessage?: string | null): string =>
-  serverMessage || SERVER_UNREACHABLE_MESSAGE;
+const serverFailureMessage = (status: number, serverMessage?: string | null): string => {
+  if (status >= 500) {
+    reportServerFailure();
+  }
+  // 502-504 mean the server or its database is down. The text sent with them
+  // is meant for whoever runs the server, not for the app's user.
+  if (status >= 502 && status <= 504) {
+    return SERVER_NOT_CONNECTED_MESSAGE;
+  }
+  return serverMessage || SERVER_UNREACHABLE_MESSAGE;
+};
 
 /**
  * A message safe to show the user for anything a screen caught.
@@ -201,12 +211,13 @@ export const apiRequest = async <T>(path: string, token?: string): Promise<T> =>
   } catch (err) {
     // fetch only rejects on a network-level failure, which on a real device
     // almost always means the device has no internet or the server is down.
+    reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
       ? new ApiError('timeout', 'The server took too long to respond.')
       : new ApiError(
           'offline',
-          `Cannot reach the server at ${API_ADDRESS}. Check the internet connection and try again.`,
+          'Server not connected. Check the internet connection and try again.',
         );
     if (__DEV__) {
       console.warn(`[API] GET ${name} failed: ${failure.message}`);
@@ -228,7 +239,7 @@ export const apiRequest = async <T>(path: string, token?: string): Promise<T> =>
     if (__DEV__) {
       console.warn(`[API] GET ${name} -> ${response.status} (${response.statusText || 'no status text'})`, logBody(data));
     }
-    throw new ApiError('server', serverFailureMessage(data?.message), data, response.status);
+    throw new ApiError('server', serverFailureMessage(response.status, data?.message), data, response.status);
   }
 
   try {
@@ -290,12 +301,13 @@ export const apiPost = async <T>(
       signal: controller.signal,
     });
   } catch (err) {
+    reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
       ? new ApiError('timeout', 'The server took too long to respond.')
       : new ApiError(
           'offline',
-          `Cannot reach the server at ${API_ADDRESS}. Check the internet connection and try again.`,
+          'Server not connected. Check the internet connection and try again.',
         );
     if (__DEV__) {
       console.warn(`[API] POST ${name} failed: ${failure.message}`);
@@ -320,7 +332,7 @@ export const apiPost = async <T>(
     }
     throw new ApiError(
       'server',
-      serverFailureMessage(data?.message),
+      serverFailureMessage(response.status, data?.message),
       data,
       response.status,
     );
@@ -368,12 +380,13 @@ export const apiDelete = async <T>(
       signal: controller.signal,
     });
   } catch (err) {
+    reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
       ? new ApiError('timeout', 'The server took too long to respond.')
       : new ApiError(
           'offline',
-          `Cannot reach the server at ${API_ADDRESS}. Check the internet connection and try again.`,
+          'Server not connected. Check the internet connection and try again.',
         );
     if (__DEV__) {
       console.warn(`[API] DELETE ${name} failed: ${failure.message}`);
@@ -396,7 +409,7 @@ export const apiDelete = async <T>(
     }
     throw new ApiError(
       'server',
-      serverFailureMessage(data?.message),
+      serverFailureMessage(response.status, data?.message),
       data,
       response.status,
     );
@@ -448,12 +461,13 @@ export const apiPut = async <T>(
       signal: controller.signal,
     });
   } catch (err) {
+    reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
       ? new ApiError('timeout', 'The server took too long to respond.')
       : new ApiError(
           'offline',
-          `Cannot reach the server at ${API_ADDRESS}. Check the internet connection and try again.`,
+          'Server not connected. Check the internet connection and try again.',
         );
     if (__DEV__) {
       console.warn(`[API] PUT ${name} failed: ${failure.message}`);
@@ -476,7 +490,7 @@ export const apiPut = async <T>(
     }
     throw new ApiError(
       'server',
-      serverFailureMessage(data?.message),
+      serverFailureMessage(response.status, data?.message),
       data,
       response.status,
     );

@@ -22,6 +22,7 @@ import {
 } from '../../services/library';
 import {RootStackParamList} from '../../navigation/types';
 import {errorMessage} from '../../services/api';
+import {onServerRecovered} from '../../services/serverStatus';
 import {Fonts} from '../../theme/fonts';
 
 type CategoryTileProps = {
@@ -121,6 +122,8 @@ const SacredLibraryScreen: React.FC = () => {
   useEffect(() => {
     load(false);
   }, [load]);
+
+  useEffect(() => onServerRecovered(() => load(true)), [load]);
 
   // Case insensitive, on the name only. The description is deliberately left
   // out: it is admin free text that is often a placeholder, and matching it
