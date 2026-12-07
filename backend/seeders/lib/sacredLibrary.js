@@ -10,16 +10,17 @@ const catalogue = require("../data/sacred-library");
  *   including one an admin created or edited, is left exactly as it is;
  * - nothing is ever updated or deleted.
  *
- * `db.query(text, params)` may be a pool or a transaction client.
+ * `db.query(text, params)` may be a pool or a transaction client. `data` is a
+ * list of categories shaped like the default catalogue.
  */
-const seedSacredLibrary = async (db) => {
+const seedSacredLibrary = async (db, data = catalogue) => {
     const stats = {
         categories: {created: 0, existing: 0},
         subcategories: {created: 0, existing: 0},
         content: {created: 0, existing: 0},
     };
 
-    for (const category of catalogue) {
+    for (const category of data) {
         const insertedCategory = await db.query(
             `INSERT INTO categories (name, description, status)
              VALUES ($1, $2, 'active')
