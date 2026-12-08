@@ -13,7 +13,7 @@ import { apiFetch } from '../../api.js'
  * leave that content's picker blank, so a save would fail on a field the admin
  * cannot see. The label marks them instead.
  */
-function useCategories(enabled = true) {
+function useCategories(enabled = true, refreshKey = 0) {
     const [categories, setCategories] = useState([])
     const [fetching, setFetching] = useState(true)
     const [error, setError] = useState('')
@@ -43,7 +43,7 @@ function useCategories(enabled = true) {
         return () => {
             active = false
         }
-    }, [enabled])
+    }, [enabled, refreshKey])
 
     const options = categories.map((category) => ({
         value: String(category.id),

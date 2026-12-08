@@ -19,6 +19,7 @@ function Settings({ section = 'general' }) {
     const [appStoreLink, setAppStoreLink] = useState('')
     const [appEnv, setAppEnv] = useState('development')
     const [environments, setEnvironments] = useState(EMPTY_ENVIRONMENTS)
+    const [deepseekKey, setDeepseekKey] = useState('')
     const [smtpHost, setSmtpHost] = useState('')
     const [smtpPort, setSmtpPort] = useState('')
     const [smtpUser, setSmtpUser] = useState('')
@@ -53,6 +54,7 @@ function Settings({ section = 'general' }) {
                 ]),
             ),
         )
+        setDeepseekKey(settings.deepseek_api_key || '')
         setSmtpHost(settings.smtp?.host || '')
         setSmtpPort(settings.smtp?.port || '')
         setSmtpUser(settings.smtp?.user || '')
@@ -131,6 +133,7 @@ function Settings({ section = 'general' }) {
                             PROFILE_FIELDS.map((f) => [`${prefix}_${f}`, environments[key][f].trim()]),
                         ),
                     ),
+                    deepseek_api_key: deepseekKey.trim(),
                     smtp_host: smtpHost.trim(),
                     smtp_port: String(smtpPort).trim(),
                     smtp_user: smtpUser.trim(),
@@ -272,6 +275,22 @@ function Settings({ section = 'general' }) {
                                     </div>
                                 </div>
                             ))}
+
+                            <div className="demo__gap" />
+                            <h3 className="demo__settings-heading">AI content (DeepSeek)</h3>
+                            <FormField
+                                label="DeepSeek API key"
+                                id="settings-deepseek-key"
+                                hint="Used by Generate content on the Add Content page."
+                            >
+                                <PasswordInput
+                                    id="settings-deepseek-key"
+                                    value={deepseekKey}
+                                    onChange={(e) => setDeepseekKey(e.target.value)}
+                                    placeholder="sk-..."
+                                    autoComplete="new-password"
+                                />
+                            </FormField>
 
                             <div className="demo__gap" />
                             <h3 className="demo__settings-heading">Email (SMTP)</h3>

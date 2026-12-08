@@ -237,7 +237,7 @@ async function createContent(req, res) {
         if (err.code === "23505") {
             return res.status(409).json({
                 success: false,
-                message: "A content item with this title already exists.",
+                message: "This content is already added: the title is in use.",
             });
         }
         if (err.code === "23503") {

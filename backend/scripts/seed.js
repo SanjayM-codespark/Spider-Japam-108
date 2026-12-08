@@ -36,7 +36,12 @@ const runSeeders = async () => {
         const client = await pool.connect();
         try {
             await client.query("BEGIN");
-            await seed({query: (text, params) => client.query(text, params)});
+            const result = await seed({query: (text, params) => client.query(text, params)});
+            // A seeder returns false when it is still waiting for something.
+            if (result === false) {
+                await client.query("ROLLBACK");
+                continue;
+            }
             await client.query(
                 "INSERT INTO schema_seeds (filename) VALUES ($1)",
                 [filename],

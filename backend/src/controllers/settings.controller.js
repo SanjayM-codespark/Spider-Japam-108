@@ -66,6 +66,7 @@ async function getSettings(req, res) {
                     pass: row.smtp_pass || "",
                     from: row.smtp_from || "",
                 },
+                deepseek_api_key: row.deepseek_api_key || "",
                 app_env: normalizeEnv(row.app_env),
                 environments: Object.fromEntries(
                     ENVIRONMENTS.map((env) => [
@@ -135,6 +136,7 @@ async function updateSettings(req, res) {
             razorpay_test_key: text(body.razorpay_test_key, row.razorpay_test_key),
             razorpay_test_secret: text(body.razorpay_test_secret, row.razorpay_test_secret),
             razorpay_mode,
+            deepseek_api_key: text(body.deepseek_api_key, row.deepseek_api_key),
             app_env: ENVIRONMENTS.includes(body.app_env) ? body.app_env : normalizeEnv(row.app_env),
         };
         for (const col of CONFIG_COLUMNS) {

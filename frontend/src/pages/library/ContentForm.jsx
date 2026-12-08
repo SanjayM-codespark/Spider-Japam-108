@@ -3,6 +3,7 @@ import { Button, FormField, Input, Select, Textarea, Checkbox } from '../../comp
 import { apiFetch } from '../../api.js'
 import useCategories from '../categories/useCategories.js'
 import useSubcategories from '../subcategories/useSubcategories.js'
+import GenerateContent from './GenerateContent.jsx'
 import { CONTENT_STATUSES, DEFAULT_CONTENT_STATUS, BEAD_COUNTS, DEFAULT_BEAD_COUNT } from './constants.js'
 
 /**
@@ -60,10 +61,14 @@ function ContentForm({
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
 
+    // Bumped after Generate creates a category or subcategory, so the pickers
+    // fetch their lists again.
+    const [listsVersion, setListsVersion] = useState(0)
+
     // Only the full form needs the category list, so the meaning-only submenu
     // page does not fetch it.
     const { options: categoryOptions, loading: categoriesLoading, error: categoriesError } =
-        useCategories(showFull)
+        useCategories(showFull, listsVersion)
 
     // The subcategory picker lists the subcategories of the chosen category, so
     // it is keyed to categoryId and stays empty until a category is picked.
@@ -71,7 +76,7 @@ function ContentForm({
         options: subcategoryOptions,
         loading: subcategoriesLoading,
         error: subcategoriesError,
-    } = useSubcategories(showFull ? categoryId : '', showFull)
+    } = useSubcategories(showFull ? categoryId : '', showFull, listsVersion)
 
     // Update selected category name when categoryId changes
 
@@ -88,6 +93,25 @@ function ContentForm({
             previousCategoryId.current = categoryId
         }
     }, [categoryId])
+
+    // Fills the form from the AI's answer. Nothing is saved until Save.
+    const handleGenerated = (data) => {
+        const nextCategory = String(data.category.id)
+        // Set before the state, so the effect above does not clear the
+        // subcategory chosen in the same update.
+        previousCategoryId.current = nextCategory
+        setCategoryId(nextCategory)
+        setSubcategoryId(String(data.subcategory.id))
+        setListsVersion((version) => version + 1)
+
+        setTitle(data.content.title)
+        setDeity(data.content.deity)
+        setShortDescription(data.content.short_description)
+        setContent(data.content.content)
+        setMeaning(data.content.meaning)
+        setSource(data.content.source)
+        setError('')
+    }
 
     // Only published content can be default. Uncheck if status changes away from published.
 
@@ -194,6 +218,8 @@ function ContentForm({
 
     return (
         <form className="ui-form ui-form--wide" onSubmit={handleSubmit} noValidate>
+            {variant === 'add' && <GenerateContent onGenerated={handleGenerated} />}
+
             <div className="ui-form__grid">
                 <FormField
                     label="Category"

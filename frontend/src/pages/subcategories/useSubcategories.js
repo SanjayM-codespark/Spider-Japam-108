@@ -9,7 +9,7 @@ import { apiFetch } from '../../api.js'
  * Absent categoryId -> no fetch. Inactive subcategories are included so editing
  * existing content does not drop options.
  */
-function useSubcategories(categoryId, enabled = true) {
+function useSubcategories(categoryId, enabled = true, refreshKey = 0) {
     const [subcategories, setSubcategories] = useState([])
     const [fetching, setFetching] = useState(true)
     const [error, setError] = useState('')
@@ -41,7 +41,7 @@ function useSubcategories(categoryId, enabled = true) {
         return () => {
             active = false
         }
-    }, [categoryId, enabled])
+    }, [categoryId, enabled, refreshKey])
 
     const options = subcategories.map((subcategory) => ({
         value: String(subcategory.id),
