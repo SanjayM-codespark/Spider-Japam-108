@@ -103,7 +103,7 @@ const isInside = (node: unknown, ancestor: unknown): boolean => {
 
 /** The nearest ancestor whose style has a `borderTopWidth`, i.e. the footer. */
 const footerOf = (renderer: ReactTestRenderer.ReactTestRenderer) => {
-  let node: any = button(renderer, 'Start Mantra');
+  let node: any = button(renderer, 'Start Counting');
   while (node) {
     if (flatten(node.props?.style).borderTopWidth !== undefined) {
       return node;
@@ -120,7 +120,7 @@ describe('ContentScreen footer', () => {
 
     // Being a descendant of the ScrollView is what put the button below the
     // fold on a long reading.
-    expect(isInside(button(renderer, 'Start Mantra'), scroll)).toBe(false);
+    expect(isInside(button(renderer, 'Start Counting'), scroll)).toBe(false);
   });
 
   it('puts the main action in a bar beside the ScrollView, not inside it', async () => {
@@ -142,25 +142,24 @@ describe('ContentScreen footer', () => {
 
     // Save used to be the last thing in the ScrollView, so on a long reading
     // it sat below the fold and read as missing.
-    expect(isInside(button(renderer, 'Start Mantra'), scroll)).toBe(false);
+    expect(isInside(button(renderer, 'Start Counting'), scroll)).toBe(false);
     expect(isInside(button(renderer, 'Save this reading'), scroll)).toBe(false);
   });
 
-  it('lays the two actions out on one horizontal line at the same size', async () => {
+  it('stacks the two actions at the same full width', async () => {
     const renderer = await render();
     const save = button(renderer, 'Save this reading');
-    const primary = button(renderer, 'Start Mantra');
+    const primary = button(renderer, 'Start Counting');
     const row = save.parent;
 
     expect(row).toBe(primary.parent);
-    expect(flatten(row?.props.style).flexDirection).toBe('row');
+    // A column, which is the default, so each button gets the full width.
+    expect(flatten(row?.props.style).flexDirection).toBeUndefined();
 
-    // Both grow by the same factor, so each takes half the row and neither
-    // reads as more important by being wider.
     const saveStyle = flatten(save.props.style({pressed: false}));
     const primaryStyle = flatten(primary.props.style({pressed: false}));
-    expect(saveStyle.flex).toBe(1);
-    expect(primaryStyle.flex).toBe(1);
+    expect(saveStyle.flex).toBeUndefined();
+    expect(primaryStyle.flex).toBeUndefined();
 
     // Same height too, so the two line up rather than one sitting taller.
     expect(saveStyle.paddingVertical).toBe(primaryStyle.paddingVertical);
@@ -171,7 +170,7 @@ describe('ContentScreen footer', () => {
     const renderer = await render();
     const saveStyle = flatten(button(renderer, 'Save this reading').props.style({pressed: false}));
     const primaryStyle = flatten(
-      button(renderer, 'Start Mantra').props.style({pressed: false}),
+      button(renderer, 'Start Counting').props.style({pressed: false}),
     );
 
     // Save carried horizontal padding while the main action had none, which

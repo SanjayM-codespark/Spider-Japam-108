@@ -5,6 +5,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useTheme} from '../context/ThemeContext';
 import {Fonts} from '../theme/fonts';
+import {Colors} from '../theme/colors';
+import {TAB_BAR_COLORS, floatingTabBarStyle, tabBarSpace} from './tabBar';
 
 import CounterScreen from '../screens/CounterScreen/CounterScreen';
 import ReportScreen from '../screens/ReportScreen/ReportScreen';
@@ -61,22 +63,22 @@ const renderSettingsIcon = ({focused, color, size}: Omit<TabIconProps, 'active' 
 
 const BottomTabNavigator: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const {colors} = useTheme();
+  const {colors, isDark} = useTheme();
+  const bar = isDark ? TAB_BAR_COLORS.dark : TAB_BAR_COLORS.light;
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.secondaryTextColor,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 60 + insets.bottom,
-          paddingBottom: insets.bottom + 8,
-          paddingTop: 8,
+        tabBarActiveTintColor: bar.active,
+        tabBarInactiveTintColor: bar.inactive,
+        tabBarStyle: floatingTabBarStyle(insets.bottom, bar.background, bar.border),
+        // The bar floats over the screens, so they stop short of it.
+        sceneStyle: {
+          backgroundColor: colors.background,
+          paddingBottom: tabBarSpace(insets.bottom),
         },
+        tabBarHideOnKeyboard: true,
         tabBarLabelStyle: styles.tabBarLabel,
       }}>
       <Tab.Screen
@@ -85,6 +87,9 @@ const BottomTabNavigator: React.FC = () => {
         options={{
           tabBarLabel: 'Counter',
           tabBarIcon: renderCounterIcon,
+          // The counter pads itself, so its theme and background image run
+          // behind the floating bar.
+          sceneStyle: {backgroundColor: Colors.background},
         }}
       />
       <Tab.Screen

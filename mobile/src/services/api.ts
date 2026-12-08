@@ -184,9 +184,13 @@ const apiCallParams = (path: string): Record<string, string> => {
  * the response. The log is stripped out of release builds by the __DEV__
  * guard, so it never ships to a store.
  */
-export const apiRequest = async <T>(path: string, token?: string): Promise<T> => {
+export const apiRequest = async <T>(
+  path: string,
+  token?: string,
+  timeoutMs: number = REQUEST_TIMEOUT_MS,
+): Promise<T> => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const name = apiCallName(path);
 
@@ -533,6 +537,9 @@ export const fetchAppSettings = async (): Promise<BackendAppSettings> => {
   };
 };
 
+/** The whole library is about 1 MB, too much for the normal limit on a slow phone. */
+const LIBRARY_TIMEOUT_MS = 45000;
+
 /**
  * Fetch the published Sacred Library entries the admin panel manages, which are
  * the naams offered on the preferences screen.
@@ -546,7 +553,7 @@ export const fetchNaamsFromBackend = async (): Promise<BackendNaamContent[]> => 
     success: boolean;
     contents?: BackendNaamContent[];
     message?: string;
-  }>('/library/contents');
+  }>('/library/contents', undefined, LIBRARY_TIMEOUT_MS);
 
   if (!data.success) {
     throw new ApiError('server', data.message || 'The server rejected the request.');
@@ -637,10 +644,18 @@ let launchSync: Promise<NaamSyncResult> | null = null;
  * table by the time the counter screen reads them. Screens that need the naams
  * await this instead of firing their own request, which keeps a fresh install
  * from showing an empty counter and avoids a request on every tab switch.
+ *
+ * Only a successful run is kept. A failed one is dropped so the next caller
+ * tries again instead of getting the same failure until the app restarts.
  */
 export const syncNaamsOnLaunch = (): Promise<NaamSyncResult> => {
   if (!launchSync) {
-    launchSync = syncNaamsFromBackend();
+    launchSync = syncNaamsFromBackend().then(result => {
+      if (!result.success) {
+        launchSync = null;
+      }
+      return result;
+    });
   }
   return launchSync;
 };

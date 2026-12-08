@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
+import {Fonts} from '../../theme/fonts';
 
 interface CustomInputProps extends TextInputProps {
   label?: string;
@@ -45,6 +46,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   input: {
+    fontFamily: Fonts.regular,
     backgroundColor: Colors.surfaceLight,
     borderRadius: 12,
     padding: 14,

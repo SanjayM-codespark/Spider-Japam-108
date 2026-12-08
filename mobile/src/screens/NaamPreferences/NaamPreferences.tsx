@@ -200,7 +200,7 @@ const NaamPreferencesScreen: React.FC = () => {
             <CustomText
               variant="caption"
               color={isSelected ? colors.background : colors.secondaryTextColor}>
-              beads
+              BEADS
             </CustomText>
           </View>
 
@@ -208,33 +208,34 @@ const NaamPreferencesScreen: React.FC = () => {
             <CustomText
               variant="subheading"
               color={colors.primaryTextColor}
-              numberOfLines={1}>
+              numberOfLines={1}
+              style={s.name}>
               {naam.name}
             </CustomText>
-            <CustomText variant="body" color={colors.secondaryTextColor}>
+            <CustomText variant="caption" color={colors.secondaryTextColor}>
               1 mala = {naam.bead_count} beads
             </CustomText>
 
-            {isAdmin ? (
-              <View style={s.tag}>
-                <CustomText variant="caption" color={colors.secondaryTextColor}>
-                  From admin
+            {isSelected ? (
+              <View style={s.selectedPill}>
+                <CustomText variant="caption" color={colors.background} style={s.pillText}>
+                  Selected
                 </CustomText>
               </View>
+            ) : isAdmin ? (
+              <CustomText variant="caption" color={colors.heading} style={s.tag}>
+                From admin
+              </CustomText>
             ) : isUserNaam ? (
-              <View style={s.tag}>
-                <CustomText variant="caption" color={colors.primary}>
-                  Your custom mantra
-                </CustomText>
-              </View>
+              <CustomText variant="caption" color={colors.primary} style={s.tag}>
+                Your custom mantra
+              </CustomText>
             ) : null}
           </View>
 
           <View style={s.cardTrailing}>
             {isSelected ? (
-              <View style={s.checkCircle}>
-                <InlineIcon name="check" size={14} color={colors.background} />
-              </View>
+              <InlineIcon name="check" size={24} color={colors.primary} />
             ) : null}
 
             {!isAdmin ? (
@@ -311,8 +312,8 @@ const NaamPreferencesScreen: React.FC = () => {
           style={({pressed}) => [s.addButton, pressed && s.addButtonPressed]}
           onPress={handleAdd}
           accessibilityRole="button"
-          accessibilityLabel="Add a naam">
-          <InlineIcon name="plus" size={22} color={colors.background} />
+          accessibilityLabel="Add a mantra">
+          <InlineIcon name="plus" size={28} color={colors.primary} />
         </Pressable>
       </View>
 
@@ -339,7 +340,7 @@ const NaamPreferencesScreen: React.FC = () => {
               variant="body"
               color={colors.secondaryTextColor}
               style={s.emptyText}>
-              Tap the + button to add your first naam, or pull down to sync them from
+              Tap the + button to add your first mantra, or pull down to sync them from
               the admin panel.
             </CustomText>
           </View>
@@ -373,7 +374,7 @@ const NaamPreferencesScreen: React.FC = () => {
               <InlineIcon name="trash" size={20} color={colors.error} />
             </View>
             <CustomText variant="subheading" color={colors.primaryTextColor}>
-              Delete Naam
+              Delete Mantra
             </CustomText>
             <CustomText
               variant="body"
@@ -430,8 +431,6 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     addButton: {
       width: 38,
       height: 38,
-      borderRadius: 19,
-      backgroundColor: colors.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -449,15 +448,13 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     card: {
       backgroundColor: colors.surface,
       borderRadius: 16,
-      borderWidth: 1,
-      borderColor: colors.border,
       padding: 14,
-      marginBottom: 12,
+      marginBottom: 14,
     },
     // The selected card is the only place the accent border is used, so the
     // current naam is findable at a glance without reading the check mark.
     cardSelected: {
-      borderColor: colors.primary,
+      backgroundColor: colors.tint,
     },
     cardPressed: {
       opacity: 0.7,
@@ -469,43 +466,45 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     },
     badge: {
       minWidth: 72,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: colors.surfaceLight,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: colors.highlight,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 16,
+      paddingHorizontal: 8,
     },
     badgeSelected: {
       backgroundColor: colors.primary,
     },
     badgeValue: {
       fontFamily: Fonts.bold,
+      fontSize: 20,
     },
     cardBody: {
       flex: 1,
-      gap: 2,
+      gap: 4,
     },
     tag: {
-      alignSelf: 'flex-start',
-      marginTop: 6,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.border,
+      marginTop: 2,
     },
     cardTrailing: {
       alignItems: 'flex-end',
       gap: 10,
     },
-    checkCircle: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
+    name: {
+      fontFamily: Fonts.bold,
+      fontSize: 16,
+    },
+    selectedPill: {
+      alignSelf: 'flex-start',
+      marginTop: 4,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 999,
       backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
+    },
+    pillText: {
+      fontFamily: Fonts.semiBold,
     },
     actions: {
       flexDirection: 'row',

@@ -60,7 +60,7 @@ const AboutScreen: React.FC<Props> = ({navigation}) => {
         style={s.scrollView}
         contentContainerStyle={s.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <CustomText variant="subheading" color={colors.primaryTextColor}>
+        <CustomText variant="subheading" color={colors.primary}>
           {appName}
         </CustomText>
 
@@ -82,7 +82,7 @@ const AboutScreen: React.FC<Props> = ({navigation}) => {
           variant="body"
           color={colors.primaryTextColor}
           style={s.body}>
-          {appName} is a naam jap counter for keeping a daily chanting practice. Count
+          {appName} is a mantra jap counter for keeping a daily chanting practice. Count
           your mantras, follow your streak, and read the Sacred Library.
         </CustomText>
       </ScrollView>

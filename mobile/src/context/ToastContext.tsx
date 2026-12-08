@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {View, StyleSheet} from 'react-native';
 import CustomText from '../components/CustomText/CustomText';
+import {PRIMARY} from '../theme/colors';
 
 interface Toast {
   id: number;
@@ -53,7 +54,7 @@ export const ToastProvider: React.FC<{children: ReactNode}> = ({children}) => {
 };
 
 const ToastItem: React.FC<{toast: Toast}> = ({toast}) => {
-  const bgColor = toast.type === 'error' ? '#FF5252' : toast.type === 'success' ? '#4CAF50' : '#c61e1d';
+  const bgColor = toast.type === 'error' ? PRIMARY : toast.type === 'success' ? '#4CAF50' : PRIMARY;
   
   return (
     <View

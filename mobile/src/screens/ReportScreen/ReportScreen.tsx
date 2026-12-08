@@ -13,6 +13,7 @@ import CustomText from '../../components/CustomText/CustomText';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useTheme} from '../../context/ThemeContext';
 import {useAuth} from '../../context/AuthContext';
+import {Fonts} from '../../theme/fonts';
 import {
   getAllNaams,
   getDailyCounts,
@@ -113,9 +114,10 @@ const ReportScreen: React.FC = () => {
     }, [loadData]),
   );
 
+  const allLabel = activeToggle === 'timer' ? 'All sessions' : 'All mantras';
   const dropdownLabel =
     selectedNaamId === null
-      ? 'All mantras'
+      ? allLabel
       : naams.find(naam => naam.id === selectedNaamId)?.name ?? 'All mantras';
 
   const handleDropdownSelect = (naamId: number | null) => {
@@ -135,7 +137,7 @@ const ReportScreen: React.FC = () => {
     );
   };
 
-  const CHART_HEIGHT = 250;
+  const CHART_HEIGHT = 110;
 
   const windowData = (() => {
     const isTimer = activeToggle === 'timer';
@@ -152,7 +154,7 @@ const ReportScreen: React.FC = () => {
       }
       return {
         items,
-        dateText: `${dLabel(start)} - ${dLabel(windowEnd)}`,
+        dateText: `${dLabel(start)} – ${dLabel(windowEnd)}`,
         avgLabel: 'Day',
         avgValue:
           items.reduce((sum, item) => sum + item.value, 0) / days,
@@ -170,7 +172,7 @@ const ReportScreen: React.FC = () => {
       }
       return {
         items,
-        dateText: `${dLabel(start)} - ${dLabel(windowEnd)}`,
+        dateText: `${dLabel(start)} – ${dLabel(windowEnd)}`,
         avgLabel: 'Day',
         avgValue:
           items.reduce((sum, item) => sum + item.value, 0) / days,
@@ -194,7 +196,7 @@ const ReportScreen: React.FC = () => {
     }
     return {
       items,
-      dateText: `${MONTH_NAMES[monthStart]} ${yearStart - 11} - ${MONTH_NAMES[monthStart]} ${yearStart}`,
+      dateText: `${MONTH_NAMES[monthStart]} ${yearStart - 11} – ${MONTH_NAMES[monthStart]} ${yearStart}`,
       avgLabel: 'Month',
       avgValue:
         items.reduce((sum, item) => sum + item.value, 0) / months,
@@ -227,9 +229,6 @@ const ReportScreen: React.FC = () => {
   };
 
   const maxValue = Math.max(...windowData.items.map(item => item.value), 1);
-  const gridStep = Math.max(1, Math.ceil(maxValue / 3));
-  const gridTop = gridStep * 3;
-  const Y_AXIS_STEPS = [gridTop, gridStep * 2, gridStep, 0];
 
   const handleTab = (tab: 'daily' | 'monthly' | 'yearly') => {
     setActiveTab(tab);
@@ -269,6 +268,25 @@ const ReportScreen: React.FC = () => {
 
   const isTimer = activeToggle === 'timer';
 
+  // One bar is picked out: the one tapped, or else the most recent.
+  const litBar = selectedBar ?? windowData.items.length - 1;
+  const isCurrent = formatDateKey(windowEnd) === formatDateKey(new Date());
+  const rangeLabel = {daily: 'Last 7 days', monthly: 'Last 30 days', yearly: 'Last 12 months'}[
+    activeTab
+  ];
+
+  /** The short label under a bar: a weekday or month initial, or a date. */
+  const barLabel = (dateKey: string, index: number): string => {
+    const label = renderItemLabel(dateKey);
+    if (activeTab === 'daily') {
+      return label.bottom.charAt(0);
+    }
+    if (activeTab === 'yearly') {
+      return label.top.charAt(0);
+    }
+    return index % 5 === 0 ? label.top : '';
+  };
+
   const s = styles(colors);
 
   return (
@@ -293,7 +311,7 @@ const ReportScreen: React.FC = () => {
                 variant="body"
                 color={activeToggle === 'naam' ? '#FFFFFF' : colors.secondaryTextColor}
                 style={s.toggleText}>
-                Naam
+                Mantra
               </CustomText>
             </View>
           </TouchableOpacity>
@@ -327,11 +345,10 @@ const ReportScreen: React.FC = () => {
             activeOpacity={0.7}>
             <CustomText
               variant="body"
-              color={activeTab === tab ? colors.primaryTextColor : colors.secondaryTextColor}
+              color={activeTab === tab ? colors.primary : colors.secondaryTextColor}
               style={[s.tabText, activeTab === tab && s.tabTextActive]}>
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
             </CustomText>
-            {activeTab === tab && <View style={s.activeTabIndicator} />}
           </TouchableOpacity>
         ))}
       </View>
@@ -350,27 +367,21 @@ const ReportScreen: React.FC = () => {
                 name="chevron-left"
                 size={26}
                 color={colors.primaryTextColor}
-                style={s.navIcon}
               />
             </TouchableOpacity>
             <CustomText variant="body" style={s.dateText}>
               {windowData.dateText}
             </CustomText>
-            <TouchableOpacity
-              onPress={shiftForward}
-              hitSlop={s.hitSlop}
-              activeOpacity={0.7}
-              disabled={!canGoForward}>
-              <MaterialDesignIcons
-                name="chevron-right"
-                size={26}
-                color={canGoForward ? colors.primaryTextColor : colors.border}
-                style={s.navIcon}
-              />
-            </TouchableOpacity>
+            {canGoForward ? (
+              <TouchableOpacity onPress={shiftForward} hitSlop={s.hitSlop} activeOpacity={0.7}>
+                <MaterialDesignIcons
+                  name="chevron-right"
+                  size={24}
+                  color={colors.primaryTextColor}
+                />
+              </TouchableOpacity>
+            ) : null}
           </View>
-
-          <View style={s.divider} />
 
           <View style={s.dropdownWrap}>
             <TouchableOpacity
@@ -378,18 +389,13 @@ const ReportScreen: React.FC = () => {
               style={s.dropdown}
               onPress={toggleDropdown}
               activeOpacity={0.7}>
-              <MaterialDesignIcons
-                name="filter-variant"
-                size={16}
-                color={colors.primaryTextColor}
-              />
-              <CustomText variant="body" style={s.dropdownText}>
+              <CustomText variant="body" numberOfLines={1} style={s.dropdownText}>
                 {dropdownLabel}
               </CustomText>
               <MaterialDesignIcons
                 name="chevron-down"
                 size={18}
-                color={colors.primaryTextColor}
+                color={colors.secondaryTextColor}
               />
             </TouchableOpacity>
         </View>
@@ -398,7 +404,7 @@ const ReportScreen: React.FC = () => {
         <View style={s.summaryCard}>
           <View style={s.summaryItem}>
             <CustomText variant="caption" color={colors.secondaryTextColor} style={s.summaryLabel}>
-              Total {activeToggle === 'naam' ? 'Count' : 'Time'}
+              {isTimer ? 'TOTAL TIME' : 'TOTAL COUNT'}
             </CustomText>
             <CustomText variant="subheading" style={s.summaryValue}>
               {isTimer ? formatDuration(windowData.total) : windowData.total}
@@ -406,7 +412,7 @@ const ReportScreen: React.FC = () => {
           </View>
           <View style={s.summaryItem}>
             <CustomText variant="caption" color={colors.secondaryTextColor} style={s.summaryLabel}>
-              Avg/{windowData.avgLabel}
+              AVG / {windowData.avgLabel.toUpperCase()}
             </CustomText>
             <CustomText variant="subheading" style={s.summaryValue}>
               {isTimer ? formatDuration(windowData.avgValue) : Math.round(windowData.avgValue)}
@@ -414,89 +420,53 @@ const ReportScreen: React.FC = () => {
           </View>
         </View>
 
-        <View style={s.chartWrapper}>
-          <View style={s.yAxisContainer}>
-            {Y_AXIS_STEPS.map((step, index) => (
-              <CustomText
+        <View style={s.chartCard}>
+          <View style={s.chartHeader}>
+            <CustomText variant="subheading" color={colors.primary} style={s.chartTitle}>
+              {activeTab === 'yearly' ? 'Monthly activity' : 'Daily activity'}
+            </CustomText>
+            {isCurrent ? (
+              <CustomText variant="caption" color={colors.secondaryTextColor}>
+                {rangeLabel}
+              </CustomText>
+            ) : null}
+          </View>
+
+          <View style={s.barsRow}>
+            {windowData.items.map((item, index) => (
+              <TouchableOpacity
                 key={index}
-                variant="caption"
-                color={colors.secondaryTextColor}
-                style={[
-                  s.yAxisLabel,
-                  {top: (index / (Y_AXIS_STEPS.length - 1)) * CHART_HEIGHT - 8},
-                ]}>
-                {activeToggle === 'naam' ? step : `${step}s`}
-              </CustomText>
+                style={s.barColumn}
+                onPress={() => handleBarPress(index)}
+                accessibilityLabel={`Show ${item.date}`}
+                activeOpacity={0.8}>
+                <View style={[s.barTrack, {height: CHART_HEIGHT}]}>
+                  <View
+                    style={[
+                      s.bar,
+                      {
+                        width: windowData.items.length > 14 ? 5 : windowData.items.length > 7 ? 14 : 22,
+                        height: Math.max(8, (item.value / maxValue) * CHART_HEIGHT),
+                        backgroundColor: index === litBar ? colors.primary : colors.highlight,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={s.barLabelBox}>
+                  <CustomText variant="caption" color={colors.secondaryTextColor} style={s.barLabel}>
+                    {barLabel(item.date, index)}
+                  </CustomText>
+                </View>
+              </TouchableOpacity>
             ))}
           </View>
 
-          <View style={[s.chartArea, {height: CHART_HEIGHT}]}>
-            {Y_AXIS_STEPS.map((_, index) => (
-              <View
-                key={`grid-${index}`}
-                style={[
-                  s.gridLine,
-                  {top: (index / (Y_AXIS_STEPS.length - 1)) * CHART_HEIGHT},
-                ]}
-              />
-            ))}
-
-            <View style={s.barsContainer}>
-              {windowData.items.map((item, index) => {
-                const barHeight = (item.value / gridTop) * CHART_HEIGHT;
-                const isSelected = selectedBar === index;
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    style={s.barColumn}
-                    onPress={() => handleBarPress(index)}
-                    activeOpacity={0.8}>
-                    <View
-                      style={[
-                        s.bar,
-                        {
-                          width: windowData.items.length > 14 ? 6 : 14,
-                          height: barHeight > 0 ? barHeight : 4,
-                          backgroundColor: isSelected ? '#000000' : '#888888',
-                        },
-                      ]}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
+          {selectedBar !== null && tooltipText && (
+            <CustomText variant="body" color={colors.primaryTextColor} style={s.tooltipText}>
+              {tooltipText}
+            </CustomText>
+          )}
         </View>
-
-        <View style={s.xAxisContainer}>
-          {windowData.items.map((item, index) => {
-            const label = renderItemLabel(item.date);
-            const showLabel =
-              activeTab !== 'monthly' ||
-              index % 5 === 0 ||
-              index === windowData.items.length - 1;
-            return (
-              <View key={index} style={s.xAxisItem}>
-                <CustomText variant="caption" color={colors.secondaryTextColor} style={s.xAxisValue}>
-                  {showLabel ? label.top : ''}
-                </CustomText>
-                <CustomText variant="caption" color={colors.secondaryTextColor} style={s.xAxisDay}>
-                  {showLabel ? label.bottom : ''}
-                </CustomText>
-              </View>
-            );
-          })}
-        </View>
-
-        {selectedBar !== null && tooltipText && (
-          <View style={s.tooltipContainer}>
-            <View style={s.tooltip}>
-              <CustomText variant="body" style={s.tooltipText}>
-                {tooltipText}
-              </CustomText>
-            </View>
-          </View>
-        )}
       </ScrollView>
 
       <Modal
@@ -528,7 +498,7 @@ const ReportScreen: React.FC = () => {
               <CustomText
                 variant="body"
                 color={selectedNaamId === null ? colors.primary : colors.primaryTextColor}>
-                All mantras
+                {allLabel}
               </CustomText>
             </TouchableOpacity>
             {naams.map(naam => (
@@ -560,78 +530,52 @@ const dLabel = (d: Date) =>
 const styles = (colors: import('../../theme/colors').ThemeColors) =>
   StyleSheet.create({
     safeArea: {flex: 1, backgroundColor: colors.background},
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 20,
-      paddingTop: 16,
-      paddingBottom: 20,
-    },
-    title: {fontSize: 24, fontWeight: 'bold', color: colors.primaryTextColor},
-    toggleContainer: {
-      flexDirection: 'row',
+    header: {paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6, gap: 14},
+    title: {fontFamily: Fonts.bold, fontSize: 24, color: colors.primaryTextColor},
+    toggleContainer: {flexDirection: 'row', gap: 8},
+    toggleButton: {
+      paddingVertical: 9,
+      paddingHorizontal: 16,
+      borderRadius: 999,
       backgroundColor: colors.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.border,
-      overflow: 'hidden',
     },
-    toggleButton: {paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20},
     toggleActive: {backgroundColor: colors.primary},
     toggleContent: {flexDirection: 'row', alignItems: 'center', gap: 6},
-    toggleText: {fontSize: 14, fontWeight: '500'},
+    toggleText: {fontSize: 13, fontFamily: Fonts.medium},
     tabsContainer: {
       flexDirection: 'row',
-      justifyContent: 'space-around',
+      justifyContent: 'space-between',
+      marginHorizontal: 20,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
-      paddingBottom: 0,
     },
-    tabButton: {
-      flex: 1,
-      alignItems: 'center',
-      paddingVertical: 12,
-      position: 'relative',
-    },
-    tabText: {fontSize: 16},
-    tabTextActive: {fontWeight: '600', color: colors.primary},
-    activeTabIndicator: {
-      position: 'absolute',
-      bottom: 0,
-      width: '100%',
-      height: 3,
-      backgroundColor: colors.primary,
-      borderTopLeftRadius: 3,
-      borderTopRightRadius: 3,
-    },
+    tabButton: {paddingVertical: 12},
+    tabText: {fontSize: 14, fontFamily: Fonts.medium},
+    tabTextActive: {fontFamily: Fonts.semiBold},
     scrollContainer: {flex: 1},
-    scrollContent: {paddingHorizontal: 20, paddingBottom: 40},
+    scrollContent: {paddingHorizontal: 20, paddingBottom: 24},
     controlsRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginTop: 20,
-      marginBottom: 20,
+      gap: 10,
+      marginTop: 14,
+      marginBottom: 14,
     },
-    dateNavigator: {flexDirection: 'row', alignItems: 'center'},
-    dateText: {fontSize: 16, color: colors.primaryTextColor, marginHorizontal: 4},
-    divider: {width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 10},
-    dropdownWrap: {
-      flex: 1,
-      alignItems: 'flex-end',
-    },
+    dateNavigator: {flexDirection: 'row', alignItems: 'center', gap: 6},
+    dateText: {fontSize: 14, fontFamily: Fonts.medium, color: colors.primaryTextColor},
+    dropdownWrap: {flex: 1, alignItems: 'flex-end'},
     dropdown: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 8,
-      paddingVertical: 6,
-      paddingHorizontal: 12,
+      gap: 4,
+      maxWidth: '100%',
+      borderRadius: 999,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
       backgroundColor: colors.surface,
     },
+    dropdownText: {flexShrink: 1, fontSize: 13, color: colors.secondaryTextColor},
     dropdownMenu: {
       position: 'absolute',
       backgroundColor: colors.surface,
@@ -646,72 +590,46 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       shadowRadius: 8,
       elevation: 6,
     },
-    dropdownOption: {
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-    },
+    dropdownOption: {paddingVertical: 12, paddingHorizontal: 16},
     dropdownOptionSelected: {backgroundColor: colors.surfaceLight},
     modalBackdrop: {flex: 1},
-    dropdownText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: colors.primaryTextColor,
-      lineHeight: 22,
-    },
-    navIcon: {
-      paddingHorizontal: 10,
-    },
     summaryCard: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: 16,
-      marginBottom: 30,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 14,
     },
     summaryItem: {flex: 1},
-    summaryLabel: {fontSize: 13},
-    summaryValue: {fontSize: 22, fontWeight: 'bold', color: colors.primaryTextColor, marginTop: 4},
-    chartWrapper: {flexDirection: 'row', marginBottom: 20},
-    yAxisContainer: {width: 35, height: 250, position: 'relative'},
-    yAxisLabel: {position: 'absolute', right: 10, fontSize: 11, color: colors.secondaryTextColor},
-    chartArea: {flex: 1, position: 'relative', justifyContent: 'flex-end'},
-    gridLine: {position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: colors.border},
-    barsContainer: {
+    summaryLabel: {fontSize: 11},
+    summaryValue: {
+      fontSize: 26,
+      lineHeight: 34,
+      fontFamily: Fonts.bold,
+      color: colors.primaryTextColor,
+      marginTop: 6,
+    },
+    chartCard: {backgroundColor: colors.surface, borderRadius: 18, padding: 16},
+    chartHeader: {
       flexDirection: 'row',
-      justifyContent: 'space-around',
-      alignItems: 'flex-end',
-      height: '100%',
-      paddingHorizontal: 10,
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 14,
     },
-    barColumn: {flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%'},
-    bar: {width: 14, borderRadius: 7, backgroundColor: colors.primary},
-    xAxisContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-around',
-      paddingLeft: 35,
-      marginTop: 8,
+    chartTitle: {fontSize: 15},
+    barsRow: {flexDirection: 'row', alignItems: 'flex-end'},
+    barColumn: {flex: 1, alignItems: 'center'},
+    barTrack: {justifyContent: 'flex-end'},
+    bar: {borderRadius: 7},
+    // Wider than a column, so a two digit date is not wrapped on the 30 day view.
+    barLabelBox: {width: 20, height: 18, marginTop: 6, alignItems: 'center'},
+    barLabel: {fontSize: 11},
+    tooltipText: {
+      fontSize: 13,
+      fontFamily: Fonts.semiBold,
+      textAlign: 'center',
+      marginTop: 10,
     },
-    xAxisItem: {alignItems: 'center', flex: 1},
-    xAxisValue: {fontSize: 12, color: colors.secondaryTextColor},
-    xAxisDay: {fontSize: 10, color: colors.secondaryTextColor, marginTop: 2},
-    tooltipContainer: {alignItems: 'center', marginTop: 30},
-    tooltip: {
-      backgroundColor: colors.surface,
-      paddingVertical: 10,
-      paddingHorizontal: 20,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.border,
-      shadowColor: '#000',
-      shadowOffset: {width: 0, height: 2},
-      shadowOpacity: 0.05,
-      shadowRadius: 4,
-      elevation: 2,
-    },
-    tooltipText: {fontSize: 14, fontWeight: '600', color: colors.primaryTextColor},
     hitSlop: {top: 10, bottom: 10, left: 10, right: 10},
   });
 

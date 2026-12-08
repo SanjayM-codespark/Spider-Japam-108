@@ -277,7 +277,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
           <>
             <View style={s.divider} />
             <View style={s.deityBlock}>
-              <CustomText variant="subheading" color={colors.primaryTextColor}>
+              <CustomText variant="subheading" color={colors.primary}>
                 Deity
               </CustomText>
               <CustomText variant="body" color={colors.secondaryTextColor}>
@@ -291,7 +291,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
           <>
             <View style={s.divider} />
             <View style={s.meaningBlock}>
-              <CustomText variant="subheading" color={colors.primaryTextColor}>
+              <CustomText variant="subheading" color={colors.primary}>
                 Meaning
               </CustomText>
               {meaningParagraphs.map((paragraph, index) => (
@@ -320,8 +320,8 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
       {/*
         Both actions are pinned to the foot of the screen rather than left at
         the end of the reading, where a long entry put them below the fold with
-        no sign they existed. Kept out of the ScrollView, and side by side so
-        the bar stays one line tall.
+        no sign they existed. Kept out of the ScrollView and stacked, so each
+        label has the full width.
       */}
       <View style={s.footer}>
         {error ? (
@@ -331,21 +331,6 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
         ) : null}
 
         <View style={s.footerActions}>
-          <Pressable
-            onPress={onToggleFavorite}
-            style={({pressed}) => [s.save, pressed && s.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={isFavorite ? 'Remove from saved' : 'Save this reading'}>
-            <InlineIcon
-              name={isFavorite ? 'heart' : 'heartOutline'}
-              size={20}
-              color={isFavorite ? colors.error : colors.primaryTextColor}
-            />
-            <CustomText variant="subheading" color={colors.primaryTextColor}>
-              {isFavorite ? 'Saved' : 'Save'}
-            </CustomText>
-          </Pressable>
-
           {content.category_name === 'Mantras' && (
             <Pressable
               onPress={onStartNaamJap}
@@ -358,6 +343,21 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
               </CustomText>
             </Pressable>
           )}
+
+          <Pressable
+            onPress={onToggleFavorite}
+            style={({pressed}) => [s.save, pressed && s.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? 'Remove from saved' : 'Save this reading'}>
+            <InlineIcon
+              name={isFavorite ? 'heart' : 'heartOutline'}
+              size={20}
+              color={colors.primary}
+            />
+            <CustomText variant="subheading" color={colors.primary} style={s.saveText}>
+              {isFavorite ? 'Saved to favourites' : 'Save to favourites'}
+            </CustomText>
+          </Pressable>
         </View>
       </View>
     </SafeAreaView>
@@ -459,27 +459,26 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     footerError: {
       marginBottom: 8,
     },
-    // The two actions share one line and one size, so neither reads as the
-    // more important one purely by being wider.
+    // The two actions are stacked at the same full width and height.
     footerActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
+      gap: 10,
     },
+    // The light shade, with no border.
     save: {
-      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
       paddingVertical: 16,
       paddingHorizontal: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderRadius: 14,
+      backgroundColor: colors.surface,
+    },
+    saveText: {
+      fontFamily: Fonts.bold,
+      fontSize: 16,
     },
     primary: {
-      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -487,7 +486,7 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       backgroundColor: colors.primary,
       paddingVertical: 16,
       paddingHorizontal: 12,
-      borderRadius: 12,
+      borderRadius: 14,
     },
     pressed: {
       opacity: 0.7,

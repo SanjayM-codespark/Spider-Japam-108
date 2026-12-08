@@ -3,6 +3,7 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import {useTheme} from '../../context/ThemeContext';
+import {Fonts} from '../../theme/fonts';
 import {LibraryContent} from '../../services/library';
 
 type Props = {
@@ -38,7 +39,11 @@ const SacredContentCard: React.FC<Props> = ({
       accessibilityRole="button"
       accessibilityLabel={content.title}>
       <View style={s.body}>
-        <CustomText variant="subheading" color={colors.primaryTextColor} numberOfLines={1}>
+        <CustomText
+          variant="subheading"
+          color={colors.primaryTextColor}
+          numberOfLines={1}
+          style={s.title}>
           {content.title}
         </CustomText>
         {deity ? (
@@ -51,7 +56,7 @@ const SacredContentCard: React.FC<Props> = ({
           </CustomText>
         ) : null}
         {description ? (
-          <CustomText variant="body" color={colors.secondaryTextColor} numberOfLines={2}>
+          <CustomText variant="caption" color={colors.secondaryTextColor} numberOfLines={2}>
             {description}
           </CustomText>
         ) : null}
@@ -65,8 +70,8 @@ const SacredContentCard: React.FC<Props> = ({
         accessibilityLabel={isFavorite ? 'Remove from saved' : 'Save this reading'}>
         <InlineIcon
           name={isFavorite ? 'heart' : 'heartOutline'}
-          size={20}
-          color={isFavorite ? colors.error : colors.secondaryTextColor}
+          size={22}
+          color={colors.primary}
         />
       </Pressable>
     </Pressable>
@@ -80,19 +85,21 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       alignItems: 'center',
       gap: 12,
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: 14,
-      marginHorizontal: 16,
-      marginBottom: 12,
+      borderRadius: 14,
+      padding: 16,
+      marginHorizontal: 20,
+      marginBottom: 14,
     },
     cardPressed: {
       opacity: 0.7,
     },
     body: {
       flex: 1,
-      gap: 2,
+      gap: 4,
+    },
+    title: {
+      fontFamily: Fonts.bold,
+      fontSize: 17,
     },
     meta: {
       marginBottom: 2,

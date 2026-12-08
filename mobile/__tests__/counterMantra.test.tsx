@@ -16,6 +16,7 @@ import {ScrollView, Text, View} from 'react-native';
 import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {Naam} from '../src/database/database';
+import {Colors} from '../src/theme/colors';
 import {TabParamList} from '../src/navigation/types';
 
 jest.mock('../src/database/database', () => ({
@@ -52,7 +53,8 @@ jest.mock('react-native-image-picker', () => ({launchImageLibrary: jest.fn()}));
 const {default: CounterScreen} = require('../src/screens/CounterScreen/CounterScreen');
 const {CounterButton, CustomText} = require('../src/components');
 
-const MAX_LINES = 10;
+const MAX_LINES = 6;
+const LINE_HEIGHT = 30;
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -185,7 +187,7 @@ describe('CounterScreen reading area', () => {
     // the page. Hugs the content instead, capped, and gives way on short screens.
     expect(style.flex).toBeUndefined();
     expect(style.flexShrink).toBe(1);
-    expect(style.maxHeight).toBe(MAX_LINES * 22);
+    expect(style.maxHeight).toBe(MAX_LINES * LINE_HEIGHT);
   });
 
   it('allows far more of the script than the old four line cap', async () => {
@@ -193,9 +195,9 @@ describe('CounterScreen reading area', () => {
       maxHeight?: number;
     };
 
-    // Ten lines against the four this replaced, which was tight enough that
+    // Six lines against the four this replaced, which was tight enough that
     // most mantras had to scroll.
-    expect(style.maxHeight! / 22).toBeGreaterThan(4);
+    expect(style.maxHeight! / LINE_HEIGHT).toBeGreaterThan(4);
   });
 
   it('keeps the counter group centred rather than pinned to the bottom', async () => {
@@ -329,5 +331,53 @@ describe('CounterScreen reading area', () => {
     // padding on the content, onContentSizeChange would include it and a one
     // line script would measure as overflowing its own box.
     expect(scroll.props.contentContainerStyle).toBeUndefined();
+  });
+});
+
+describe('CounterScreen lyrics highlight', () => {
+  const LINES = Array.from({length: 12}, (_, i) => `line ${i + 1}`);
+
+  /** Which lines are drawn in the bright text colour. */
+  const lit = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    renderer.root
+      .findAllByType(CustomText)
+      .filter(n => LINES.includes(String(n.props.children)))
+      .filter(n => n.props.color === Colors.primaryTextColor)
+      .map(n => String(n.props.children));
+
+  const open = async (contentHeight: number) => {
+    const renderer = await render(LINES.join('\n'));
+    const scroll = () =>
+      renderer.root
+        .findAllByType(ScrollView)
+        .find(node =>
+          node.findAllByType(CustomText).some(n => n.props.children === 'line 1'),
+        )!;
+    await ReactTestRenderer.act(async () => {
+      scroll().props.onLayout({nativeEvent: {layout: {height: 180}}});
+      scroll().props.onContentSizeChange(0, contentHeight);
+    });
+    const scrollTo = (y: number) =>
+      ReactTestRenderer.act(async () => {
+        scroll().props.onScroll({nativeEvent: {contentOffset: {y}}});
+      });
+    return {renderer, scrollTo};
+  };
+
+  it('lights the first four lines, then follows the scroll to the end', async () => {
+    const {renderer, scrollTo} = await open(12 * 30);
+    expect(lit(renderer)).toEqual(LINES.slice(0, 4));
+
+    await scrollTo(60);
+    expect(lit(renderer)).not.toContain('line 1');
+    expect(lit(renderer)).toHaveLength(4);
+
+    await scrollTo(12 * 30 - 180);
+    expect(lit(renderer)).toEqual(LINES.slice(8));
+  });
+
+  it('leaves a script that cannot scroll fully bright', async () => {
+    const {renderer} = await open(180);
+    expect(lit(renderer)).toEqual(LINES);
   });
 });

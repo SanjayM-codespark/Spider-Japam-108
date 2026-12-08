@@ -7,7 +7,6 @@ import {
   ImageBackground,
   Modal,
   Pressable,
-  ScrollView,
   TextInput,
   Dimensions,
   KeyboardAvoidingView,
@@ -38,6 +37,8 @@ import InlineIcon, {
 } from '../../components/InlineIcon/InlineIcon';
 import { Colors } from '../../theme/colors';
 import { Fonts } from '../../theme/fonts';
+import MantraLyrics from '../../components/MantraLyrics/MantraLyrics';
+import {TAB_BAR_COLORS, floatingTabBarStyle, tabBarSpace} from '../../navigation/tabBar';
 
 const INTERVAL_OPTIONS = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const DEFAULT_AUTO_TRACK_INTERVAL = 3;
@@ -48,25 +49,6 @@ const MONTH_NAMES = [
 const WEEK_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const POPUP_WIDTH = 230;
-
-/**
- * MANTRA_LINE_HEIGHT must match the lineHeight in styles.mantraText, since the
- * cap is measured in pixels rather than lines.
- */
-const MANTRA_LINE_HEIGHT = 22;
-
-/**
- * How much script is on screen before it starts scrolling.
- *
- * The reading box is capped rather than given flex, so a one line script leaves
- * a one line box and the counter stays directly under it. Letting the box grow
- * to fill the screen instead pushed the counter to the bottom of a mostly empty
- * page.
- *
- * Ten lines is a deliberate jump up from the four this used to allow, which was
- * tight enough that most mantras scrolled.
- */
-const MANTRA_MAX_LINES = 10;
 
 /**
  * The counting circle, sized down so the reading above it gets the height.
@@ -203,14 +185,6 @@ const CounterScreen: React.FC = () => {
   const [immersive, setImmersive] = useState(false);
   const [topBarHeight, setTopBarHeight] = useState(0);
 
-  /**
-   * True only when the mantra is taller than the four line cap. Scrolling is
-   * left off for a short mantra so it does not swallow the vertical drag that
-   * belongs to the screen underneath it.
-   */
-  const [contentOverflows, setContentOverflows] = useState(false);
-  const contentHeight = useRef(0);
-
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
@@ -245,7 +219,13 @@ const CounterScreen: React.FC = () => {
 
     // Counts, totals and the streak are kept on this phone only, against the
     // signed-in user's id, so everything below is a local read.
-    const naam = await getSelectedNaam();
+    let naam = await getSelectedNaam();
+    if (!naam) {
+      // The startup sync failed on a fresh install, so try once more rather
+      // than leaving the counter without a mantra.
+      await syncNaamsOnLaunch();
+      naam = await getSelectedNaam();
+    }
     const naams = await getAllNaams();
     // The streak is this naam's own, so it cannot be read alongside the naam: the
     // bead count that decides whether a day counts is only known once the naam
@@ -264,9 +244,13 @@ const CounterScreen: React.FC = () => {
     navigation2.setOptions({
       tabBarStyle: immersive
         ? {display: 'none'}
-        : {backgroundColor: settings.themeColor ?? Colors.surface},
+        : floatingTabBarStyle(
+            insets.bottom,
+            settings.themeColor ?? TAB_BAR_COLORS.light.background,
+            TAB_BAR_COLORS.light.border,
+          ),
     });
-  }, [navigation2, immersive, settings.themeColor]);
+  }, [navigation2, immersive, settings.themeColor, insets.bottom]);
 
   const enterImmersive = () => {
     setImmersive(true);
@@ -537,7 +521,7 @@ const CounterScreen: React.FC = () => {
     <>
       <Pressable key="hide_naam" style={styles.menuRow} onPress={toggleHideNaam}>
         <CustomText variant="body" style={styles.menuLabel}>
-          {settings.hideNaam ? 'Show naam' : 'Hide naam'}
+          {settings.hideNaam ? 'Show mantra' : 'Hide mantra'}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
@@ -725,6 +709,7 @@ const CounterScreen: React.FC = () => {
               : settings.themeColor
               ? {backgroundColor: settings.themeColor}
               : null,
+            {paddingBottom: 16 + (immersive ? insets.bottom : tabBarSpace(insets.bottom))},
           ]}>
           {timerActive && (
             <View style={styles.timerOverlay}>
@@ -745,7 +730,7 @@ const CounterScreen: React.FC = () => {
                 hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}>
                 <IconChar
                   name="stop"
-                  color="#EF4444"
+                  color={Colors.primary}
                   style={{fontSize: 18, lineHeight: 22}}
                 />
               </TouchableOpacity>
@@ -770,34 +755,21 @@ const CounterScreen: React.FC = () => {
           )}
 
           {!settings.hideNaam && selectedNaam?.name && (
-            <CustomText variant="heading" style={styles.title}>
-              {selectedNaam.name}
-            </CustomText>
-          )}
-
-          {/* Only the script scrolls. The name sits outside this box so it stays
-              put as the reading moves, which keeps the user oriented through a
-              long mantra. The box is capped rather than given flex, so a short
-              script leaves a short box and the counter stays directly under it
-              instead of being pushed to the bottom of a mostly empty page. */}
-          {selectedNaam?.mantra && !settings.hideNaam && (
-            <ScrollView
-              style={styles.contentScroll}
-              showsVerticalScrollIndicator={contentOverflows}
-              nestedScrollEnabled
-              onLayout={e => {
-                contentHeight.current = e.nativeEvent.layout.height;
-              }}
-              onContentSizeChange={(_w, h) =>
-                setContentOverflows(h > contentHeight.current)
-              }>
-              <CustomText
-                variant="body"
-                color={Colors.secondaryTextColor}
-                style={styles.mantraText}>
-                {selectedNaam.mantra}
+            <View style={styles.mantraCard}>
+              <CustomText variant="caption" style={styles.mantraKicker}>
+                YOUR DAILY MOMENT OF PEACE
               </CustomText>
-            </ScrollView>
+              <CustomText variant="heading" style={styles.title}>
+                {selectedNaam.name}
+              </CustomText>
+
+              {/* Only the script scrolls. The name sits outside it so it stays
+                  put as the reading moves. Keyed so another mantra starts again
+                  at its first line. */}
+              {!!selectedNaam.mantra && (
+                <MantraLyrics key={selectedNaam.id} text={selectedNaam.mantra} />
+              )}
+            </View>
           )}
 
           <CounterButton
@@ -820,7 +792,7 @@ const CounterScreen: React.FC = () => {
           </CounterButton>
 
           <CustomText variant="caption" color={Colors.secondaryTextColor}>
-            Malas : {selectedMalas} | All naams : {totalAll}
+            Malas : {selectedMalas} | All mantras : {totalAll}
           </CustomText>
         </View>
       </ImageBackground>
@@ -1733,35 +1705,35 @@ const styles = StyleSheet.create({
       targetValue: {
         fontSize: COUNTER_TARGET_SIZE,
       },
+      // The card the reading sits on. flexShrink so a long script gives way to
+      // the counter on a short screen.
+      mantraCard: {
+        alignSelf: 'stretch',
+        flexShrink: 1,
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: Colors.surface,
+        borderRadius: 24,
+        paddingHorizontal: 20,
+        paddingVertical: 20,
+      },
+      mantraKicker: {
+        fontFamily: Fonts.medium,
+        fontSize: 11,
+        letterSpacing: 0.4,
+        textAlign: 'center',
+        color: Colors.secondaryTextColor,
+      },
       // Sized down from the shared heading variant's 26. The name is a label
       // over the script, not a page title, and at 26 it ate a line and a half
       // of the reading area. Set here rather than on the variant so the
       // headings in settings and the library keep their size.
       title: {
         fontFamily: Fonts.bold,
-        fontSize: 20,
+        fontSize: 22,
         textAlign: 'center',
         color: Colors.primaryTextColor,
       },
-      // Hugs the script and is capped, rather than taking every spare pixel.
-      // A short script therefore leaves a short box and the counter sits right
-      // under it, while a long one grows to the cap and scrolls. flexShrink lets
-      // it give way on a short screen instead of pushing the counter off.
-      contentScroll: {
-        width: '100%',
-        flexShrink: 1,
-        maxHeight: MANTRA_MAX_LINES * MANTRA_LINE_HEIGHT,
-        // No margin of its own: the container gap separates it from the name
-        // above and the counter below. Vertical space is kept off
-        // contentContainerStyle for a different reason, onContentSizeChange
-        // counts content padding and a short script would then measure as
-        // overflowing its own box.
-      },
-      mantraText: {
-    textAlign: 'center',
-    fontStyle: 'italic',
-    lineHeight: MANTRA_LINE_HEIGHT,
-  },
 });
 
 export default CounterScreen;

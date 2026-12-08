@@ -145,7 +145,8 @@ describe('NaamPreferencesScreen card', () => {
   });
 
   it('labels the read-only admin naams instead of leaving a gap', async () => {
-    const renderer = await render([naam({is_default: 1})]);
+    // The selected card shows a "Selected" pill in place of the label.
+    const renderer = await render([naam({is_default: 1, is_selected: 0})]);
 
     expect(allText(renderer.toJSON())).toContain('From admin');
     // Edit and delete are absent for a naam the user does not own.
@@ -187,7 +188,7 @@ describe('NaamPreferencesScreen card', () => {
   it('keeps the add button inside the top bar', async () => {
     const renderer = await render([naam()]);
     const bar = renderer.root.findByType(SafeAreaView).findAllByType(View)[0];
-    const addButton = labelled(renderer, 'Add a naam')[0];
+    const addButton = labelled(renderer, 'Add a mantra')[0];
 
     // The bar is a row, so a fixed width on the add button must be reserved
     // rather than left to the title. When it was not, the button was pushed

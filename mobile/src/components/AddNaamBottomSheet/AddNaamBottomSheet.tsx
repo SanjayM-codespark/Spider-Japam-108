@@ -255,7 +255,7 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
             </View>
 
           <View style={s.goalsSection}>
-            <CustomText variant="subheading" color={colors.primaryTextColor} style={s.goalsTitle}>
+            <CustomText variant="subheading" color={colors.primary} style={s.goalsTitle}>
               Goals (in number of Malas)
             </CustomText>
 

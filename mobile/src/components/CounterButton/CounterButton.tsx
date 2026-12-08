@@ -27,7 +27,7 @@ const CounterButton: React.FC<CounterButtonProps> = ({
   strokeWidth = 8,
   style,
   progress = 0,
-  progressColor = Colors.primaryTextColor,
+  progressColor = Colors.primary,
   trackColor = Colors.border,
   children,
 }) => {

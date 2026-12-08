@@ -20,6 +20,7 @@ import InlineIcon from '../InlineIcon/InlineIcon';
 import FormField from '../FormField/FormField';
 import {CountryCodePicker} from '../CountryCodePicker/CountryCodePicker';
 import {UpdateProfileInput} from '../../services/auth';
+import {Fonts} from '../../theme/fonts';
 
 interface EditProfileModalProps {
   visible: boolean;
@@ -268,7 +269,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 24,
     },
     modalTitle: {
-      fontFamily: 'Montserrat-Bold',
+      fontFamily: Fonts.bold,
     },
     scroll: {
       flexGrow: 0,

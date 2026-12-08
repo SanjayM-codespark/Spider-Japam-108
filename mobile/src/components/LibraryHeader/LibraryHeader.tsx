@@ -3,6 +3,7 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
+import {Fonts} from '../../theme/fonts';
 
 type Props = {
   /** Shown next to the back arrow, e.g. the category or content name. */
@@ -54,6 +55,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+    fontFamily: Fonts.bold,
+    fontSize: 22,
+    lineHeight: 30,
   },
 });
 

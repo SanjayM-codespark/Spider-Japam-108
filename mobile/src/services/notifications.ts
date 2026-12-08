@@ -9,7 +9,7 @@ import notifee, {
 import {getNaamJapReminders} from '../database/database';
 
 const CHANNEL_ID = 'naam-jap-reminders';
-const CHANNEL_NAME = 'Naam Jap Reminders';
+const CHANNEL_NAME = 'Mantra Jap Reminders';
 
 export const formatReminderTime = (time: string): string => {
   const [hourStr, minuteStr] = time.split(':');

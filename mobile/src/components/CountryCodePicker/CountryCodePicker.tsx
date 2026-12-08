@@ -15,6 +15,7 @@ import type {ThemeColors} from '../../theme/colors';
 import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import {countryList, Country} from './countryList';
+import {Fonts} from '../../theme/fonts';
 
 interface CountryCodePickerProps {
   value: string;
@@ -227,7 +228,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 16,
     },
     modalTitle: {
-      fontFamily: 'Montserrat-Bold',
+      fontFamily: Fonts.bold,
     },
     searchWrapper: {
       marginBottom: 16,
@@ -243,6 +244,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 12,
     },
     searchInputText: {
+      fontFamily: Fonts.regular,
       flex: 1,
       paddingLeft: 10,
       fontSize: 15,

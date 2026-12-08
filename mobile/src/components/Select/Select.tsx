@@ -15,6 +15,7 @@ import {useTheme} from '../../context/ThemeContext';
 import type {ThemeColors} from '../../theme/colors';
 import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
+import {Fonts} from '../../theme/fonts';
 
 interface SelectOption {
   value: string;
@@ -194,7 +195,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 16,
     },
     modalTitle: {
-      fontFamily: 'Montserrat-Bold',
+      fontFamily: Fonts.bold,
     },
     modalList: {
       maxHeight: 300,
@@ -214,7 +215,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
     },
     modalItemActive: {
-      fontFamily: 'Montserrat-SemiBold',
+      fontFamily: Fonts.semiBold,
     },
   });
 

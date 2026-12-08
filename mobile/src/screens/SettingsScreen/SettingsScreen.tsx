@@ -164,7 +164,7 @@ const SettingsScreen: React.FC = () => {
     if (selectedNaam) {
       addNaamLog(selectedNaam.id, formatDateKey(logDate), count).then(() => {
         setAddLogSheetOpen(false);
-        Alert.alert('Log Added', 'Your naam log has been saved.');
+        Alert.alert('Log Added', 'Your mantra log has been saved.');
       });
     }
   };
@@ -282,7 +282,7 @@ const SettingsScreen: React.FC = () => {
 
   const renderSectionHeader = (title: string) => (
     <View style={s.sectionHeader}>
-      <CustomText variant="subheading" color={colors.primaryTextColor} style={s.sectionTitle}>
+      <CustomText variant="body" color={colors.primary} style={s.sectionTitle}>
         {title}
       </CustomText>
     </View>
@@ -340,7 +340,7 @@ const SettingsScreen: React.FC = () => {
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Add Mantra Logs',
+            'Mantra Logs',
             'View and manage your chanting history',
             renderChevron(),
             openAddLogSheet,
@@ -349,7 +349,7 @@ const SettingsScreen: React.FC = () => {
           {renderSettingRow(
             'Reset Count',
             'Set your current mantra count back to zero',
-              <CustomText variant="body" color={colors.error}>
+              <CustomText variant="body" color={colors.primary}>
                 Reset
               </CustomText>,
             openCalendar,
@@ -364,12 +364,12 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Notification & Reminders */}
-        {renderSectionHeader('Notification & Reminders')}
+        {renderSectionHeader('Notifications & Reminders')}
         <View style={s.sectionCard}>
           {renderSettingRow(
             'Mantra Reminders',
             'Get reminded to complete your daily chanting',
-            renderChevron(),
+            undefined,
             () => setRemindersSheetOpen(true),
           )}
           {/* <View style={styles.separator} />
@@ -389,14 +389,12 @@ const SettingsScreen: React.FC = () => {
         {renderSectionHeader('Preferences')}
         <View style={s.sectionCard}>
           {renderSettingRow(
-            isDark ? 'Light Mode' : 'Dark Mode',
+            'Dark Mode',
             'Switch between dark and light theme',
-            <Switch
-              value={isDark}
-              onValueChange={setTheme}
-              trackColor={{false: colors.surfaceLight, true: colors.primary}}
-              thumbColor={colors.primaryTextColor}
-            />,
+            <CustomText variant="body" color={colors.secondaryTextColor}>
+              {isDark ? 'ON' : 'OFF'}
+            </CustomText>,
+            () => setTheme(!isDark),
           )}
           {/* <View style={s.separator} />
           {renderSettingRow(
@@ -429,29 +427,30 @@ const SettingsScreen: React.FC = () => {
           )} */}
         {/* </View> */}
 
-        {/* Support & Feedback */}
-        {renderSectionHeader('Support & Feedback')}
+        {/* Share. "Write Your Feedback" and "Support" are hidden until they
+            do more than say "coming soon". */}
+        {renderSectionHeader('Share')}
         <View style={s.sectionCard}>
-          {renderSettingRow(
+          {/* {renderSettingRow(
             'Write Your Feedback',
             'Help us improve Japam108',
             renderChevron(),
             handleFeedback,
           )}
-          <View style={s.separator} />
+          <View style={s.separator} /> */}
           {renderSettingRow(
             'Invite Friends',
             'Share this app with your loved ones',
             renderChevron(),
             handleInvite,
           )}
-          <View style={s.separator} />
+          {/* <View style={s.separator} />
           {renderSettingRow(
             'Support',
             'Get help and contact our team',
             renderChevron(),
             handleSupport,
-          )}
+          )} */}
         </View>
 
         {/* About & Legal */}
@@ -463,9 +462,9 @@ const SettingsScreen: React.FC = () => {
             renderChevron(),
             () => navigation.navigate('About'),
           )} */}
-          {helps.map(help => (
+          {helps.map((help, index) => (
             <React.Fragment key={help.id}>
-              <View style={s.separator} />
+              {index > 0 && <View style={s.separator} />}
               {renderSettingRow(
                 help.title,
                 undefined,
@@ -622,19 +621,18 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       paddingBottom: 40,
     },
     sectionHeader: {
-      marginTop: 28,
+      marginTop: 22,
       marginBottom: 12,
     },
     sectionTitle: {
-      fontFamily: Fonts.semiBold,
+      fontFamily: Fonts.bold,
+      fontSize: 13,
       textTransform: 'uppercase',
-      letterSpacing: 1,
     },
     sectionCard: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderRadius: 18,
+      overflow: 'hidden',
     },
     settingRow: {
       flexDirection: 'row',
@@ -653,7 +651,7 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     separator: {
       height: 1,
       backgroundColor: colors.border,
-      marginHorizontal: 16,
+      marginLeft: 16,
     },
   });
 

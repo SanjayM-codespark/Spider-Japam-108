@@ -273,7 +273,7 @@ const HtmlContent: React.FC<Props> = ({html}) => {
         <CustomText
           key={key}
           variant={variant}
-          color={colors.primaryTextColor}
+          color={colors.primary}
           style={blocks[tag as 'h1' | 'h2' | 'h3']}>
           {renderInlineContent(inner, {}, `${key}-h`)}
         </CustomText>

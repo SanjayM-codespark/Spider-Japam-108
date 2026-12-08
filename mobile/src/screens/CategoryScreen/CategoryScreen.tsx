@@ -263,6 +263,11 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
       {mode === 'subs' ? (
         <FlatList
           data={visibleSubs}
+          ListHeaderComponent={
+            <CustomText variant="body" color={colors.secondaryTextColor} style={s.browse}>
+              Browse by devotional tradition
+            </CustomText>
+          }
           keyExtractor={item => String(item.id)}
           numColumns={2}
           columnWrapperStyle={s.column}
@@ -329,21 +334,18 @@ const styles = (colors: any) =>
       marginTop: 8,
     },
     column: {
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
       gap: 12,
     },
     tile: {
       flex: 1,
-      // With numColumns={2} a lone tile would stretch across the whole row.
-      // Capping it at half the row keeps one subcategory the same size as the
-      // two column grid.
+      // A lone tile in a two column row would otherwise stretch across it.
       maxWidth: '50%',
       backgroundColor: colors.surface,
       borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingTop: 8,
       overflow: 'hidden',
-      marginBottom: 12,
+      marginBottom: 14,
     },
     pressed: {
       opacity: 0.7,
@@ -354,6 +356,7 @@ const styles = (colors: any) =>
     image: {
       width: '100%',
       aspectRatio: 1,
+      borderRadius: 12,
       backgroundColor: colors.surfaceLight,
     },
     placeholder: {
@@ -363,16 +366,19 @@ const styles = (colors: any) =>
       backgroundColor: colors.surfaceLight,
     },
     label: {
-      paddingHorizontal: 12,
-      paddingVertical: 12,
-      minHeight: 56,
+      paddingHorizontal: 4,
+      paddingVertical: 8,
+      minHeight: 52,
       justifyContent: 'center',
     },
     name: {
       fontSize: 15,
       lineHeight: 20,
       fontFamily: Fonts.semiBold,
-      textAlign: 'center',
+    },
+    browse: {
+      paddingHorizontal: 20,
+      marginBottom: 12,
     },
     empty: {
       flexGrow: 1,

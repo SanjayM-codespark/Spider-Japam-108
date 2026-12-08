@@ -192,11 +192,11 @@ const SacredLibraryScreen: React.FC = () => {
           />
         }
         ListHeaderComponent={
-          <View>
-            <CustomText variant="subheading" color={colors.primaryTextColor} style={s.section}>
-              {term ? 'Matching categories' : 'Categories'}
+          term ? (
+            <CustomText variant="subheading" color={colors.primary} style={s.section}>
+              Matching categories
             </CustomText>
-          </View>
+          ) : undefined
         }
         ListEmptyComponent={
           <CustomText variant="body" color={colors.secondaryTextColor} style={s.gridEmpty}>
@@ -215,16 +215,18 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       backgroundColor: colors.background,
     },
     title: {
-      marginHorizontal: 16,
-      marginTop: 12,
-      marginBottom: 14,
+      marginHorizontal: 20,
+      marginTop: 16,
+      marginBottom: 16,
+      fontFamily: Fonts.bold,
     },
     error: {
       marginHorizontal: 16,
       marginBottom: 12,
     },
     gridContent: {
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
+      paddingTop: 8,
       paddingBottom: 24,
     },
     gridEmpty: {
@@ -244,20 +246,17 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       flex: 1,
       backgroundColor: colors.surface,
       borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingTop: 8,
       overflow: 'hidden',
-      marginBottom: 12,
+      marginBottom: 14,
     },
     pressed: {
       opacity: 0.7,
     },
     image: {
-      // A square picture area keeps the grid rows level, and `contain` (see the
-      // Image above) shows the whole upload instead of cropping its top and
-      // bottom the way a fixed-height `cover` box did.
       width: '100%',
       aspectRatio: 1,
+      borderRadius: 12,
       backgroundColor: colors.surfaceLight,
     },
     placeholder: {
@@ -267,11 +266,9 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       backgroundColor: colors.surfaceLight,
     },
     label: {
-      paddingHorizontal: 12,
-      paddingVertical: 12,
-      // A fixed floor keeps names on one line and two line names on the same
-      // row height, so the grid does not look ragged.
-      minHeight: 56,
+      paddingHorizontal: 4,
+      paddingVertical: 8,
+      minHeight: 52,
       justifyContent: 'center',
     },
     name: {
