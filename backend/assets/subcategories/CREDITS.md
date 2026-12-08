@@ -35,3 +35,12 @@ Images are 550x550 red-gold stylised edits (colour grading, glow, gold frame) of
 | gratitude-prayers.jpg | [Shiva offering.jpg](https://commons.wikimedia.org/wiki/File:Shiva_offering.jpg) | McKay Savage | CC BY 2.0 |
 | peace-prayers.jpg | [The Sunrise of Kanchenhunga, Himalaya,Sikkim.jpg](https://commons.wikimedia.org/wiki/File:The_Sunrise_of_Kanchenhunga,_Himalaya,Sikkim.jpg) | Schowdhuri | CC BY-SA 4.0 |
 | daily-worship-prayers.jpg | [Hindu pooja thali.jpg](https://commons.wikimedia.org/wiki/File:Hindu_pooja_thali.jpg) | suketdedhia | CC0 |
+| potri.jpg | [India - Chennai - Festival of Lamps - 06 (3100801478).jpg](https://commons.wikimedia.org/wiki/File:India_-_Chennai_-_Festival_of_Lamps_-_06_%283100801478%29.jpg) | McKay Savage from London, UK | CC BY 2.0 |
+| gayatri-mantras.jpg | [A Goddess LACMA M.77.124.3.jpg](https://commons.wikimedia.org/wiki/File:A_Goddess_LACMA_M.77.124.3.jpg) | Unknown | Public domain |
+| vinayagar-songs.jpg | [Ganesha idol colorful at Maa Durga Sai Baba Temple in Orlando.jpg](https://commons.wikimedia.org/wiki/File:Ganesha_idol_colorful_at_Maa_Durga_Sai_Baba_Temple_in_Orlando.jpg) | Kiran891 | CC BY-SA 4.0 |
+| murugan-songs.jpg | [Lord Murugan Statue.jpg](https://commons.wikimedia.org/wiki/File:Lord_Murugan_Statue.jpg) | EurovisionNim | CC BY-SA 4.0 |
+| sivan-songs.jpg | [Shiva meditating Rishikesh.jpg](https://commons.wikimedia.org/wiki/File:Shiva_meditating_Rishikesh.jpg) | Iqbal Mohammed | CC BY-SA 2.0 |
+| amman-songs.jpg | [Mahishasura-mardini.jpg](https://commons.wikimedia.org/wiki/File:Mahishasura-mardini.jpg) | Ravi Varma Press | Public domain |
+| perumal-songs.jpg | [Venkateswara.jpg](https://commons.wikimedia.org/wiki/File:Venkateswara.jpg) | Ani Vincent | CC0 |
+| karuppannaswamy-songs.jpg | [Karuppanna swamy.jpg](https://commons.wikimedia.org/wiki/File:Karuppanna_swamy.jpg) | Karuppar85 | CC BY 4.0 |
+| ayyappan-songs.jpg | [Ayyappa Swamy bazaar art, c.1950's.jpg](https://commons.wikimedia.org/wiki/File:Ayyappa_Swamy_bazaar_art,_c.1950%27s.jpg) | Unknown authorUnknown author | Public domain |
