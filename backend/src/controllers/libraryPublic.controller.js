@@ -54,10 +54,13 @@ const isPositiveInt = (value) => /^\d+$/.test(String(value));
 const getLibrary = async (req, res) => {
     try {
         const categoriesResult = await query(
-            `SELECT id, name, description, icon, image_url
-             FROM categories
-             WHERE status = 'active'
-             ORDER BY name ASC`,
+            `SELECT c.id, c.name, c.description, c.icon, c.image_url,
+                    (SELECT count(*)::int
+                     FROM sacred_library sl
+                     WHERE sl.category_id = c.id AND sl.status = 'published') AS content_count
+             FROM categories c
+             WHERE c.status = 'active'
+             ORDER BY c.name ASC`,
         );
 
         // The reading of the day rotates once per day and stays put for the

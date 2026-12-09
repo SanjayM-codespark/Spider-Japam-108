@@ -14,6 +14,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import CustomText from '../../components/CustomText/CustomText';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
+import GoldTile from '../../components/GoldTile/GoldTile';
 import SacredContentCard from '../../components/SacredContentCard/SacredContentCard';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
@@ -37,46 +38,14 @@ type SubcategoryTileProps = {
   onPress: () => void;
 };
 
-const SubcategoryTile: React.FC<SubcategoryTileProps> = ({subcategory, onPress}) => {
-  const {colors} = useTheme();
-  const s = styles(colors);
-  const [imageFailed, setImageFailed] = useState(false);
-
-  const image = assetUrl(subcategory.image_url);
-  const showImage = Boolean(image) && !imageFailed;
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [image]);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({pressed}) => [s.tile, pressed && s.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={subcategory.name}>
-      {showImage ? (
-        <Image
-          source={{uri: image as string}}
-          style={s.image}
-          resizeMode="contain"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        <View style={s.placeholder}>
-          <CustomText variant="heading" color={colors.secondaryTextColor}>
-            {categoryInitial(subcategory)}
-          </CustomText>
-        </View>
-      )}
-      <View style={s.label}>
-        <CustomText color={colors.primaryTextColor} numberOfLines={2} style={s.name}>
-          {subcategory.name}
-        </CustomText>
-      </View>
-    </Pressable>
-  );
-};
+const SubcategoryTile: React.FC<SubcategoryTileProps> = ({subcategory, onPress}) => (
+  <GoldTile
+    name={subcategory.name}
+    imageUrl={subcategory.image_url}
+    letter={categoryInitial(subcategory)}
+    onPress={onPress}
+  />
+);
 
 /**
  * Category screen.

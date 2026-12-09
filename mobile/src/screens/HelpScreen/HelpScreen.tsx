@@ -6,6 +6,7 @@ import CustomText from '../../components/CustomText/CustomText';
 import HtmlContent from '../../components/HtmlContent/HtmlContent';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import {useTheme} from '../../context/ThemeContext';
+import {goldColors} from '../../theme/gold';
 import {errorMessage} from '../../services/api';
 import {Help, fetchHelp} from '../../services/help';
 import {RootStackParamList} from '../../navigation/types';
@@ -21,7 +22,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Help'>;
  */
 const HelpScreen: React.FC<Props> = ({navigation, route}) => {
   const {helpId, title} = route.params;
-  const {colors} = useTheme();
+  const {colors: themeColors, isDark} = useTheme();
+  const colors = goldColors(isDark, themeColors);
   const s = styles(colors);
 
   const [help, setHelp] = useState<Help | null>(null);

@@ -3,13 +3,15 @@ import {Animated, Image, StyleSheet, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
+import {goldColors} from '../../theme/gold';
 
 interface SplashScreenProps {
   onFinish: () => void;
 }
 
 const SplashScreen: React.FC<SplashScreenProps> = ({onFinish}) => {
-  const {colors} = useTheme();
+  const {colors: themeColors, isDark} = useTheme();
+  const colors = goldColors(isDark, themeColors);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.5)).current;
 

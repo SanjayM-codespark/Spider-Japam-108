@@ -13,6 +13,7 @@ import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import {useTheme} from '../../context/ThemeContext';
+import {goldColors} from '../../theme/gold';
 import {assetUrl} from '../../config/apiConfig';
 import {getFavoriteContentIds, toggleFavoriteContent} from '../../database/database';
 import {errorMessage} from '../../services/api';
@@ -105,7 +106,8 @@ const parseMeaning = (value: string): string[] =>
  */
 const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   const {contentId} = route.params;
-  const {colors} = useTheme();
+  const {colors: themeColors, isDark} = useTheme();
+  const colors = goldColors(isDark, themeColors);
   const s = styles(colors);
 
   const [content, setContent] = useState<LibraryContent | null>(null);

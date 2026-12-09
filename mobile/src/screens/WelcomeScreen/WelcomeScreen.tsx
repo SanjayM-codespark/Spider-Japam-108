@@ -12,6 +12,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import AlarmPermissionModal from '../../components/AlarmPermissionModal/AlarmPermissionModal';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
+import {goldColors} from '../../theme/gold';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -46,7 +47,8 @@ const waitForForeground = (): Promise<void> =>
   });
 
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
-  const {colors} = useTheme();
+  const {colors: themeColors, isDark} = useTheme();
+  const colors = goldColors(isDark, themeColors);
 
   // Hooks must live at the top level of the component
   const [alarmModalVisible, setAlarmModalVisible] = useState(false);

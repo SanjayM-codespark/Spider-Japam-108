@@ -168,7 +168,7 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
         <FlatList
           data={contents}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={contents.length === 0 ? s.empty : undefined}
+          contentContainerStyle={contents.length === 0 ? s.empty : s.list}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />
           }
@@ -205,6 +205,10 @@ const styles = (colors: any) =>
     error: {
       marginHorizontal: 16,
       marginTop: 8,
+    },
+    list: {
+      paddingTop: 12,
+      paddingBottom: 16,
     },
     empty: {
       flexGrow: 1,

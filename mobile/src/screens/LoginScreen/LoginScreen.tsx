@@ -16,6 +16,7 @@ import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import FormField, {PasswordToggle} from '../../components/FormField/FormField';
 import {useTheme} from '../../context/ThemeContext';
+import {goldColors} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {useAuth} from '../../context/AuthContext';
 import {errorMessage} from '../../services/api';
@@ -28,7 +29,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const LoginScreen: React.FC = () => {
   const navigation = useNavigation<Props>();
-  const {colors} = useTheme();
+  const {colors: themeColors, isDark} = useTheme();
+  const colors = goldColors(isDark, themeColors);
   const {signIn} = useAuth();
   const s = styles(colors);
 
