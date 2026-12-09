@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loggedFetch } from '../apiLog.js'
 
 function useApi(url, { requestOptions, deps = [] } = {}) {
   const [data, setData] = useState(null)
@@ -13,7 +14,7 @@ function useApi(url, { requestOptions, deps = [] } = {}) {
       setLoading(true)
       setError(null)
       try {
-        const response = await fetch(url, requestKey ? JSON.parse(requestKey) : undefined)
+        const response = await loggedFetch(url, requestKey ? JSON.parse(requestKey) : undefined)
         if (!response.ok) {
           throw new Error(`Request failed with status ${response.status}`)
         }

@@ -5,6 +5,7 @@
  */
 import {apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
 import {Naam, selectNaam, upsertRemoteNaams} from '../database/database';
+import {loggedFetch} from './apiLog';
 import {reportServerFailure, SERVER_NOT_CONNECTED_MESSAGE} from './serverStatus';
 
 // ---------------------------------------------------------------------------
@@ -109,69 +110,6 @@ export interface NaamSyncResult {
 }
 
 // ---------------------------------------------------------------------------
-// Request logging (development builds only)
-// ---------------------------------------------------------------------------
-
-/**
- * How much of a response body is printed before it is cut short. A list of the
- * whole library can reach hundreds of kilobytes, so the full body never reaches
- * the console; the note keeps a count of what was left out.
- */
-const LOG_BODY_LIMIT = 800;
-
-/** Serialize a response body for the console, truncated to the limit above. */
-const logBody = (value: unknown): string => {
-  let text: string;
-  try {
-    text = JSON.stringify(value);
-  } catch {
-    return String(value);
-  }
-  if (text.length <= LOG_BODY_LIMIT) {
-    return text;
-  }
-  return `${text.slice(0, LOG_BODY_LIMIT)} ... (+${text.length - LOG_BODY_LIMIT} chars not shown)`;
-};
-
-/**
- * The endpoint name, without the leading slash or the query string, so the
- * console reads `library/contents` rather than `/api/library/contents?q=...`.
- * A trailing numeric segment is the id of one resource and is kept as `:id`.
- */
-const apiCallName = (path: string): string =>
-  path
-    .split('?')[0]
-    .replace(/^\/+/, '')
-    .replace(/\/\d+$/, '/:id');
-
-/**
- * The parameters of the call.
- *
- * A query string is unwrapped into {key: value}, and a trailing numeric path
- * segment is reported as `id`, because that is the only way these GETs name a
- * single resource: /library/contents/16 opens entry 16, /helps/3 page 3.
- */
-const apiCallParams = (path: string): Record<string, string> => {
-  const [route = '', query = ''] = path.split('?');
-  const params: Record<string, string> = {};
-
-  const id = /\/(\d+)$/.exec(route)?.[1];
-  if (id) {
-    params.id = id;
-  }
-
-  for (const part of query.split('&')) {
-    if (!part) {
-      continue;
-    }
-    const [rawKey = '', rawValue = ''] = part.split('=');
-    params[decodeURIComponent(rawKey)] = decodeURIComponent(rawValue);
-  }
-
-  return params;
-};
-
-// ---------------------------------------------------------------------------
 // Core request helper
 // ---------------------------------------------------------------------------
 
@@ -180,9 +118,7 @@ const apiCallParams = (path: string): Record<string, string> => {
  * into an ApiError. Exported so other services (the Sacred Library) reuse the
  * same behaviour instead of repeating it.
  *
- * Every call is logged in development: the endpoint name, the parameters and
- * the response. The log is stripped out of release builds by the __DEV__
- * guard, so it never ships to a store.
+ * Every call is logged in development by loggedFetch (see apiLog.ts).
  */
 export const apiRequest = async <T>(
   path: string,
@@ -192,19 +128,10 @@ export const apiRequest = async <T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  const name = apiCallName(path);
-
-  if (__DEV__) {
-    console.log(`[API] GET ${name}`, {
-      params: apiCallParams(path),
-      url: apiUrl(path),
-      headers: token ? {Authorization: `Bearer ${token}`} : {},
-    });
-  }
 
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), {
+    response = await loggedFetch(apiUrl(path), {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -223,9 +150,6 @@ export const apiRequest = async <T>(
           'offline',
           'Server not connected. Check the internet connection and try again.',
         );
-    if (__DEV__) {
-      console.warn(`[API] GET ${name} failed: ${failure.message}`);
-    }
     throw failure;
   } finally {
     clearTimeout(timer);
@@ -240,22 +164,13 @@ export const apiRequest = async <T>(
     } catch {
       data = null;
     }
-    if (__DEV__) {
-      console.warn(`[API] GET ${name} -> ${response.status} (${response.statusText || 'no status text'})`, logBody(data));
-    }
     throw new ApiError('server', serverFailureMessage(response.status, data?.message), data, response.status);
   }
 
   try {
     const data = (await response.json()) as T;
-    if (__DEV__) {
-      console.log(`[API] GET ${name} -> ${response.status}`, logBody(data));
-    }
     return data;
   } catch {
-    if (__DEV__) {
-      console.warn(`[API] GET ${name} -> ${response.status} but the body could not be read`);
-    }
     throw new ApiError('parse', 'The server sent a response the app could not read.');
   }
 };
@@ -282,19 +197,10 @@ export const apiPost = async <T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const name = apiCallName(path);
-
-  if (__DEV__) {
-    console.log(`[API] POST ${name}`, {
-      url: apiUrl(path),
-      body,
-      headers: token ? {Authorization: `Bearer ${token}`} : {},
-    });
-  }
 
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), {
+    response = await loggedFetch(apiUrl(path), {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -313,9 +219,6 @@ export const apiPost = async <T>(
           'offline',
           'Server not connected. Check the internet connection and try again.',
         );
-    if (__DEV__) {
-      console.warn(`[API] POST ${name} failed: ${failure.message}`);
-    }
     throw failure;
   } finally {
     clearTimeout(timer);
@@ -331,9 +234,6 @@ export const apiPost = async <T>(
   }
 
   if (!response.ok) {
-    if (__DEV__) {
-      console.warn(`[API] POST ${name} -> ${response.status}`, logBody(data));
-    }
     throw new ApiError(
       'server',
       serverFailureMessage(response.status, data?.message),
@@ -342,9 +242,6 @@ export const apiPost = async <T>(
     );
   }
 
-  if (__DEV__) {
-    console.log(`[API] POST ${name} -> ${response.status}`, logBody(data));
-  }
 
   if (data === null) {
     throw new ApiError('parse', 'The server sent a response the app could not read.');
@@ -364,18 +261,10 @@ export const apiDelete = async <T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const name = apiCallName(path);
-
-  if (__DEV__) {
-    console.log(`[API] DELETE ${name}`, {
-      url: apiUrl(path),
-      headers: token ? {Authorization: `Bearer ${token}`} : {},
-    });
-  }
 
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), {
+    response = await loggedFetch(apiUrl(path), {
       method: 'DELETE',
       headers: {
         Accept: 'application/json',
@@ -392,9 +281,6 @@ export const apiDelete = async <T>(
           'offline',
           'Server not connected. Check the internet connection and try again.',
         );
-    if (__DEV__) {
-      console.warn(`[API] DELETE ${name} failed: ${failure.message}`);
-    }
     throw failure;
   } finally {
     clearTimeout(timer);
@@ -408,9 +294,6 @@ export const apiDelete = async <T>(
   }
 
   if (!response.ok) {
-    if (__DEV__) {
-      console.warn(`[API] DELETE ${name} -> ${response.status}`, logBody(data));
-    }
     throw new ApiError(
       'server',
       serverFailureMessage(response.status, data?.message),
@@ -419,9 +302,6 @@ export const apiDelete = async <T>(
     );
   }
 
-  if (__DEV__) {
-    console.log(`[API] DELETE ${name} -> ${response.status}`, logBody(data));
-  }
 
   if (data === null) {
     throw new ApiError('parse', 'The server sent a response the app could not read.');
@@ -442,19 +322,10 @@ export const apiPut = async <T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const name = apiCallName(path);
-
-  if (__DEV__) {
-    console.log(`[API] PUT ${name}`, {
-      url: apiUrl(path),
-      body,
-      headers: token ? {Authorization: `Bearer ${token}`} : {},
-    });
-  }
 
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), {
+    response = await loggedFetch(apiUrl(path), {
       method: 'PUT',
       headers: {
         Accept: 'application/json',
@@ -473,9 +344,6 @@ export const apiPut = async <T>(
           'offline',
           'Server not connected. Check the internet connection and try again.',
         );
-    if (__DEV__) {
-      console.warn(`[API] PUT ${name} failed: ${failure.message}`);
-    }
     throw failure;
   } finally {
     clearTimeout(timer);
@@ -489,9 +357,6 @@ export const apiPut = async <T>(
   }
 
   if (!response.ok) {
-    if (__DEV__) {
-      console.warn(`[API] PUT ${name} -> ${response.status}`, logBody(data));
-    }
     throw new ApiError(
       'server',
       serverFailureMessage(response.status, data?.message),
@@ -500,9 +365,6 @@ export const apiPut = async <T>(
     );
   }
 
-  if (__DEV__) {
-    console.log(`[API] PUT ${name} -> ${response.status}`, logBody(data));
-  }
 
   if (data === null) {
     throw new ApiError('parse', 'The server sent a response the app could not read.');

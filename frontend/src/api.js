@@ -1,3 +1,5 @@
+import { loggedFetch } from './apiLog.js'
+
 // The backend serves both the site and the API from the same origin under
 
 // const API_URL = import.meta.env.VITE_API_URL || '/api'
@@ -34,7 +36,7 @@ async function apiFetch(path, options = {}) {
     headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers })
+  const response = await loggedFetch(`${API_URL}${path}`, { ...options, headers })
 
   if (response.status === 401) {
     clearSession()

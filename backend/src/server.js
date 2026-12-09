@@ -12,6 +12,7 @@ const cors = require("cors");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const { logInfo, logError } = require("./utils/logger");
+const { apiLogger } = require("./middlewares/apiLogger");
 const initDb = require("./config/initDb");
 const { query } = require("./config/db");
 const { UPLOAD_DIR } = require("./config/uploads");
@@ -68,6 +69,9 @@ app.use((req, res, next) => {
     next();
 });
 
+
+// Full record of every API call (name, parameters, response) in logs/api-<date>.log.
+app.use(apiLogger);
 
 app.use("/uploads", express.static(UPLOAD_DIR));
 if (BASE_PATH) {

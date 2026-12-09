@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_URL } from '../api.js'
+import { loggedFetch } from '../apiLog.js'
 
 // Checks the backend status endpoint (/api/) once on load and shows a banner
 // when something is wrong: the API is unreachable, or the database is down.
@@ -10,7 +11,7 @@ function ServerStatusBanner() {
     useEffect(() => {
         let mounted = true
 
-        fetch(`${API_URL}/`, { cache: 'no-store' })
+        loggedFetch(`${API_URL}/`, { cache: 'no-store' })
             .then(async (response) => {
                 const type = response.headers.get('content-type') || ''
                 if (!type.includes('application/json')) {

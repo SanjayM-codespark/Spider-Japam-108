@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { Button, Badge, FormField, Input } from '../components/ui/index.js'
 import { usePageTitle } from '../usePageTitle.js'
 import { API_URL } from '../api.js'
+import { loggedFetch } from '../apiLog.js'
 import logo from '../assets/japam108_logo.png'
 import './AdminLogin.css'
 
@@ -27,7 +28,7 @@ function AdminLogin() {
     setError('')
     setLoading(true)
     try {
-      const response = await fetch(LOGIN_URL, {
+      const response = await loggedFetch(LOGIN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),

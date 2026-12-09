@@ -5,6 +5,7 @@
  * failures here and importing back would make the two a cycle.
  */
 import {apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
+import {loggedFetch} from './apiLog';
 
 export const SERVER_NOT_CONNECTED_MESSAGE =
   'Server not connected. Please try again later.';
@@ -17,7 +18,7 @@ export const checkServer = async (): Promise<boolean> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(apiUrl('/'), {
+    const response = await loggedFetch(apiUrl('/'), {
       headers: {Accept: 'application/json'},
       signal: controller.signal,
     });
