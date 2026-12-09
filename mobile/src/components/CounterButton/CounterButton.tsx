@@ -2,6 +2,7 @@ import React, {ReactNode} from 'react';
 import {TouchableOpacity, StyleSheet, ViewStyle} from 'react-native';
 import HapticFeedback from 'react-native-haptic-feedback';
 import ProgressRing from '../ProgressRing/ProgressRing';
+import {Mandala} from '../GoldDecor/GoldDecor';
 import {playTapSound} from '../../services/sound';
 import {Colors} from '../../theme/colors';
 
@@ -13,6 +14,8 @@ interface CounterButtonProps {
   progress?: number;
   progressColor?: string;
   trackColor?: string;
+  /** Draw the gold mandala behind the ring. */
+  mandala?: boolean;
   children?: ReactNode;
 }
 
@@ -29,6 +32,7 @@ const CounterButton: React.FC<CounterButtonProps> = ({
   progress = 0,
   progressColor = Colors.primary,
   trackColor = Colors.border,
+  mandala = false,
   children,
 }) => {
   const handlePress = () => {
@@ -42,6 +46,7 @@ const CounterButton: React.FC<CounterButtonProps> = ({
       style={[styles.button, {width: size, height: size, borderRadius: size / 2}, style]}
       onPress={handlePress}
       activeOpacity={0.85}>
+      {mandala ? <Mandala size={size * 1.5} /> : null}
       <ProgressRing
         size={size}
         strokeWidth={strokeWidth}

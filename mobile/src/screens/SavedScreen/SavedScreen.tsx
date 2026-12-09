@@ -7,6 +7,7 @@ import CustomText from '../../components/CustomText/CustomText';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import {useTheme} from '../../context/ThemeContext';
+import {goldColors} from '../../theme/gold';
 import {
   FavoriteContent,
   getFavoriteContents,
@@ -23,7 +24,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Saved'>;
  * list. Opening a row goes to the Content screen, which fetches that entry.
  */
 const SavedScreen: React.FC<Props> = ({navigation}) => {
-  const {colors} = useTheme();
+  const {colors: themeColors, isDark} = useTheme();
+  const colors = goldColors(isDark, themeColors);
   const s = styles(colors);
 
   const [saved, setSaved] = useState<FavoriteContent[]>([]);

@@ -2,19 +2,19 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import CustomText from '../../components/CustomText/CustomText';
+import GoldTile from '../../components/GoldTile/GoldTile';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
 import {useTheme} from '../../context/ThemeContext';
-import {assetUrl} from '../../config/apiConfig';
 import {
   LibraryCategory,
   categoryInitial,
@@ -24,62 +24,50 @@ import {RootStackParamList} from '../../navigation/types';
 import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
 import {Fonts} from '../../theme/fonts';
+import {GoldPalette, TITLE_FONT, goldPalette} from '../../theme/gold';
 
 type CategoryTileProps = {
   category: LibraryCategory;
   onPress: () => void;
 };
 
-/**
- * One category in the grid: the category picture on top, the name underneath.
- *
- * The picture gets a real height rather than a thin strip, because a wide tile
- * cropped to a few pixels tall reads as a broken image. If the file is missing
- * the server answers with an HTML error page rather than a 404 image, so
- * `onError` swaps in the category's letter instead of leaving an empty box.
- */
-export const CategoryTile: React.FC<CategoryTileProps> = ({category, onPress}) => {
-  const {colors} = useTheme();
-  const s = styles(colors);
-  const [imageFailed, setImageFailed] = useState(false);
-
-  const image = assetUrl(category.image_url);
-  const showImage = Boolean(image) && !imageFailed;
-
-  // A tile is reused when the same category is refreshed, so a picture that
-  // failed once would stay a placeholder forever. Reset when the URL changes.
-  useEffect(() => {
-    setImageFailed(false);
-  }, [image]);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({pressed}) => [s.tile, pressed && s.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={category.name}>
-      {showImage ? (
-        <Image
-          source={{uri: image as string}}
-          style={s.image}
-          resizeMode="contain"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        <View style={s.placeholder}>
-          <CustomText variant="heading" color={colors.secondaryTextColor}>
-            {categoryInitial(category)}
-          </CustomText>
-        </View>
-      )}
-      <View style={s.label}>
-        <CustomText color={colors.primaryTextColor} numberOfLines={2} style={s.name}>
-          {category.name}
-        </CustomText>
-      </View>
-    </Pressable>
-  );
+/** What the items of a category are called under its name, e.g. "142 Tracks". */
+const ITEM_NAMES: Record<string, string> = {
+  bhajans: 'Tracks',
+  mantras: 'Chants',
+  namavalis: 'Recitations',
+  prayers: 'Prayers',
+  slokas: 'Slokas',
+  stotras: 'Stotras',
 };
+
+/** "142 Tracks", "1 Track", or nothing when the server did not send a count. */
+export const countLabel = (category: LibraryCategory): string => {
+  const count = category.content_count;
+  if (typeof count !== 'number') {
+    return '';
+  }
+  const word = ITEM_NAMES[(category.name ?? '').trim().toLowerCase()] ?? 'Items';
+  return `${count} ${count === 1 ? word.replace(/s$/, '') : word}`;
+};
+
+/**
+ * One category in the grid: a gold-edged card with the category picture filling
+ * the top and the name and item count on a cream strip underneath.
+ *
+ * If the picture file is missing the server answers with an HTML error page
+ * rather than a 404 image, so `onError` swaps in the category's letter instead
+ * of leaving an empty box.
+ */
+export const CategoryTile: React.FC<CategoryTileProps> = ({category, onPress}) => (
+  <GoldTile
+    name={category.name}
+    imageUrl={category.image_url}
+    letter={categoryInitial(category)}
+    subtitle={countLabel(category)}
+    onPress={onPress}
+  />
+);
 
 /**
  * The Sacred Library landing screen: a search box and a two column grid of
@@ -95,8 +83,9 @@ export const CategoryTile: React.FC<CategoryTileProps> = ({category, onPress}) =
  */
 const SacredLibraryScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const {colors} = useTheme();
-  const s = styles(colors);
+  const {colors, isDark} = useTheme();
+  const palette = goldPalette(isDark, colors);
+  const s = styles(palette);
 
   const [categories, setCategories] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
@@ -143,6 +132,12 @@ const SacredLibraryScreen: React.FC = () => {
     [navigation],
   );
 
+  // The profile and the bell both lead to Settings, where the account and the
+  // reminders live.
+  const openSettings = useCallback(() => {
+    navigation.navigate('Home', {screen: 'Settings'});
+  }, [navigation]);
+
   const renderTile = useCallback(
     ({item}: {item: LibraryCategory}) => (
       <CategoryTile category={item} onPress={() => openCategory(item)} />
@@ -153,25 +148,44 @@ const SacredLibraryScreen: React.FC = () => {
   if (loading) {
     return (
       <SafeAreaView style={s.screen} edges={['top']}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={palette.accent} />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <CustomText variant="heading" color={colors.primaryTextColor} style={s.title}>
-        Sacred Library
-      </CustomText>
+      <View style={s.header}>
+        <View style={s.titleRow}>
+          <CustomText color={palette.title} style={s.title} numberOfLines={1} adjustsFontSizeToFit>
+            Sacred Library
+          </CustomText>
+          <MaterialDesignIcons name="flower-outline" size={26} color={palette.title} />
+        </View>
+        {/* <Pressable
+          onPress={openSettings}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Profile and settings">
+          <MaterialDesignIcons name="account-circle-outline" size={32} color={palette.icon} />
+        </Pressable>
+        <Pressable
+          onPress={openSettings}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Notifications and reminders">
+          <MaterialDesignIcons name="bell-outline" size={30} color={palette.icon} />
+        </Pressable> */}
+      </View>
 
       <LibrarySearchBar
         value={search}
         onChangeText={setSearch}
-        placeholder="Search categories"
+        placeholder="Search categories..."
       />
 
       {error ? (
-        <CustomText variant="caption" color={colors.error} style={s.error}>
+        <CustomText variant="caption" color={palette.accent} style={s.error}>
           {error}
         </CustomText>
       ) : null}
@@ -188,18 +202,16 @@ const SacredLibraryScreen: React.FC = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => load(true)}
-            tintColor={colors.primary}
+            tintColor={palette.accent}
           />
         }
         ListHeaderComponent={
-          term ? (
-            <CustomText variant="subheading" color={colors.primary} style={s.section}>
-              Matching categories
-            </CustomText>
-          ) : undefined
+          <CustomText color={palette.text} style={s.section}>
+            {term ? 'Matching categories' : 'Categories'}
+          </CustomText>
         }
         ListEmptyComponent={
-          <CustomText variant="body" color={colors.secondaryTextColor} style={s.gridEmpty}>
+          <CustomText variant="body" color={palette.muted} style={s.gridEmpty}>
             {term ? `No categories match "${term}".` : 'No categories are available yet.'}
           </CustomText>
         }
@@ -208,73 +220,51 @@ const SacredLibraryScreen: React.FC = () => {
   );
 };
 
-const styles = (colors: import('../../theme/colors').ThemeColors) =>
+const styles = (palette: GoldPalette) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: colors.background,
+      backgroundColor: palette.screen,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      marginHorizontal: 20,
+      marginTop: 12,
+      marginBottom: 18,
+    },
+    titleRow: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
     },
     title: {
-      marginHorizontal: 20,
-      marginTop: 16,
-      marginBottom: 16,
-      fontFamily: Fonts.bold,
+      flexShrink: 1,
+      fontSize: 26,
+      lineHeight: 34,
+      fontFamily: TITLE_FONT,
+      fontWeight: '700',
     },
     error: {
-      marginHorizontal: 16,
+      marginHorizontal: 20,
       marginBottom: 12,
     },
     gridContent: {
       paddingHorizontal: 20,
-      paddingTop: 8,
       paddingBottom: 24,
     },
     gridEmpty: {
       marginTop: 8,
     },
     row: {
-      gap: 12,
+      gap: 14,
     },
     section: {
-      marginTop: 4,
-      marginBottom: 12,
-    },
-    // The card has no padding of its own: the picture runs to the edges so the
-    // rounded corners clip it, and the name sits in its own padded block. That
-    // keeps the text from crowding the image at any grid width.
-    tile: {
-      flex: 1,
-      backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingTop: 8,
-      overflow: 'hidden',
-      marginBottom: 14,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
-    image: {
-      width: '100%',
-      aspectRatio: 1,
-      borderRadius: 12,
-      backgroundColor: colors.surfaceLight,
-    },
-    placeholder: {
-      aspectRatio: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.surfaceLight,
-    },
-    label: {
-      paddingHorizontal: 4,
-      paddingVertical: 8,
-      minHeight: 52,
-      justifyContent: 'center',
-    },
-    name: {
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: 20,
       fontFamily: Fonts.semiBold,
+      marginBottom: 14,
     },
   });
 

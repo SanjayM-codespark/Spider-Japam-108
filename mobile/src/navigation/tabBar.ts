@@ -1,7 +1,8 @@
 import {ViewStyle} from 'react-native';
 import {PRIMARY, lightColors} from '../theme/colors';
+import {goldPalette} from '../theme/gold';
 
-export const TAB_BAR_HEIGHT = 62;
+export const TAB_BAR_HEIGHT = 68;
 
 /** Space between the bar and the sides of the screen. */
 const SIDE_GAP = 16;
@@ -14,8 +15,10 @@ export const tabBarSpace = (insetBottom: number): number =>
   TAB_BAR_HEIGHT + BOTTOM_GAP + insetBottom;
 
 /**
- * The floating tab bar. A screen that sets its own tabBarStyle replaces the
- * navigator's one entirely, so both build it from here.
+ * The floating tab bar: a cream pill with a gold outline that hovers above the
+ * screen, as in the Sacred Library design. A screen that sets its own
+ * tabBarStyle replaces the navigator's one entirely, so both build it from
+ * here.
  */
 export const floatingTabBarStyle = (
   insetBottom: number,
@@ -28,28 +31,28 @@ export const floatingTabBarStyle = (
   end: SIDE_GAP,
   bottom: insetBottom + BOTTOM_GAP,
   height: TAB_BAR_HEIGHT,
-  paddingTop: 7,
-  paddingBottom: 7,
-  borderRadius: TAB_BAR_HEIGHT / 2,
+  paddingTop: 8,
+  paddingBottom: 10,
+  borderRadius: 30,
   backgroundColor,
   borderColor,
-  borderWidth: 1,
-  borderTopWidth: 1,
+  borderWidth: 1.5,
+  borderTopWidth: 1.5,
   borderTopColor: borderColor,
-  elevation: 8,
-  shadowColor: '#000000',
-  shadowOpacity: 0.12,
-  shadowRadius: 12,
-  shadowOffset: {width: 0, height: 4},
+  elevation: 10,
+  shadowColor: '#7A5A1E',
+  shadowOpacity: 0.25,
+  shadowRadius: 14,
+  shadowOffset: {width: 0, height: 5},
 });
 
 /** The bar's colours, including those of its buttons. */
 export const TAB_BAR_COLORS = {
   light: {
-    background: lightColors.surface,
-    border: lightColors.border,
+    background: goldPalette(false, lightColors).bar,
+    border: goldPalette(false, lightColors).border,
     active: PRIMARY,
-    inactive: lightColors.secondaryTextColor,
+    inactive: goldPalette(false, lightColors).barInactive,
   },
   dark: {background: '#1A1A2E', border: '#2A2A4A', active: PRIMARY, inactive: '#B0B0B0'},
 };

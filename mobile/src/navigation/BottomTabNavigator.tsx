@@ -1,10 +1,11 @@
 import React from 'react';
-import {StyleSheet} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useTheme} from '../context/ThemeContext';
 import {Fonts} from '../theme/fonts';
+import {goldPalette} from '../theme/gold';
 import {Colors} from '../theme/colors';
 import {TAB_BAR_COLORS, floatingTabBarStyle, tabBarSpace} from './tabBar';
 
@@ -61,6 +62,18 @@ const renderSettingsIcon = ({focused, color, size}: Omit<TabIconProps, 'active' 
   <TabIcon focused={focused} color={color} size={size} active="cog" inactive="cog-outline" />
 );
 
+/** The tab's name, with a small dot under it while the tab is selected. */
+const renderLabel =
+  (label: string) =>
+  ({focused, color}: {focused: boolean; color: string}) => (
+    <View style={styles.labelWrap}>
+      <Text style={[styles.tabBarLabel, {color}]} numberOfLines={1} ellipsizeMode="clip">
+        {label}
+      </Text>
+      <View style={[styles.dot, focused ? {backgroundColor: color} : styles.dotHidden]} />
+    </View>
+  );
+
 const BottomTabNavigator: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors, isDark} = useTheme();
@@ -75,17 +88,16 @@ const BottomTabNavigator: React.FC = () => {
         tabBarStyle: floatingTabBarStyle(insets.bottom, bar.background, bar.border),
         // The bar floats over the screens, so they stop short of it.
         sceneStyle: {
-          backgroundColor: colors.background,
+          backgroundColor: goldPalette(isDark, colors).screen,
           paddingBottom: tabBarSpace(insets.bottom),
         },
         tabBarHideOnKeyboard: true,
-        tabBarLabelStyle: styles.tabBarLabel,
       }}>
       <Tab.Screen
         name="Counter"
         component={CounterScreen}
         options={{
-          tabBarLabel: 'Counter',
+          tabBarLabel: renderLabel('Counter'),
           tabBarIcon: renderCounterIcon,
           // The counter pads itself, so its theme and background image run
           // behind the floating bar.
@@ -96,7 +108,7 @@ const BottomTabNavigator: React.FC = () => {
         name="Report"
         component={ReportScreen}
         options={{
-          tabBarLabel: 'Reports',
+          tabBarLabel: renderLabel('Reports'),
           tabBarIcon: renderReportIcon,
         }}
       />
@@ -104,7 +116,7 @@ const BottomTabNavigator: React.FC = () => {
         name="Library"
         component={SacredLibraryScreen}
         options={{
-          tabBarLabel: 'Sacred Library',
+          tabBarLabel: renderLabel('Sacred Library'),
           tabBarIcon: renderLibraryIcon,
         }}
       />
@@ -112,7 +124,7 @@ const BottomTabNavigator: React.FC = () => {
         name="Settings"
         component={SettingsScreen}
         options={{
-          tabBarLabel: 'Settings',
+          tabBarLabel: renderLabel('Settings'),
           tabBarIcon: renderSettingsIcon,
         }}
       />
@@ -121,9 +133,22 @@ const BottomTabNavigator: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  labelWrap: {
+    alignItems: 'center',
+    minWidth: 90,
+    gap: 3,
+  },
   tabBarLabel: {
     fontFamily: Fonts.medium,
-    fontSize: 9,
+    fontSize: 11,
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+  },
+  dotHidden: {
+    backgroundColor: 'transparent',
   },
 });
 

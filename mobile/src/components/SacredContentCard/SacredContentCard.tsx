@@ -3,6 +3,7 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import {useTheme} from '../../context/ThemeContext';
+import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {LibraryContent} from '../../services/library';
 
@@ -27,8 +28,9 @@ const SacredContentCard: React.FC<Props> = ({
   onPress,
   onToggleFavorite,
 }) => {
-  const {colors} = useTheme();
-  const s = styles(colors);
+  const {colors, isDark} = useTheme();
+  const palette = goldPalette(isDark, colors);
+  const s = styles(palette);
   const deity = line(content.deity);
   const description = line(content.short_description);
 
@@ -41,7 +43,7 @@ const SacredContentCard: React.FC<Props> = ({
       <View style={s.body}>
         <CustomText
           variant="subheading"
-          color={colors.primaryTextColor}
+          color={palette.text}
           numberOfLines={1}
           style={s.title}>
           {content.title}
@@ -49,14 +51,14 @@ const SacredContentCard: React.FC<Props> = ({
         {deity ? (
           <CustomText
             variant="caption"
-            color={colors.secondaryTextColor}
+            color={palette.muted}
             numberOfLines={1}
             style={s.meta}>
             {deity}
           </CustomText>
         ) : null}
         {description ? (
-          <CustomText variant="caption" color={colors.secondaryTextColor} numberOfLines={2}>
+          <CustomText variant="caption" color={palette.muted} numberOfLines={2}>
             {description}
           </CustomText>
         ) : null}
@@ -71,24 +73,31 @@ const SacredContentCard: React.FC<Props> = ({
         <InlineIcon
           name={isFavorite ? 'heart' : 'heartOutline'}
           size={22}
-          color={colors.primary}
+          color={palette.accent}
         />
       </Pressable>
     </Pressable>
   );
 };
 
-const styles = (colors: import('../../theme/colors').ThemeColors) =>
+const styles = (palette: import('../../theme/gold').GoldPalette) =>
   StyleSheet.create({
     card: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      backgroundColor: colors.surface,
-      borderRadius: 14,
+      backgroundColor: palette.card,
+      borderRadius: 20,
+      borderWidth: 1.5,
+      borderColor: palette.border,
       padding: 16,
       marginHorizontal: 20,
       marginBottom: 14,
+      elevation: 3,
+      shadowColor: palette.icon,
+      shadowOpacity: 0.18,
+      shadowRadius: 8,
+      shadowOffset: {width: 0, height: 3},
     },
     cardPressed: {
       opacity: 0.7,

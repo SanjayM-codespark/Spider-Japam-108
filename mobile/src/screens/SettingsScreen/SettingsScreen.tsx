@@ -14,6 +14,7 @@ import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import {ConfirmModal, EditProfileModal, ChangePasswordSheet} from '../../components';
+import {goldColors} from '../../theme/gold';
 import {useTheme} from '../../context/ThemeContext';
 import {useAuth} from '../../context/AuthContext';
 import {useToast} from '../../context/ToastContext';
@@ -38,7 +39,8 @@ type SettingsNavProp = NativeStackNavigationProp<RootStackParamList>;
 
 const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<SettingsNavProp>();
-  const {isDark, colors, setTheme} = useTheme();
+  const {isDark, colors: themeColors, setTheme} = useTheme();
+  const colors = goldColors(isDark, themeColors);
   const {user, signOut, deleteAccount, updateProfile} = useAuth();
   const {showToast} = useToast();
   const [streakReminder, setStreakReminder] = useState(true);

@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
-import {Fonts} from '../../theme/fonts';
+import {TITLE_FONT} from '../../theme/gold';
 
 const LINE_HEIGHT = 30;
 
@@ -106,13 +106,14 @@ const styles = StyleSheet.create({
     maxHeight: VISIBLE_LINES * LINE_HEIGHT,
   },
   line: {
-    textAlign: 'left',
-    fontFamily: Fonts.medium,
-    fontSize: 15,
+    textAlign: 'center',
+    fontFamily: TITLE_FONT,
+    fontStyle: 'italic',
+    fontSize: 17,
     lineHeight: LINE_HEIGHT,
   },
   activeLine: {
-    fontFamily: Fonts.semiBold,
+    fontWeight: '700',
     fontSize: 20,
   },
 });
