@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, Card, FormField, Input, Modal, Table } from '../../components/ui/index.js'
+import { Badge, Button, Card, FormField, Input, Modal, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
 import { apiFetch, assetUrl } from '../../api.js'
 import CategoryForm from './CategoryForm.jsx'
 
@@ -42,41 +43,18 @@ const categoryVisual = (category) => {
 
 function ManageCategories() {
     const navigate = useNavigate()
-    const [categories, setCategories] = useState([])
-    const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState('')
     const [editTarget, setEditTarget] = useState(null)
     const [deleteTarget, setDeleteTarget] = useState(null)
     const [message, setMessage] = useState('')
 
-    // One loader for both the first render and every later refresh, so the
-    // search term is never dropped by a Reload or a post-save refetch.
-    const fetchCategories = useCallback((term) => {
-        const params = new URLSearchParams()
-        if (term) params.set('search', term)
-
-        setLoading(true)
-        return apiFetch(`/admin/categories?${params.toString()}`)
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) {
-                    setCategories(data.categories)
-                    setMessage('')
-                } else {
-                    setMessage(data.message || 'Failed to fetch categories.')
-                }
-            })
-            .catch(() => setMessage('Failed to fetch categories.'))
-            .finally(() => setLoading(false))
-    }, [])
-
-    // Debounced so a typed word is one request rather than one per keystroke.
-    useEffect(() => {
-        const timer = setTimeout(() => fetchCategories(search.trim()), 300)
-        return () => clearTimeout(timer)
-    }, [search, fetchCategories])
-
-    const reload = () => fetchCategories(search.trim())
+    const list = usePagedList({
+        path: '/admin/categories',
+        resultKey: 'categories',
+        search,
+        failure: 'Failed to fetch categories.',
+    })
+    const { rows: categories, setRows: setCategories, loading, reload } = list
 
     // Quick toggle straight from the table, without opening the edit modal.
     const handleToggleStatus = async (category) => {
@@ -167,7 +145,7 @@ function ManageCategories() {
     return (
         <Card
             title="Manage Category"
-            subtitle={`${categories.length} category(ies)`}
+            subtitle={`${list.total} category(ies)`}
             actions={
                 <div style={{ display: 'flex', gap: '8px' }}>
                     <Button size="sm" variant="secondary" onClick={reload}>
@@ -191,9 +169,9 @@ function ManageCategories() {
                 </FormField>
             </div>
 
-            {message && (
+            {(list.error || message) && (
                 <p className="demo__subtitle" role="alert" style={{ color: '#ef4444' }}>
-                    {message}
+                    {list.error || message}
                 </p>
             )}
             <Table
@@ -203,6 +181,7 @@ function ManageCategories() {
                 rowKey="id"
                 emptyMessage={search ? 'No categories match your search.' : 'No records found'}
             />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(editTarget)}

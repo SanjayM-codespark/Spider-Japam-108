@@ -1,48 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Button, Card, FormField, Input, Modal, Table } from '../../components/ui/index.js'
+import { useState } from 'react'
+import { Badge, Button, Card, FormField, Input, Modal, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
 import { apiFetch } from '../../api.js'
 import UserForm from './UserForm.jsx'
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '-')
 
 function ManageUsers({ plan = 'all', title }) {
-    const [users, setUsers] = useState([])
-    const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState('')
     const [viewTarget, setViewTarget] = useState(null)
     const [editTarget, setEditTarget] = useState(null)
     const [undoTarget, setUndoTarget] = useState(null)
     const [message, setMessage] = useState('')
 
-    const fetchUsers = useCallback(
-        (term) => {
-            const params = new URLSearchParams({ plan })
-            if (term) params.set('search', term)
-
-            setLoading(true)
-            return apiFetch(`/admin/users?${params.toString()}`)
-                .then((response) => response.json())
-                .then((data) => {
-                    if (data.success) {
-                        setUsers(data.users)
-                        setMessage('')
-                    } else {
-                        setMessage(data.message || 'Failed to fetch users.')
-                    }
-                })
-                .catch(() => setMessage('Failed to fetch users.'))
-                .finally(() => setLoading(false))
-        },
-        [plan]
-    )
-
-    useEffect(() => {
-        const term = search.trim()
-        const timer = setTimeout(() => fetchUsers(term), 300)
-        return () => clearTimeout(timer)
-    }, [search, fetchUsers])
-
-    const reload = () => fetchUsers(search.trim())
+    const list = usePagedList({
+        path: '/admin/users',
+        resultKey: 'users',
+        search,
+        filters: { plan },
+        failure: 'Failed to fetch users.',
+    })
+    const { rows: users, loading, reload } = list
 
     const fetchOne = async (id) => {
         const response = await apiFetch(`/admin/users/${id}`)
@@ -147,7 +125,7 @@ function ManageUsers({ plan = 'all', title }) {
     return (
         <Card
             title={title}
-            subtitle={`${users.length} member(s) from the database`}
+            subtitle={`${list.total} member(s) from the database`}
             actions={
                 <Button size="sm" variant="secondary" onClick={reload}>
                     Reload
@@ -166,9 +144,9 @@ function ManageUsers({ plan = 'all', title }) {
                 </FormField>
             </div>
 
-            {message && (
+            {(list.error || message) && (
                 <p className="demo__subtitle" role="alert">
-                    {message}
+                    {list.error || message}
                 </p>
             )}
             <Table
@@ -178,6 +156,7 @@ function ManageUsers({ plan = 'all', title }) {
                 rowKey="id"
                 emptyMessage={search ? 'No users match your search.' : 'No records found'}
             />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(viewTarget)}

@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { paginateQuery } = require("../utils/pagination");
 
 // Slugs become part of a public URL (/privacy, /terms), so they are kept to
 // what is safe there: lowercase letters, digits and single dashes.
@@ -76,14 +77,16 @@ async function createHelp(req, res) {
 
 async function listHelps(req, res) {
     try {
-        const result = await query(
-            "SELECT id, title, slug, created_at FROM helps ORDER BY id DESC"
-        );
+        const { rows, pagination } = await paginateQuery(query, req, {
+            sql: "SELECT id, title, slug, created_at FROM helps ORDER BY id DESC",
+            countSql: "SELECT COUNT(*)::int AS total FROM helps",
+        });
 
         return res.json({
             success: true,
-            count: result.rowCount,
-            helps: result.rows,
+            count: rows.length,
+            helps: rows,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List helps error:", err);

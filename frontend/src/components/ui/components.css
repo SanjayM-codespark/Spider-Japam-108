@@ -877,3 +877,37 @@
 .rte-content a {
   color: var(--accent);
 }
+/* ---- Pagination bar under a table ---- */
+.ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--text);
+}
+.ui-pagination__info { margin-right: auto; }
+.ui-pagination__size { display: flex; align-items: center; gap: 8px; }
+.ui-pagination__size .ui-select { width: auto; padding: 4px 8px; }
+.ui-pagination__pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ui-pagination__btn {
+  min-width: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  cursor: pointer;
+}
+.ui-pagination__btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.ui-pagination__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ui-pagination__btn--active,
+.ui-pagination__btn--active:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  opacity: 1;
+}
+.ui-pagination__gap { padding: 0 4px; }

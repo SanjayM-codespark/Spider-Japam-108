@@ -1,29 +1,21 @@
-import { useEffect, useState } from 'react'
-import { Badge, Button, Card, Modal, Table } from '../../components/ui/index.js'
+import { useState } from 'react'
+import { Badge, Button, Card, Modal, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
 import { apiFetch } from '../../api.js'
 import HelpForm from './HelpForm.jsx'
 
 function ManageHelp() {
-    const [helps, setHelps] = useState([])
-    const [loading, setLoading] = useState(true)
     const [viewTarget, setViewTarget] = useState(null)
     const [editTarget, setEditTarget] = useState(null)
     const [deleteTarget, setDeleteTarget] = useState(null)
     const [message, setMessage] = useState('')
 
-    const reload = () => {
-        apiFetch('/admin/helps')
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) {
-                    setHelps(data.helps)
-                    setMessage('')
-                } else {
-                    setMessage(data.message || 'Failed to fetch helps.')
-                }
-            })
-            .catch(() => setMessage('Failed to fetch helps.'))
-    }
+    const list = usePagedList({
+        path: '/admin/helps',
+        resultKey: 'helps',
+        failure: 'Failed to fetch helps.',
+    })
+    const { rows: helps, loading, reload } = list
 
     const fetchOne = async (id) => {
         const response = await apiFetch(`/admin/helps/${id}`)
@@ -44,16 +36,6 @@ function ManageHelp() {
         const full = await fetchOne(help.id)
         if (full) setEditTarget(full)
     }
-
-    useEffect(() => {
-        apiFetch('/admin/helps')
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) setHelps(data.helps)
-            })
-            .catch(() => setMessage('Failed to fetch helps.'))
-            .finally(() => setLoading(false))
-    }, [])
 
     const handleDelete = async () => {
         if (!deleteTarget) return
@@ -120,19 +102,20 @@ function ManageHelp() {
     return (
         <Card
             title="Helps"
-            subtitle={`${helps.length} help article(s) - click a title to view its content`}
+            subtitle={`${list.total} help article(s) - click a title to view its content`}
             actions={
                 <Button size="sm" variant="secondary" onClick={reload}>
                     Reload
                 </Button>
             }
         >
-            {message && (
+            {(list.error || message) && (
                 <p className="demo__subtitle" role="alert">
-                    {message}
+                    {list.error || message}
                 </p>
             )}
             <Table columns={columns} data={helps} loading={loading} rowKey="id" />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(viewTarget)}

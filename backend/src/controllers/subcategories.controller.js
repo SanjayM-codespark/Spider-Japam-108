@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { paginateQuery } = require("../utils/pagination");
 const { toStoredPath, removeStoredFile } = require("../config/uploads");
 
 /**
@@ -169,15 +170,17 @@ async function listSubcategories(req, res) {
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
     try {
-        const result = await query(
-            `${SUBCATEGORY_SELECT}${where} ORDER BY s.category_id ASC, s.id ASC`,
+        const { rows, pagination } = await paginateQuery(query, req, {
+            sql: `${SUBCATEGORY_SELECT}${where} ORDER BY s.category_id ASC, s.id ASC`,
+            countSql: `SELECT COUNT(*)::int AS total FROM subcategories s ${where}`,
             params,
-        );
+        });
 
         return res.json({
             success: true,
-            count: result.rows.length,
-            subcategories: result.rows,
+            count: rows.length,
+            subcategories: rows,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List subcategories error:", err);

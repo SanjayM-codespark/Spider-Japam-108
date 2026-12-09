@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, Card, FormField, Input, Modal, Table } from '../../components/ui/index.js'
+import { Badge, Button, Card, FormField, Input, Modal, Select, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
+import useContentFilters from './useContentFilters.js'
 import { apiFetch } from '../../api.js'
 import ContentForm from './ContentForm.jsx'
 
@@ -9,41 +11,41 @@ const Dash = () => <span style={{ color: 'var(--text)', opacity: 0.5 }}>&mdash;<
 
 function ManageContent() {
     const navigate = useNavigate()
-    const [contents, setContents] = useState([])
-    const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState('')
+    const [categoryId, setCategoryId] = useState('')
+    const [subcategoryId, setSubcategoryId] = useState('')
+    const [deity, setDeity] = useState('')
     const [editTarget, setEditTarget] = useState(null)
     const [deleteTarget, setDeleteTarget] = useState(null)
     const [message, setMessage] = useState('')
 
-    // One loader for both the first render and every later refresh, so the
-    // search term is never dropped by a Reload or a post-save refetch.
-    const fetchContents = useCallback((term) => {
-        const params = new URLSearchParams()
-        if (term) params.set('search', term)
+    const { categoryOptions, subcategoryOptionsFor, subcategories, deityOptions } = useContentFilters()
 
-        setLoading(true)
-        return apiFetch(`/admin/library-contents?${params.toString()}`)
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) {
-                    setContents(data.contents)
-                    setMessage('')
-                } else {
-                    setMessage(data.message || 'Failed to fetch contents.')
-                }
-            })
-            .catch(() => setMessage('Failed to fetch contents.'))
-            .finally(() => setLoading(false))
-    }, [])
+    const list = usePagedList({
+        path: '/admin/library-contents',
+        resultKey: 'contents',
+        search,
+        filters: { category_id: categoryId, subcategory_id: subcategoryId, deity },
+        failure: 'Failed to fetch contents.',
+    })
+    const { rows: contents, loading, reload } = list
 
-    // Debounced so a typed word is one request rather than one per keystroke.
-    useEffect(() => {
-        const timer = setTimeout(() => fetchContents(search.trim()), 300)
-        return () => clearTimeout(timer)
-    }, [search, fetchContents])
+    const hasFilters = Boolean(search.trim() || categoryId || subcategoryId || deity)
 
-    const reload = () => fetchContents(search.trim())
+    const changeCategory = (value) => {
+        setCategoryId(value)
+        // A subcategory belongs to one category, so a chosen one that is not in
+        // the new category no longer applies.
+        const chosen = subcategories.find((s) => String(s.id) === subcategoryId)
+        if (chosen && value && String(chosen.category_id) !== value) setSubcategoryId('')
+    }
+
+    const clearFilters = () => {
+        setSearch('')
+        setCategoryId('')
+        setSubcategoryId('')
+        setDeity('')
+    }
 
     const handleDelete = async () => {
         if (!deleteTarget) return
@@ -153,7 +155,7 @@ function ManageContent() {
     return (
         <Card
             title="Manage Content"
-            subtitle={`${contents.length} content item(s) - Edit opens the full form, including meaning and lesson`}
+            subtitle={`${list.total} content item(s) - Edit opens the full form, including meaning and lesson`}
             actions={
                 <div style={{ display: 'flex', gap: '8px' }}>
                     <Button size="sm" variant="secondary" onClick={reload}>
@@ -165,7 +167,7 @@ function ManageContent() {
                 </div>
             }
         >
-            <div className="demo__toolbar">
+            <div className="demo__filters">
                 <FormField label="Search content" id="content-search">
                     <Input
                         id="content-search"
@@ -175,11 +177,42 @@ function ManageContent() {
                         placeholder="Search title, deity, content or meaning..."
                     />
                 </FormField>
+                <FormField label="Category" id="content-filter-category">
+                    <Select
+                        id="content-filter-category"
+                        value={categoryId}
+                        onChange={(e) => changeCategory(e.target.value)}
+                        options={[{ value: '', label: 'All categories' }, ...categoryOptions]}
+                    />
+                </FormField>
+                <FormField label="Subcategory" id="content-filter-subcategory">
+                    <Select
+                        id="content-filter-subcategory"
+                        value={subcategoryId}
+                        onChange={(e) => setSubcategoryId(e.target.value)}
+                        options={[{ value: '', label: 'All subcategories' }, ...subcategoryOptionsFor(categoryId)]}
+                    />
+                </FormField>
+                <FormField label="Deity" id="content-filter-deity">
+                    <Select
+                        id="content-filter-deity"
+                        value={deity}
+                        onChange={(e) => setDeity(e.target.value)}
+                        options={[{ value: '', label: 'All deities' }, ...deityOptions]}
+                    />
+                </FormField>
+                {hasFilters && (
+                    <div className="demo__filters-clear">
+                        <Button size="sm" variant="ghost" onClick={clearFilters}>
+                            Clear filters
+                        </Button>
+                    </div>
+                )}
             </div>
 
-            {message && (
+            {(list.error || message) && (
                 <p className="demo__subtitle" role="alert" style={{ color: '#ef4444' }}>
-                    {message}
+                    {list.error || message}
                 </p>
             )}
             <Table
@@ -187,8 +220,9 @@ function ManageContent() {
                 data={contents}
                 loading={loading}
                 rowKey="id"
-                emptyMessage={search ? 'No content matches your search.' : 'No records found'}
+                emptyMessage={hasFilters ? 'No content matches your search and filters.' : 'No records found'}
             />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(editTarget)}

@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { paginateQuery } = require("../utils/pagination");
 
 const VALID_DURATIONS = ["Monthly", "3 Months", "6 Months", "One Year"];
 const VALID_PLATFORMS = ["Android", "iOS", "Both"];
@@ -77,11 +78,14 @@ async function createSubscription(req, res) {
 
 async function listSubscriptions(req, res) {
     try {
-        const subsResult = await query(
-            "SELECT id, package_name, description, duration, platform, created_at FROM subscriptions ORDER BY id DESC"
-        );
+        const { rows: subRows, pagination } = await paginateQuery(query, req, {
+            sql: "SELECT id, package_name, description, duration, platform, created_at FROM subscriptions ORDER BY id DESC",
+            countSql: "SELECT COUNT(*)::int AS total FROM subscriptions",
+        });
+        // Only the prices of the packages on this page.
         const pricesResult = await query(
-            "SELECT id, subscription_id, country, currency, price FROM subscription_prices ORDER BY id"
+            "SELECT id, subscription_id, country, currency, price FROM subscription_prices WHERE subscription_id = ANY($1) ORDER BY id",
+            [subRows.map((row) => row.id)]
         );
 
         const pricesBySub = {};
@@ -97,7 +101,7 @@ async function listSubscriptions(req, res) {
             });
         }
 
-        const subscriptions = subsResult.rows.map((row) => ({
+        const subscriptions = subRows.map((row) => ({
             ...row,
             prices: pricesBySub[row.id] || [],
         }));
@@ -106,6 +110,7 @@ async function listSubscriptions(req, res) {
             success: true,
             count: subscriptions.length,
             subscriptions,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List subscriptions error:", err);

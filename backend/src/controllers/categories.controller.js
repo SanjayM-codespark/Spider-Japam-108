@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { paginateQuery } = require("../utils/pagination");
 const { toStoredPath, removeStoredFile } = require("../config/uploads");
 
 /**
@@ -117,15 +118,17 @@ async function listCategories(req, res) {
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
     try {
-        const result = await query(
-            `SELECT ${CATEGORY_FIELDS} FROM categories ${where} ORDER BY id ASC`,
+        const { rows, pagination } = await paginateQuery(query, req, {
+            sql: `SELECT ${CATEGORY_FIELDS} FROM categories ${where} ORDER BY id ASC`,
+            countSql: `SELECT COUNT(*)::int AS total FROM categories ${where}`,
             params,
-        );
+        });
 
         return res.json({
             success: true,
-            count: result.rows.length,
-            categories: result.rows,
+            count: rows.length,
+            categories: rows,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List categories error:", err);

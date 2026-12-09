@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { paginateQuery } = require("../utils/pagination");
 
 /**
  * Sacred Library content items, for the admin panel only.
@@ -274,21 +275,75 @@ async function listContents(req, res) {
         );
     }
 
-    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    // Filters. Ids that are not positive numbers are ignored rather than
+    // treated as "match nothing".
+    const categoryId = parseCategoryId(req.query.category_id);
+    if (categoryId !== null) {
+        params.push(categoryId);
+        conditions.push(`sl.category_id = $${params.length}`);
+    }
+
+    const subcategoryId = parseSubcategoryId(req.query.subcategory_id);
+    if (subcategoryId !== null) {
+        params.push(subcategoryId);
+        conditions.push(`sl.subcategory_id = $${params.length}`);
+    }
+
+    // Deity is free text, so it matches the whole value, ignoring case and
+    // surrounding spaces, the way the dropdown of deities lists it.
+    const deity = typeof req.query.deity === "string" ? req.query.deity.trim() : "";
+    if (deity) {
+        params.push(deity);
+        conditions.push(`lower(trim(sl.deity)) = lower($${params.length})`);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")} ` : "";
 
     try {
-        const result = await query(`${CONTENT_SELECT}${where} ORDER BY sl.id ASC`, params);
+        const { rows, pagination } = await paginateQuery(query, req, {
+            sql: `${CONTENT_SELECT}${where} ORDER BY sl.id ASC`,
+            countSql: `SELECT COUNT(*)::int AS total FROM sacred_library sl ${where}`,
+            params,
+        });
 
         return res.json({
             success: true,
-            count: result.rows.length,
-            contents: result.rows,
+            count: rows.length,
+            contents: rows,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List contents error:", err);
         return res.status(500).json({
             success: false,
             message: "Failed to fetch contents.",
+        });
+    }
+}
+
+/**
+ * GET /admin/library-contents/filters
+ *
+ * The values the Manage Content filters offer. Deities are free text, so the
+ * list is whatever is in use, one entry per spelling-insensitive value with how
+ * many items carry it.
+ */
+async function getContentFilters(req, res) {
+    try {
+        const result = await query(
+            `SELECT min(trim(deity)) AS name, count(*)::int AS count
+             FROM sacred_library
+             WHERE trim(deity) <> ''
+             GROUP BY lower(trim(deity))
+             ORDER BY lower(trim(deity))`,
+        );
+
+        return res.json({ success: true, deities: result.rows });
+    } catch (err) {
+        console.error("Content filters error:", err);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch filters.",
         });
     }
 }
@@ -532,6 +587,7 @@ async function deleteContent(req, res) {
 module.exports = {
     createContent,
     listContents,
+    getContentFilters,
     getContent,
     updateContent,
     deleteContent,

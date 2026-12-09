@@ -321,3 +321,13 @@
     grid-template-columns: 1fr;
   }
 }
+/* Search box plus filter dropdowns above a table. */
+.demo__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+.demo__filters > * { flex: 1 1 200px; max-width: 320px; }
+.demo__filters > .demo__filters-clear { flex: 0 0 auto; padding-bottom: 6px; }

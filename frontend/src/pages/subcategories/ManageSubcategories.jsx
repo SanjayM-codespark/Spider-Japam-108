@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, Card, FormField, Input, Modal, Table } from '../../components/ui/index.js'
+import { Badge, Button, Card, FormField, Input, Modal, Select, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
+import useContentFilters from '../library/useContentFilters.js'
 import { apiFetch, assetUrl } from '../../api.js'
 import SubcategoryForm from './SubcategoryForm.jsx'
 
@@ -40,38 +42,22 @@ const subcategoryVisual = (subcategory) => {
 
 function ManageSubcategories() {
     const navigate = useNavigate()
-    const [subcategories, setSubcategories] = useState([])
-    const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState('')
+    const [categoryId, setCategoryId] = useState('')
     const [editTarget, setEditTarget] = useState(null)
     const [deleteTarget, setDeleteTarget] = useState(null)
     const [message, setMessage] = useState('')
 
-    const fetchSubcategories = useCallback((term) => {
-        const params = new URLSearchParams()
-        if (term) params.set('search', term)
+    const { categoryOptions } = useContentFilters(false)
 
-        setLoading(true)
-        return apiFetch(`/admin/subcategories?${params.toString()}`)
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) {
-                    setSubcategories(data.subcategories)
-                    setMessage('')
-                } else {
-                    setMessage(data.message || 'Failed to fetch subcategories.')
-                }
-            })
-            .catch(() => setMessage('Failed to fetch subcategories.'))
-            .finally(() => setLoading(false))
-    }, [])
-
-    useEffect(() => {
-        const timer = setTimeout(() => fetchSubcategories(search.trim()), 300)
-        return () => clearTimeout(timer)
-    }, [search, fetchSubcategories])
-
-    const reload = () => fetchSubcategories(search.trim())
+    const list = usePagedList({
+        path: '/admin/subcategories',
+        resultKey: 'subcategories',
+        search,
+        filters: { category_id: categoryId },
+        failure: 'Failed to fetch subcategories.',
+    })
+    const { rows: subcategories, setRows: setSubcategories, loading, reload } = list
 
     const handleToggleStatus = async (subcategory) => {
         const next = subcategory.status === 'active' ? 'inactive' : 'active'
@@ -166,7 +152,7 @@ function ManageSubcategories() {
     return (
         <Card
             title="Manage Subcategory"
-            subtitle={`${subcategories.length} subcategory(ies)`}
+            subtitle={`${list.total} subcategory(ies)`}
             actions={
                 <div style={{ display: 'flex', gap: '8px' }}>
                     <Button size="sm" variant="secondary" onClick={reload}>
@@ -178,7 +164,7 @@ function ManageSubcategories() {
                 </div>
             }
         >
-            <div className="demo__toolbar">
+            <div className="demo__filters">
                 <FormField label="Search subcategories" id="subcategory-search">
                     <Input
                         id="subcategory-search"
@@ -188,11 +174,19 @@ function ManageSubcategories() {
                         placeholder="Search by name or description..."
                     />
                 </FormField>
+                <FormField label="Category" id="subcategory-filter-category">
+                    <Select
+                        id="subcategory-filter-category"
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        options={[{ value: '', label: 'All categories' }, ...categoryOptions]}
+                    />
+                </FormField>
             </div>
 
-            {message && (
+            {(list.error || message) && (
                 <p className="demo__subtitle" role="alert" style={{ color: '#ef4444' }}>
-                    {message}
+                    {list.error || message}
                 </p>
             )}
             <Table
@@ -200,8 +194,9 @@ function ManageSubcategories() {
                 data={subcategories}
                 loading={loading}
                 rowKey="id"
-                emptyMessage={search ? 'No subcategories match your search.' : 'No records found'}
+                emptyMessage={search || categoryId ? 'No subcategories match your search.' : 'No records found'}
             />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(editTarget)}

@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { paginateQuery } = require("../utils/pagination");
 
 const USER_COLUMNS = "id, name, email, phone, premium, premium_start, premium_end, created_at, deleted_at";
 
@@ -31,12 +32,17 @@ async function listUsers(req, res) {
     `;
 
     try {
-        const result = await query(sql, params);
+        const { rows, pagination } = await paginateQuery(query, req, {
+            sql,
+            countSql: `SELECT COUNT(*)::int AS total FROM users u ${where}`,
+            params,
+        });
         return res.json({
             success: true,
             search,
-            count: result.rows.length,
-            users: result.rows,
+            count: rows.length,
+            users: rows,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List users error:", err);
@@ -184,11 +190,16 @@ async function listDeletedUsers(req, res) {
     const sql = `SELECT ${USER_COLUMNS} FROM users ${where} ORDER BY deleted_at DESC`;
 
     try {
-        const result = await query(sql, params);
+        const { rows, pagination } = await paginateQuery(query, req, {
+            sql,
+            countSql: `SELECT COUNT(*)::int AS total FROM users ${where}`,
+            params,
+        });
         return res.json({
             success: true,
-            count: result.rows.length,
-            users: result.rows,
+            count: rows.length,
+            users: rows,
+            ...(pagination && { pagination }),
         });
     } catch (err) {
         console.error("List deleted users error:", err);

@@ -1,41 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Button, Card, FormField, Input, Modal, Table } from '../../components/ui/index.js'
-import { apiFetch } from '../../api.js'
+import { useState } from 'react'
+import { Badge, Button, Card, FormField, Input, Modal, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
 
 const Dash = () => <span style={{ color: 'var(--text)', opacity: 0.5 }}>&mdash;</span>
 
 function ManageUserMantras() {
-    const [mantras, setMantras] = useState([])
-    const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState('')
-    const [message, setMessage] = useState('')
     const [viewTarget, setViewTarget] = useState(null)
 
-    const fetchMantras = useCallback((term) => {
-        const params = new URLSearchParams()
-        if (term) params.set('search', term)
-
-        setLoading(true)
-        return apiFetch(`/admin/user-mantras?${params.toString()}`)
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) {
-                    setMantras(data.mantras)
-                    setMessage('')
-                } else {
-                    setMessage(data.message || 'Failed to fetch user mantras.')
-                }
-            })
-            .catch(() => setMessage('Failed to fetch user mantras.'))
-            .finally(() => setLoading(false))
-    }, [])
-
-    useEffect(() => {
-        const timer = setTimeout(() => fetchMantras(search.trim()), 300)
-        return () => clearTimeout(timer)
-    }, [search, fetchMantras])
-
-    const reload = () => fetchMantras(search.trim())
+    const list = usePagedList({
+        path: '/admin/user-mantras',
+        resultKey: 'mantras',
+        search,
+        failure: 'Failed to fetch user mantras.',
+    })
+    const { rows: mantras, loading, reload } = list
 
     const columns = [
         { key: 'id', label: 'ID', align: 'center' },
@@ -136,7 +115,7 @@ function ManageUserMantras() {
     return (
         <Card
             title="Manage User Mantras"
-            subtitle={`${mantras.length} custom mantra(s) created by users`}
+            subtitle={`${list.total} custom mantra(s) created by users`}
             actions={
                 <Button size="sm" variant="secondary" onClick={reload}>
                     Reload
@@ -155,9 +134,9 @@ function ManageUserMantras() {
                 </FormField>
             </div>
 
-            {message && (
+            {list.error && (
                 <p className="demo__subtitle" role="alert" style={{ color: '#ef4444' }}>
-                    {message}
+                    {list.error}
                 </p>
             )}
             <Table
@@ -167,6 +146,7 @@ function ManageUserMantras() {
                 rowKey="id"
                 emptyMessage={search ? 'No user mantras match your search.' : 'No user mantras found'}
             />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(viewTarget)}

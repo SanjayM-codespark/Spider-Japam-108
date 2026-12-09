@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Badge, Button, Card, Modal, Table } from '../../components/ui/index.js'
+import { useState } from 'react'
+import { Badge, Button, Card, Modal, Table, Pagination } from '../../components/ui/index.js'
+import usePagedList from '../../hooks/usePagedList.js'
 import { apiFetch } from '../../api.js'
 import SubscriptionForm from './SubscriptionForm.jsx'
 
@@ -10,35 +11,16 @@ const formatPrice = (price) =>
     })
 
 function ManageSubscription() {
-    const [subscriptions, setSubscriptions] = useState([])
-    const [loading, setLoading] = useState(true)
     const [editTarget, setEditTarget] = useState(null)
     const [deleteTarget, setDeleteTarget] = useState(null)
     const [message, setMessage] = useState('')
 
-    const reload = () => {
-        apiFetch('/admin/subscriptions')
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) {
-                    setSubscriptions(data.subscriptions)
-                    setMessage('')
-                } else {
-                    setMessage(data.message || 'Failed to fetch subscriptions.')
-                }
-            })
-            .catch(() => setMessage('Failed to fetch subscriptions.'))
-    }
-
-    useEffect(() => {
-        apiFetch('/admin/subscriptions')
-            .then((response) => response.json())
-            .then((data) => {
-                if (data.success) setSubscriptions(data.subscriptions)
-            })
-            .catch(() => setMessage('Failed to fetch subscriptions.'))
-            .finally(() => setLoading(false))
-    }, [])
+    const list = usePagedList({
+        path: '/admin/subscriptions',
+        resultKey: 'subscriptions',
+        failure: 'Failed to fetch subscriptions.',
+    })
+    const { rows: subscriptions, loading, reload } = list
 
     const handleDelete = async () => {
         if (!deleteTarget) return
@@ -98,19 +80,20 @@ function ManageSubscription() {
     return (
         <Card
             title="Manage Subscriptions"
-            subtitle={`${subscriptions.length} subscription package(s)`}
+            subtitle={`${list.total} subscription package(s)`}
             actions={
                 <Button size="sm" variant="secondary" onClick={reload}>
                     Reload
                 </Button>
             }
         >
-            {message && (
+            {(list.error || message) && (
                 <p className="demo__subtitle" role="alert">
-                    {message}
+                    {list.error || message}
                 </p>
             )}
             <Table columns={columns} data={subscriptions} loading={loading} rowKey="id" />
+            <Pagination {...list.pagination} />
 
             <Modal
                 open={Boolean(editTarget)}
