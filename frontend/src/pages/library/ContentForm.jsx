@@ -135,15 +135,19 @@ function ContentForm({
         setDeity(data.content.deity)
         setShortDescription(data.content.short_description)
         setSource(data.content.source)
-        // Other languages typed for the previous text no longer match it.
+        // The text may be in another language than the one shown. Versions typed
+        // for the previous text no longer match it.
+        const generated = data.content.language || language
+        setLanguage(generated)
         setTexts({
-            [language]: {
+            ...data.content.translations,
+            [generated]: {
                 title: data.content.title,
                 content: data.content.content,
                 meaning: data.content.meaning,
             },
         })
-        if (!initial) setMainLanguage(language)
+        if (!initial) setMainLanguage(generated)
         setError('')
     }
 
