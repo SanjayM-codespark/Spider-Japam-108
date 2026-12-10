@@ -1,6 +1,7 @@
 const { query } = require("../config/db");
 const { generateEntry, AiError } = require("../services/aiContent");
 const { addSubcategoryImage } = require("../services/subcategoryImage");
+const { detectLanguage, toOtherScripts } = require("../../seeders/lib/transliterate");
 
 const MAX_PROMPT = 2000;
 
@@ -96,6 +97,25 @@ async function findOrCreateSubcategory(categoryId, name) {
 }
 
 /**
+ * The language the generated text is written in, and for Tamil or Hindi the
+ * same words in the other two scripts. English is left alone: converting
+ * sounds only works for sacred text, not for English sentences.
+ */
+function languageVersions(title, content, categoryName) {
+    const language = detectLanguage(content || title);
+    const translations = {};
+    if (language !== "en") {
+        const options = { sanskrit: categoryName !== "Bhajans" };
+        const titles = toOtherScripts(title, language, options);
+        const contents = toOtherScripts(content, language, options);
+        for (const other of Object.keys(titles)) {
+            translations[other] = { title: titles[other], content: contents[other] };
+        }
+    }
+    return { language, translations };
+}
+
+/**
  * POST /api/admin/ai/generate-content
  *
  * Returns the fields for the Add Content form. The entry itself is not saved:
@@ -185,6 +205,7 @@ async function generateContent(req, res) {
                 content,
                 meaning: clean(entry.meaning),
                 source: clean(entry.source),
+                ...languageVersions(title, content, category.name),
             },
             sources,
         });
