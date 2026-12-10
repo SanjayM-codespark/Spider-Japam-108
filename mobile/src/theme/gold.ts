@@ -1,12 +1,8 @@
-import {Platform} from 'react-native';
 import {PRIMARY, ThemeColors} from './colors';
 
 /**
- * The cream and gold look of the Sacred Library design.
- *
- * Kept apart from the app-wide theme on purpose: this branch tries the design
- * on the screens in the mock-up first, and the other screens keep their colours
- * until it is agreed. In dark mode everything falls back to the dark theme.
+ * The extra colour roles of the cream and gold design that ThemeColors has no
+ * name for. In dark mode everything falls back to the dark theme.
  */
 export interface GoldPalette {
   /** Screen background. */
@@ -33,17 +29,17 @@ export interface GoldPalette {
 }
 
 export const LIGHT: GoldPalette = {
-  screen: '#FBF6EC',
-  title: '#A9822F',
-  border: '#DDBE7A',
-  card: '#FFFCF6',
-  cardLabel: '#FBF7F0',
-  text: '#3B2A1A',
-  muted: '#7B6B5A',
-  icon: '#9A7B3F',
+  screen: '#FDF6E9',
+  title: '#A66E1C',
+  border: '#EACD96',
+  card: '#FFF8EB',
+  cardLabel: '#FFF6E5',
+  text: '#3A100C',
+  muted: '#765A48',
+  icon: '#A66E1C',
   accent: PRIMARY,
-  bar: '#FBF6EC',
-  barInactive: '#9B8A74',
+  bar: '#FEF8EC',
+  barInactive: '#8F6530',
 };
 
 export const goldPalette = (isDark: boolean, colors: ThemeColors): GoldPalette =>
@@ -62,29 +58,3 @@ export const goldPalette = (isDark: boolean, colors: ThemeColors): GoldPalette =
         barInactive: '#B0B0B0',
       }
     : LIGHT;
-
-/**
- * The app theme with the cream and gold values swapped in, for screens whose
- * styles already read their colours from a ThemeColors object. In dark mode the
- * theme is returned as it is.
- */
-export const goldColors = (isDark: boolean, colors: ThemeColors): ThemeColors =>
-  isDark
-    ? colors
-    : {
-        ...colors,
-        background: LIGHT.screen,
-        surface: LIGHT.card,
-        surfaceLight: '#F6EAD0',
-        border: LIGHT.border,
-        primaryTextColor: LIGHT.text,
-        secondaryTextColor: LIGHT.muted,
-        heading: LIGHT.title,
-        highlight: '#EBD7A8',
-      };
-
-/**
- * The serif face of the page title. No font file is bundled for it, so each
- * platform uses its own serif.
- */
-export const TITLE_FONT = Platform.select({ios: 'Georgia', default: 'serif'});

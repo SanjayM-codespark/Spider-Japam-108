@@ -10,6 +10,7 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useFocusEffect} from '@react-navigation/native';
 import CustomText from '../../components/CustomText/CustomText';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
+import AppTabBar, {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
 import SacredContentCard from '../../components/SacredContentCard/SacredContentCard';
 import {useTheme} from '../../context/ThemeContext';
@@ -29,6 +30,8 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
   const {categoryId, subcategoryId, subcategoryName} = route.params;
   const {colors} = useTheme();
   const s = styles(colors);
+  const tabBarSpace = useTabBarSpace();
+  const clearOfBar = {paddingBottom: tabBarSpace + 16};
 
   const [contents, setContents] = useState<LibraryContent[]>([]);
   const [search, setSearch] = useState('');
@@ -168,7 +171,7 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
         <FlatList
           data={contents}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={contents.length === 0 ? s.empty : s.list}
+          contentContainerStyle={[contents.length === 0 ? s.empty : s.list, clearOfBar]}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />
           }
@@ -185,6 +188,10 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
           )}
         />
       )}
+      <AppTabBar
+        active="Library"
+        onSelect={name => navigation.popTo('Home', {screen: name})}
+      />
     </SafeAreaView>
   );
 };
@@ -196,9 +203,13 @@ const styles = (colors: any) =>
       backgroundColor: colors.background,
     },
     spinner: {
+      flex: 1,
+      justifyContent: 'flex-start',
       marginTop: 40,
     },
     spinnerSmall: {
+      flex: 1,
+      justifyContent: 'flex-start',
       marginTop: 16,
       alignSelf: 'center',
     },

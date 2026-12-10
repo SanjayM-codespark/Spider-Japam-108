@@ -15,6 +15,7 @@
 		51331AA100764343BCC084D9 /* Montserrat-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 51A04E7F425D4BC599024C02 /* Montserrat-ExtraBold.ttf */; };
 		72F8239B8F464C88AF91246C /* Montserrat-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D7F788089CC7409580F253D7 /* Montserrat-Medium.ttf */; };
 		38D7C46666B04EE7B577D41E /* Montserrat-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F487DA52C61448C08B46B013 /* Montserrat-Regular.ttf */; };
+		7A1C0FFE7A1C0FFE7A1C0001 /* Montserrat-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0FFE7A1C0FFE7A1C0002 /* Montserrat-Italic.ttf */; };
 		84A010A3EAC743788A6966DE /* Montserrat-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5B64D7DAA4D04EB6B0AC830B /* Montserrat-SemiBold.ttf */; };
 		5CDE7A52EA5949EF94AA612E /* completions.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 01C7606E802F45EEA24ED723 /* completions.mp3 */; };
 		987EC537DE2C4B95B47E96FB /* meditation.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E497DE6A8758413290FED020 /* meditation.mp3 */; };
@@ -38,6 +39,7 @@
 		51A04E7F425D4BC599024C02 /* Montserrat-ExtraBold.ttf */ = {isa = PBXFileReference; name = "Montserrat-ExtraBold.ttf"; path = "../src/assets/fonts/Montserrat-ExtraBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		D7F788089CC7409580F253D7 /* Montserrat-Medium.ttf */ = {isa = PBXFileReference; name = "Montserrat-Medium.ttf"; path = "../src/assets/fonts/Montserrat-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		F487DA52C61448C08B46B013 /* Montserrat-Regular.ttf */ = {isa = PBXFileReference; name = "Montserrat-Regular.ttf"; path = "../src/assets/fonts/Montserrat-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		7A1C0FFE7A1C0FFE7A1C0002 /* Montserrat-Italic.ttf */ = {isa = PBXFileReference; name = "Montserrat-Italic.ttf"; path = "../src/assets/fonts/Montserrat-Italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		5B64D7DAA4D04EB6B0AC830B /* Montserrat-SemiBold.ttf */ = {isa = PBXFileReference; name = "Montserrat-SemiBold.ttf"; path = "../src/assets/fonts/Montserrat-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		01C7606E802F45EEA24ED723 /* completions.mp3 */ = {isa = PBXFileReference; name = "completions.mp3"; path = "../src/assets/completions.mp3"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		E497DE6A8758413290FED020 /* meditation.mp3 */ = {isa = PBXFileReference; name = "meditation.mp3"; path = "../src/assets/meditation.mp3"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
@@ -125,6 +127,7 @@
 				51A04E7F425D4BC599024C02 /* Montserrat-ExtraBold.ttf */,
 				D7F788089CC7409580F253D7 /* Montserrat-Medium.ttf */,
 				F487DA52C61448C08B46B013 /* Montserrat-Regular.ttf */,
+				7A1C0FFE7A1C0FFE7A1C0002 /* Montserrat-Italic.ttf */,
 				5B64D7DAA4D04EB6B0AC830B /* Montserrat-SemiBold.ttf */,
 				01C7606E802F45EEA24ED723 /* completions.mp3 */,
 				E497DE6A8758413290FED020 /* meditation.mp3 */,
@@ -202,6 +205,7 @@
 				51331AA100764343BCC084D9 /* Montserrat-ExtraBold.ttf in Resources */,
 				72F8239B8F464C88AF91246C /* Montserrat-Medium.ttf in Resources */,
 				38D7C46666B04EE7B577D41E /* Montserrat-Regular.ttf in Resources */,
+				7A1C0FFE7A1C0FFE7A1C0001 /* Montserrat-Italic.ttf in Resources */,
 				84A010A3EAC743788A6966DE /* Montserrat-SemiBold.ttf in Resources */,
 				5CDE7A52EA5949EF94AA612E /* completions.mp3 in Resources */,
 				987EC537DE2C4B95B47E96FB /* meditation.mp3 in Resources */,

@@ -17,7 +17,6 @@ import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import FormField, {PasswordToggle} from '../../components/FormField/FormField';
 import {CountryCodePicker} from '../../components/CountryCodePicker/CountryCodePicker';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {useAuth} from '../../context/AuthContext';
 import {errorMessage} from '../../services/api';
@@ -33,8 +32,7 @@ const digitCount = (value: string): number => value.replace(/\D/g, '').length;
 
 const RegisterScreen: React.FC = () => {
   const navigation = useNavigation<Props>();
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
   const {signUp} = useAuth();
   const s = styles(colors);
 

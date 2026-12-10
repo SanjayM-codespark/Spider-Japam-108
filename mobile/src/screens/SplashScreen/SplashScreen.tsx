@@ -1,21 +1,31 @@
 import React, {useEffect, useRef} from 'react';
-import {Animated, Image, StyleSheet, View} from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Image,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 
 interface SplashScreenProps {
-  onFinish: () => void;
+  onFinish?: () => void;
+  /** Shows a spinner and stays up until the caller takes it down. */
+  loading?: boolean;
 }
 
-const SplashScreen: React.FC<SplashScreenProps> = ({onFinish}) => {
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.5)).current;
+// The splash can follow its own loading state, so the logo animates only once.
+let shown = false;
+
+const SplashScreen: React.FC<SplashScreenProps> = ({onFinish, loading}) => {
+  const {colors} = useTheme();
+  const fadeAnim = useRef(new Animated.Value(shown ? 1 : 0)).current;
+  const scaleAnim = useRef(new Animated.Value(shown ? 1 : 0.5)).current;
 
   useEffect(() => {
+    shown = true;
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -29,9 +39,10 @@ const SplashScreen: React.FC<SplashScreenProps> = ({onFinish}) => {
       }),
     ]).start();
 
-    const timer = setTimeout(() => {
-      onFinish();
-    }, 2500);
+    if (!onFinish) {
+      return;
+    }
+    const timer = setTimeout(onFinish, 2500);
 
     return () => clearTimeout(timer);
   }, [fadeAnim, scaleAnim, onFinish]);
@@ -66,6 +77,9 @@ const SplashScreen: React.FC<SplashScreenProps> = ({onFinish}) => {
             Count your mantras with devotion
           </CustomText>
         </Animated.View>
+        {loading ? (
+          <ActivityIndicator size="large" color={colors.primary} />
+        ) : null}
       </View>
     </SafeAreaView>
   );

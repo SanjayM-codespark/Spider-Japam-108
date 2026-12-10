@@ -2,8 +2,6 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
-  Pressable,
   RefreshControl,
   StyleSheet,
   View,
@@ -13,12 +11,11 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useFocusEffect} from '@react-navigation/native';
 import CustomText from '../../components/CustomText/CustomText';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
+import AppTabBar, {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
 import GoldTile from '../../components/GoldTile/GoldTile';
 import SacredContentCard from '../../components/SacredContentCard/SacredContentCard';
 import {useTheme} from '../../context/ThemeContext';
-import {Fonts} from '../../theme/fonts';
-import {assetUrl} from '../../config/apiConfig';
 import {getFavoriteContentIds, toggleFavoriteContent} from '../../database/database';
 import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
@@ -26,6 +23,8 @@ import {
   LibraryContent,
   LibrarySubcategory,
   categoryInitial,
+  countEntries,
+  countLabel,
   fetchLibraryContents,
   fetchLibrarySubcategories,
 } from '../../services/library';
@@ -35,14 +34,16 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Category'>;
 
 type SubcategoryTileProps = {
   subcategory: LibrarySubcategory;
+  subtitle: string;
   onPress: () => void;
 };
 
-const SubcategoryTile: React.FC<SubcategoryTileProps> = ({subcategory, onPress}) => (
+const SubcategoryTile: React.FC<SubcategoryTileProps> = ({subcategory, subtitle, onPress}) => (
   <GoldTile
     name={subcategory.name}
     imageUrl={subcategory.image_url}
     letter={categoryInitial(subcategory)}
+    subtitle={subtitle}
     onPress={onPress}
   />
 );
@@ -59,6 +60,8 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
   const {categoryId, categoryName} = route.params;
   const {colors} = useTheme();
   const s = styles(colors);
+  const tabBarSpace = useTabBarSpace();
+  const clearOfBar = {paddingBottom: tabBarSpace + 16};
 
   const [subcategories, setSubcategories] = useState<LibrarySubcategory[]>([]);
   const [mode, setMode] = useState<'subs' | 'contents'>('subs');
@@ -69,6 +72,8 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
   const [refreshing, setRefreshing] = useState(false);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
+  // Entries per subcategory, for the line under each card.
+  const [counts, setCounts] = useState<Record<number, number> | null>(null);
 
   const loadedTermRef = useRef<string | null>(null);
   const requestRef = useRef(0);
@@ -130,6 +135,10 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
           setContents([]);
           setMode('subs');
           setError('');
+          // Not awaited: the cards show straight away and the counts follow.
+          fetchLibraryContents({categoryId})
+            .then(found => setCounts(countEntries(found, 'subcategory_id')))
+            .catch(() => {});
           return;
         }
 
@@ -232,13 +241,9 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
       {mode === 'subs' ? (
         <FlatList
           data={visibleSubs}
-          ListHeaderComponent={
-            <CustomText variant="body" color={colors.secondaryTextColor} style={s.browse}>
-              Browse by devotional tradition
-            </CustomText>
-          }
           keyExtractor={item => String(item.id)}
           numColumns={2}
+          contentContainerStyle={clearOfBar}
           columnWrapperStyle={s.column}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
           ListEmptyComponent={
@@ -249,6 +254,7 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
           renderItem={({item}) => (
             <SubcategoryTile
               subcategory={item}
+              subtitle={countLabel(categoryName, counts ? counts[item.id] ?? 0 : undefined)}
               onPress={() =>
                 navigation.navigate('Subcategory', {
                   categoryId,
@@ -266,7 +272,7 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
         <FlatList
           data={visibleContents}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={visibleContents.length === 0 ? s.empty : undefined}
+          contentContainerStyle={[visibleContents.length === 0 && s.empty, clearOfBar]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
           ListEmptyComponent={
             <CustomText color={colors.secondaryTextColor}>
@@ -285,6 +291,10 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
           )}
         />
       )}
+      <AppTabBar
+        active="Library"
+        onSelect={name => navigation.popTo('Home', {screen: name})}
+      />
     </SafeAreaView>
   );
 };
@@ -296,6 +306,8 @@ const styles = (colors: any) =>
       backgroundColor: colors.background,
     },
     spinner: {
+      flex: 1,
+      justifyContent: 'flex-start',
       marginTop: 40,
     },
     error: {
@@ -304,50 +316,7 @@ const styles = (colors: any) =>
     },
     column: {
       paddingHorizontal: 20,
-      gap: 12,
-    },
-    tile: {
-      flex: 1,
-      // A lone tile in a two column row would otherwise stretch across it.
-      maxWidth: '50%',
-      backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingTop: 8,
-      overflow: 'hidden',
-      marginBottom: 14,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
-    // A square picture area keeps the grid rows level, and `contain` (see the
-    // Image above) shows the whole upload instead of cropping it. Mirrors the
-    // category tile on the library screen so both grids look the same.
-    image: {
-      width: '100%',
-      aspectRatio: 1,
-      borderRadius: 12,
-      backgroundColor: colors.surfaceLight,
-    },
-    placeholder: {
-      aspectRatio: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: colors.surfaceLight,
-    },
-    label: {
-      paddingHorizontal: 4,
-      paddingVertical: 8,
-      minHeight: 52,
-      justifyContent: 'center',
-    },
-    name: {
-      fontSize: 15,
-      lineHeight: 20,
-      fontFamily: Fonts.semiBold,
-    },
-    browse: {
-      paddingHorizontal: 20,
-      marginBottom: 12,
+      justifyContent: 'space-between',
     },
     empty: {
       flexGrow: 1,

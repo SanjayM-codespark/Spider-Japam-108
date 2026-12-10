@@ -24,6 +24,8 @@ export interface LibraryCategory {
   description: string | null;
   icon: string | null;
   image_url: string | null;
+  /** Published entries in the category. Older servers do not send it. */
+  content_count?: number;
 }
 
 /**
@@ -68,6 +70,40 @@ const text = (value: string | null | undefined): string => (value ?? '').trim();
  */
 export const categoryInitial = (category: Pick<LibraryCategory, 'name' | 'icon'>): string =>
   text(category.icon) || text(category.name).charAt(0).toUpperCase();
+
+/** What the entries of a category are called on its cards, e.g. "142 Tracks". */
+const ENTRY_NAMES: Record<string, string> = {
+  bhajans: 'Tracks',
+  mantras: 'Chants',
+  namavalis: 'Recitations',
+  prayers: 'Prayers',
+  slokas: 'Verses',
+  stotras: 'Hymns',
+};
+
+/** "142 Tracks" or "1 Track", and nothing while the count is not known. */
+export const countLabel = (categoryName: string, count: number | undefined): string => {
+  if (count === undefined) {
+    return '';
+  }
+  const word = ENTRY_NAMES[text(categoryName).toLowerCase()] ?? 'Items';
+  return `${count} ${count === 1 ? word.replace(/s$/, '') : word}`;
+};
+
+/** How many entries fall under each category or subcategory id. */
+export const countEntries = (
+  contents: LibraryContent[],
+  key: 'category_id' | 'subcategory_id',
+): Record<number, number> => {
+  const counts: Record<number, number> = {};
+  contents.forEach(content => {
+    const id = content[key];
+    if (id !== null) {
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+  });
+  return counts;
+};
 
 /** The same fallback for a content entry, which uses its category's icon. */
 export const contentInitial = (content: LibraryContent): string =>

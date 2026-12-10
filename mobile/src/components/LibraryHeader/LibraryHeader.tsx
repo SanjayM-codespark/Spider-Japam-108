@@ -2,13 +2,17 @@ import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import CustomText from '../CustomText/CustomText';
+import {Lotus} from '../GoldDecor/GoldDecor';
 import {useTheme} from '../../context/ThemeContext';
-import {TITLE_FONT, goldPalette} from '../../theme/gold';
+import {goldPalette} from '../../theme/gold';
+import {Fonts} from '../../theme/fonts';
 
 type Props = {
   /** Shown next to the back arrow, e.g. the category or content name. */
   title: string;
   onBack: () => void;
+  /** The title of a single reading: maroon, with no lotus after it. */
+  reading?: boolean;
 };
 
 /**
@@ -17,7 +21,7 @@ type Props = {
  *
  * The app hides the native header everywhere, so each screen draws its own.
  */
-const LibraryHeader: React.FC<Props> = ({title, onBack}) => {
+const LibraryHeader: React.FC<Props> = ({title, onBack, reading}) => {
   const {colors, isDark} = useTheme();
   const palette = goldPalette(isDark, colors);
 
@@ -32,12 +36,12 @@ const LibraryHeader: React.FC<Props> = ({title, onBack}) => {
         <MaterialDesignIcons name="chevron-left" size={32} color={palette.icon} />
       </Pressable>
       <CustomText
-        color={palette.title}
+        color={reading ? palette.text : palette.title}
         numberOfLines={1}
-        style={styles.title}>
+        style={[styles.title, reading && styles.readingTitle]}>
         {title}
       </CustomText>
-      <MaterialDesignIcons name="flower-outline" size={26} color={palette.title} />
+      {reading ? null : <Lotus width={34} />}
     </View>
   );
 };
@@ -46,7 +50,7 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
@@ -55,10 +59,12 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontFamily: TITLE_FONT,
-    fontWeight: '700',
-    fontSize: 26,
+    fontFamily: Fonts.bold,
+    fontSize: 25,
     lineHeight: 34,
+  },
+  readingTitle: {
+    fontSize: 20,
   },
 });
 

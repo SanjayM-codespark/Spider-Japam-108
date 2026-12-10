@@ -2,69 +2,50 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import CustomText from '../../components/CustomText/CustomText';
 import GoldTile from '../../components/GoldTile/GoldTile';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
+import {Lotus} from '../../components/GoldDecor/GoldDecor';
 import {useTheme} from '../../context/ThemeContext';
 import {
   LibraryCategory,
   categoryInitial,
+  countEntries,
+  countLabel,
   fetchLibrary,
+  fetchLibraryContents,
 } from '../../services/library';
 import {RootStackParamList} from '../../navigation/types';
 import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
 import {Fonts} from '../../theme/fonts';
-import {GoldPalette, TITLE_FONT, goldPalette} from '../../theme/gold';
+import {GoldPalette, goldPalette} from '../../theme/gold';
 
 type CategoryTileProps = {
   category: LibraryCategory;
+  /** Published entries in it, once known. */
+  count?: number;
   onPress: () => void;
 };
 
-/** What the items of a category are called under its name, e.g. "142 Tracks". */
-const ITEM_NAMES: Record<string, string> = {
-  bhajans: 'Tracks',
-  mantras: 'Chants',
-  namavalis: 'Recitations',
-  prayers: 'Prayers',
-  slokas: 'Slokas',
-  stotras: 'Stotras',
-};
-
-/** "142 Tracks", "1 Track", or nothing when the server did not send a count. */
-export const countLabel = (category: LibraryCategory): string => {
-  const count = category.content_count;
-  if (typeof count !== 'number') {
-    return '';
-  }
-  const word = ITEM_NAMES[(category.name ?? '').trim().toLowerCase()] ?? 'Items';
-  return `${count} ${count === 1 ? word.replace(/s$/, '') : word}`;
-};
-
 /**
- * One category in the grid: a gold-edged card with the category picture filling
- * the top and the name and item count on a cream strip underneath.
- *
- * If the picture file is missing the server answers with an HTML error page
- * rather than a 404 image, so `onError` swaps in the category's letter instead
- * of leaving an empty box.
+ * One category in the grid: a gold-edged card with the category picture and the
+ * name centred underneath.
  */
-export const CategoryTile: React.FC<CategoryTileProps> = ({category, onPress}) => (
+export const CategoryTile: React.FC<CategoryTileProps> = ({category, count, onPress}) => (
   <GoldTile
     name={category.name}
     imageUrl={category.image_url}
     letter={categoryInitial(category)}
-    subtitle={countLabel(category)}
+    subtitle={countLabel(category.name, count ?? category.content_count)}
     onPress={onPress}
   />
 );
@@ -86,12 +67,15 @@ const SacredLibraryScreen: React.FC = () => {
   const {colors, isDark} = useTheme();
   const palette = goldPalette(isDark, colors);
   const s = styles(palette);
+  const tabBarSpace = useTabBarSpace();
 
   const [categories, setCategories] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  // Counted here for a server that does not send content_count.
+  const [counts, setCounts] = useState<Record<number, number> | null>(null);
 
   const term = search.trim();
 
@@ -101,6 +85,12 @@ const SacredLibraryScreen: React.FC = () => {
     try {
       const library = await fetchLibrary();
       setCategories(library.categories);
+      if (library.categories.some(category => category.content_count === undefined)) {
+        // Not awaited: the cards show straight away and the counts follow.
+        fetchLibraryContents()
+          .then(contents => setCounts(countEntries(contents, 'category_id')))
+          .catch(() => {});
+      }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -132,17 +122,15 @@ const SacredLibraryScreen: React.FC = () => {
     [navigation],
   );
 
-  // The profile and the bell both lead to Settings, where the account and the
-  // reminders live.
-  const openSettings = useCallback(() => {
-    navigation.navigate('Home', {screen: 'Settings'});
-  }, [navigation]);
-
   const renderTile = useCallback(
     ({item}: {item: LibraryCategory}) => (
-      <CategoryTile category={item} onPress={() => openCategory(item)} />
+      <CategoryTile
+        category={item}
+        count={counts ? counts[item.id] ?? 0 : undefined}
+        onPress={() => openCategory(item)}
+      />
     ),
-    [openCategory],
+    [openCategory, counts],
   );
 
   if (loading) {
@@ -155,33 +143,17 @@ const SacredLibraryScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <View style={s.header}>
-        <View style={s.titleRow}>
-          <CustomText color={palette.title} style={s.title} numberOfLines={1} adjustsFontSizeToFit>
-            Sacred Library
-          </CustomText>
-          <MaterialDesignIcons name="flower-outline" size={26} color={palette.title} />
-        </View>
-        {/* <Pressable
-          onPress={openSettings}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Profile and settings">
-          <MaterialDesignIcons name="account-circle-outline" size={32} color={palette.icon} />
-        </Pressable>
-        <Pressable
-          onPress={openSettings}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Notifications and reminders">
-          <MaterialDesignIcons name="bell-outline" size={30} color={palette.icon} />
-        </Pressable> */}
+      <View style={s.titleRow}>
+        <CustomText color={palette.title} style={s.title} numberOfLines={1}>
+          Sacred Library
+        </CustomText>
+        <Lotus width={40} />
       </View>
 
       <LibrarySearchBar
         value={search}
         onChangeText={setSearch}
-        placeholder="Search categories..."
+        placeholder="Search categories"
       />
 
       {error ? (
@@ -196,7 +168,7 @@ const SacredLibraryScreen: React.FC = () => {
         renderItem={renderTile}
         numColumns={2}
         columnWrapperStyle={s.row}
-        contentContainerStyle={s.gridContent}
+        contentContainerStyle={[s.gridContent, {paddingBottom: tabBarSpace + 16}]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -226,26 +198,19 @@ const styles = (palette: GoldPalette) =>
       flex: 1,
       backgroundColor: palette.screen,
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-      marginHorizontal: 20,
-      marginTop: 12,
-      marginBottom: 18,
-    },
     titleRow: {
-      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: 10,
+      marginHorizontal: 20,
+      marginTop: 14,
+      marginBottom: 14,
     },
     title: {
       flexShrink: 1,
-      fontSize: 26,
-      lineHeight: 34,
-      fontFamily: TITLE_FONT,
-      fontWeight: '700',
+      fontSize: 30,
+      lineHeight: 40,
+      fontFamily: Fonts.bold,
     },
     error: {
       marginHorizontal: 20,
@@ -259,12 +224,12 @@ const styles = (palette: GoldPalette) =>
       marginTop: 8,
     },
     row: {
-      gap: 14,
+      justifyContent: 'space-between',
     },
     section: {
-      fontSize: 20,
-      fontFamily: Fonts.semiBold,
-      marginBottom: 14,
+      fontSize: 19,
+      fontFamily: Fonts.bold,
+      marginBottom: 12,
     },
   });
 
