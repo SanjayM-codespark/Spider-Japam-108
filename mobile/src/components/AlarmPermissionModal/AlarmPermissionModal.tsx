@@ -7,16 +7,12 @@ import {ThemeColors} from '../../theme/colors';
 
 interface AlarmPermissionModalProps {
   visible: boolean;
-  onSkip: () => void;
   onOpenSettings: () => void;
-  loading?: boolean;
 }
 
 const AlarmPermissionModal: React.FC<AlarmPermissionModalProps> = ({
   visible,
-  onSkip,
   onOpenSettings,
-  loading = false,
 }) => {
   const {colors} = useTheme();
   const s = styles(colors);
@@ -26,7 +22,7 @@ const AlarmPermissionModal: React.FC<AlarmPermissionModalProps> = ({
       visible={visible}
       transparent
       animationType='fade'
-      onRequestClose={onSkip}>
+      onRequestClose={() => {}}>
       <View style={s.modalOverlay}>
         <View style={s.modalContainer}>
           <CustomText variant='subheading' style={s.modalTitle}>
@@ -36,28 +32,17 @@ const AlarmPermissionModal: React.FC<AlarmPermissionModalProps> = ({
             variant='body'
             color={colors.secondaryTextColor}
             style={s.modalMessage}>
-            Phone battery saver can delay reminders unless 'Alarms & reminders' is allowed for Japam108. Turn it on in the settings that open next.
+            Japam108 needs 'Alarms & reminders' to deliver your chanting reminders on time. Tap Open Settings, turn it on, then come back to the app.
           </CustomText>
-          <View style={s.modalActions}>
-            <TouchableOpacity
-              style={[s.modalButton, s.cancelButton]}
-              onPress={onSkip}
-              activeOpacity={0.7}
-              disabled={loading}>
-              <CustomText variant='body' color={colors.secondaryTextColor}>
-                Skip for now
-              </CustomText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[s.modalButton, s.retryButton, loading && s.retryButtonDisabled]}
-              onPress={onOpenSettings}
-              activeOpacity={0.7}
-              disabled={loading}>
-              <CustomText variant='body' color={colors.background}>
-                {loading ? 'Opening...' : 'Open Settings'}
-              </CustomText>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            style={s.button}
+            onPress={onOpenSettings}
+            activeOpacity={0.7}
+            accessibilityRole="button">
+            <CustomText variant='body' color={colors.background}>
+              Open Settings
+            </CustomText>
+          </TouchableOpacity>
         </View>
       </View>
     </Modal>
@@ -86,25 +71,12 @@ const styles = (colors: ThemeColors) =>
       marginTop: 12,
       lineHeight: 22,
     },
-    modalActions: {
-      flexDirection: 'row',
-      gap: 12,
+    button: {
       marginTop: 24,
-    },
-    modalButton: {
-      flex: 1,
       paddingVertical: 14,
       borderRadius: 14,
       alignItems: 'center',
-    },
-    cancelButton: {
-      backgroundColor: colors.surfaceLight,
-    },
-    retryButton: {
       backgroundColor: colors.primary,
-    },
-    retryButtonDisabled: {
-      opacity: 0.6,
     },
   });
 

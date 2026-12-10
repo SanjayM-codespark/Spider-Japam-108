@@ -26,6 +26,8 @@ import {ThemeProvider, useTheme} from '../context/ThemeContext';
 import {AuthProvider, useAuth} from '../context/AuthContext';
 import {ToastProvider} from '../context/ToastContext';
 import ServerGate from '../components/ServerGate/ServerGate';
+import AlarmPermissionGate from '../components/AlarmPermissionModal/AlarmPermissionGate';
+import {syncReminderNotifications} from '../services/notifications';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -62,6 +64,23 @@ function WelcomeWrapper({navigation}: any) {
     navigation.replace('Login');
   };
   return <WelcomeScreen onGetStarted={onGetStarted} />;
+}
+
+// Home also asks for the alarm permission, for anyone already signed in and for
+// a permission turned off later. Reminders are scheduled again once it is
+// granted, so they use the exact alarm.
+function HomeWrapper() {
+  const onGranted = (wasBlocked: boolean) => {
+    if (wasBlocked) {
+      syncReminderNotifications().catch(() => {});
+    }
+  };
+  return (
+    <>
+      <BottomTabNavigator />
+      <AlarmPermissionGate onGranted={onGranted} />
+    </>
+  );
 }
 
 // Renders the navigator and reacts to a sign-out by returning everyone to the
@@ -114,7 +133,7 @@ const RootNavigator: React.FC = () => {
           />
           <Stack.Screen
             name="Home"
-            component={BottomTabNavigator}
+            component={HomeWrapper}
             options={{animation: 'slide_from_right'}}
           />
           <Stack.Screen
