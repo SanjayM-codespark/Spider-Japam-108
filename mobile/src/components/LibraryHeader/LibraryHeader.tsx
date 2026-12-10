@@ -3,6 +3,7 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import CustomText from '../CustomText/CustomText';
 import {Lotus} from '../GoldDecor/GoldDecor';
+import MarqueeText from '../MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
 import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
@@ -35,13 +36,22 @@ const LibraryHeader: React.FC<Props> = ({title, onBack, reading}) => {
         accessibilityLabel="Go back">
         <MaterialDesignIcons name="chevron-left" size={32} color={palette.icon} />
       </Pressable>
-      <CustomText
-        color={reading ? palette.text : palette.title}
-        numberOfLines={1}
-        style={[styles.title, reading && styles.readingTitle]}>
-        {title}
-      </CustomText>
-      {reading ? null : <Lotus width={34} />}
+      {reading ? (
+        // A long title scrolls sideways instead of being cut off.
+        <MarqueeText
+          color={palette.text}
+          style={[styles.title, styles.readingTitle]}
+          containerStyle={styles.marquee}>
+          {title}
+        </MarqueeText>
+      ) : (
+        <>
+          <CustomText color={palette.title} numberOfLines={1} style={styles.title}>
+            {title}
+          </CustomText>
+          <Lotus width={34} />
+        </>
+      )}
     </View>
   );
 };
@@ -65,6 +75,9 @@ const styles = StyleSheet.create({
   },
   readingTitle: {
     fontSize: 20,
+  },
+  marquee: {
+    flex: 1,
   },
 });
 

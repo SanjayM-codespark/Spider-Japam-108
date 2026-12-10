@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { paginateQuery } = require("../utils/pagination");
+const { LANGUAGES, cleanTranslations } = require("../utils/contentLanguages");
 
 /**
  * Sacred Library content items, for the admin panel only.
@@ -46,10 +47,15 @@ const CONTENT_SELECT = `
            sl.short_description,
            sl.content,
            sl.meaning,
+           sl.language,
+           sl.translations,
            sl.source,
            sl.status,
            sl.bead_count,
            sl.is_default,
+           -- Each user counts once; opening it again is a repeat view.
+           (SELECT count(*)::int FROM content_views v WHERE v.content_id = sl.id) AS view_count,
+           (SELECT COALESCE(sum(v.views - 1), 0)::int FROM content_views v WHERE v.content_id = sl.id) AS repeat_view_count,
            sl.created_at,
            sl.updated_at
     FROM sacred_library sl
@@ -141,6 +147,8 @@ async function createContent(req, res) {
         status,
         bead_count,
         is_default,
+        language,
+        translations,
     } = req.body || {};
 
     if (!title || !title.trim()) {
@@ -180,6 +188,11 @@ async function createContent(req, res) {
         });
     }
 
+    if (language !== undefined && !LANGUAGES.includes(language)) {
+        return res.status(400).json({ success: false, message: "Language must be en, ta or hi." });
+    }
+    const mainLanguage = language || "en";
+
     // Absent means "use the default"; present but not a traditional count is a
     // mistake worth reporting.
     const submittedBeadCount = parseBeadCount(bead_count);
@@ -210,8 +223,8 @@ async function createContent(req, res) {
 
         const result = await query(
             `INSERT INTO sacred_library
-                 (title, category_id, subcategory_id, deity, short_description, content, meaning, source, status, bead_count, is_default)
-              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                 (title, category_id, subcategory_id, deity, short_description, content, meaning, source, status, bead_count, is_default, language, translations)
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
               RETURNING id`,
             [
                 title.trim(),
@@ -225,6 +238,8 @@ async function createContent(req, res) {
                 status === undefined ? "draft" : status,
                 submittedBeadCount === null ? DEFAULT_BEAD_COUNT : submittedBeadCount,
                 is_default === true,
+                mainLanguage,
+                JSON.stringify(cleanTranslations(translations, mainLanguage)),
             ]
         );
 
@@ -271,7 +286,7 @@ async function listContents(req, res) {
         // because those are the fields most likely to hold the word being looked
         // for.
         conditions.push(
-            `(sl.title ILIKE ${p} ESCAPE '\\' OR sl.deity ILIKE ${p} ESCAPE '\\' OR sl.short_description ILIKE ${p} ESCAPE '\\' OR sl.content ILIKE ${p} ESCAPE '\\' OR sl.meaning ILIKE ${p} ESCAPE '\\' OR sl.source ILIKE ${p} ESCAPE '\\')`,
+            `(sl.title ILIKE ${p} ESCAPE '\\' OR sl.deity ILIKE ${p} ESCAPE '\\' OR sl.short_description ILIKE ${p} ESCAPE '\\' OR sl.content ILIKE ${p} ESCAPE '\\' OR sl.meaning ILIKE ${p} ESCAPE '\\' OR sl.source ILIKE ${p} ESCAPE '\\' OR sl.translations::text ILIKE ${p} ESCAPE '\\')`,
         );
     }
 
@@ -388,6 +403,8 @@ async function updateContent(req, res) {
         status,
         bead_count,
         is_default,
+        language,
+        translations,
     } = req.body || {};
 
     if (title !== undefined && !title.trim()) {
@@ -409,6 +426,10 @@ async function updateContent(req, res) {
             success: false,
             message: "Status must be draft or published.",
         });
+    }
+
+    if (language !== undefined && !LANGUAGES.includes(language)) {
+        return res.status(400).json({ success: false, message: "Language must be en, ta or hi." });
     }
 
     // Present but unusable, as opposed to absent, which means leave it alone.
@@ -449,7 +470,7 @@ async function updateContent(req, res) {
 
     try {
         const existing = await query(
-            "SELECT id, category_id, subcategory_id FROM sacred_library WHERE id = $1",
+            "SELECT id, category_id, subcategory_id, language FROM sacred_library WHERE id = $1",
             [id]
         );
 
@@ -512,8 +533,10 @@ async function updateContent(req, res) {
                  status = COALESCE($9, status),
                  bead_count = COALESCE($10, bead_count),
                  is_default = COALESCE($11, is_default),
+                 language = COALESCE($12, language),
+                 translations = COALESCE($13::jsonb, translations),
                  updated_at = NOW()
-             WHERE id = $12`,
+             WHERE id = $14`,
             [
                 title === undefined ? null : title.trim(),
                 effectiveCategoryId,
@@ -526,6 +549,10 @@ async function updateContent(req, res) {
                 status === undefined ? null : status,
                 nextBeadCount === undefined ? null : nextBeadCount,
                 is_default === undefined ? null : is_default,
+                language === undefined ? null : language,
+                translations === undefined
+                    ? null
+                    : JSON.stringify(cleanTranslations(translations, language || current.language)),
                 id,
             ]
         );

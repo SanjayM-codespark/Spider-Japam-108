@@ -107,6 +107,20 @@ function ManageContent() {
             },
         },
         {
+            // One for each user who has opened it.
+            key: 'view_count',
+            label: 'Views',
+            align: 'center',
+            render: (item) => <Badge variant="info">{item.view_count ?? 0}</Badge>,
+        },
+        {
+            // Every time a user opened it again.
+            key: 'repeat_view_count',
+            label: 'Repeat Views',
+            align: 'center',
+            render: (item) => <Badge variant="default">{item.repeat_view_count ?? 0}</Badge>,
+        },
+        {
             key: 'status',
             label: 'Status',
             align: 'center',

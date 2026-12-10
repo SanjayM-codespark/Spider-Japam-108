@@ -1,5 +1,6 @@
 const express = require("express");
 const libraryController = require("../controllers/libraryPublic.controller");
+const { requireUserAuth } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
 
@@ -10,5 +11,8 @@ router.get("/library", libraryController.getLibrary);
 router.get("/library/contents", libraryController.listContents);
 router.get("/library/contents/:id", libraryController.getContent);
 router.get("/library/subcategories", libraryController.listSubcategories);
+
+// The one write here, so it needs a signed in app user to count.
+router.post("/library/contents/:id/view", requireUserAuth, libraryController.recordView);
 
 module.exports = router;

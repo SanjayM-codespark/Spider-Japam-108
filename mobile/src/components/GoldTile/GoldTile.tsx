@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Image, Pressable, StyleSheet, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
+import MarqueeText from '../MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
 import {assetUrl} from '../../config/apiConfig';
 import {Fonts} from '../../theme/fonts';
@@ -62,9 +63,9 @@ const GoldTile: React.FC<Props> = ({name, imageUrl, letter, subtitle, onPress}) 
         </View>
       )}
       <View style={s.label}>
-        <CustomText color={palette.text} numberOfLines={2} style={s.name}>
+        <MarqueeText color={palette.text} style={s.name} centered>
           {name}
-        </CustomText>
+        </MarqueeText>
         {subtitle ? (
           <CustomText color={palette.muted} style={s.count}>
             {subtitle}

@@ -4,7 +4,7 @@ import { apiFetch } from '../../api.js'
 import useCategories from '../categories/useCategories.js'
 import useSubcategories from '../subcategories/useSubcategories.js'
 import GenerateContent from './GenerateContent.jsx'
-import { CONTENT_STATUSES, DEFAULT_CONTENT_STATUS, BEAD_COUNTS, DEFAULT_BEAD_COUNT } from './constants.js'
+import { CONTENT_STATUSES, DEFAULT_CONTENT_STATUS, BEAD_COUNTS, DEFAULT_BEAD_COUNT, LANGUAGES } from './constants.js'
 
 /**
  * Create or edit one Sacred Library entry.
@@ -49,6 +49,18 @@ function ContentForm({
         initial?.bead_count != null ? String(initial.bead_count) : DEFAULT_BEAD_COUNT,
     )
     const [isDefault, setIsDefault] = useState(initial?.is_default === true)
+
+    // Title, content and meaning above are in `language`; `translations` holds
+    // the same reading in the other two.
+    const [language, setLanguage] = useState(initial?.language || 'en')
+    const [translations, setTranslations] = useState(initial?.translations || {})
+    const otherLanguages = LANGUAGES.filter((option) => option.value !== language)
+
+    const setTranslation = (code, field, value) =>
+        setTranslations((current) => ({
+            ...current,
+            [code]: { ...current[code], [field]: value },
+        }))
 
     const [selectedCategory] = useState(initial?.category_name || '')
 
@@ -110,6 +122,8 @@ function ContentForm({
         setContent(data.content.content)
         setMeaning(data.content.meaning)
         setSource(data.content.source)
+        // Other languages typed for the previous text no longer match it.
+        setTranslations({})
         setError('')
     }
 
@@ -162,6 +176,8 @@ function ContentForm({
                 payload.status = status
                 payload.bead_count = beadCount
                 payload.is_default = isDefault
+                payload.language = language
+                payload.translations = translations
             } else {
                 payload.meaning = meaning.trim()
             }
@@ -261,6 +277,20 @@ function ContentForm({
                     />
                 </FormField>
 
+                <FormField
+                    label="Language"
+                    required
+                    id="content-language"
+                    hint="The language of the title, content and meaning below."
+                >
+                    <Select
+                        id="content-language"
+                        value={language}
+                        onChange={(e) => setLanguage(e.target.value)}
+                        options={LANGUAGES}
+                    />
+                </FormField>
+
                 <FormField label="Title" required id="content-title">
                     <Input
                         id="content-title"
@@ -307,6 +337,39 @@ function ContentForm({
                         rows={6}
                     />
                 </FormField>
+
+                {otherLanguages.map(({ value: code, label }) => (
+                    <details key={code} className="ui-field--wide">
+                        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                            {label} version
+                            {translations[code]?.content ? ' (added)' : ' (not added)'}
+                        </summary>
+                        <div className="demo__gap" />
+                        <FormField label={`Title in ${label}`} id={`content-title-${code}`}>
+                            <Input
+                                id={`content-title-${code}`}
+                                value={translations[code]?.title || ''}
+                                onChange={(e) => setTranslation(code, 'title', e.target.value)}
+                            />
+                        </FormField>
+                        <FormField label={`Content in ${label}`} id={`content-body-${code}`}>
+                            <Textarea
+                                id={`content-body-${code}`}
+                                value={translations[code]?.content || ''}
+                                onChange={(e) => setTranslation(code, 'content', e.target.value)}
+                                rows={8}
+                            />
+                        </FormField>
+                        <FormField label={`Meaning in ${label}`} id={`content-meaning-${code}`}>
+                            <Textarea
+                                id={`content-meaning-${code}`}
+                                value={translations[code]?.meaning || ''}
+                                onChange={(e) => setTranslation(code, 'meaning', e.target.value)}
+                                rows={4}
+                            />
+                        </FormField>
+                    </details>
+                ))}
 
                 <FormField label="Source" id="content-source">
                     <Input

@@ -32,6 +32,9 @@ export type InlineIconName =
 
 const GLYPH_VIEWBOX = 24;
 
+const HEART =
+  'M12 20.3s-6.9-4.3-8.8-8.3a4.8 4.8 0 018.8-2.4 4.8 4.8 0 018.8 2.4c-1.9 4-8.8 8.3-8.8 8.3z';
+
 const GLYPHS: Record<InlineIconName, React.ReactNode> = {
   flame: (
     <Path
@@ -196,21 +199,16 @@ const GLYPHS: Record<InlineIconName, React.ReactNode> = {
       <Path d="M15.4 15.4L21 21" />
     </G>
   ),
-  // The outline is drawn, the fill is toggled by opacity, so a saved entry
-  // reads as a solid heart and an unsaved one as a hollow heart.
-  heart: (
-    <Path
-      fill="currentColor"
-      d="M12 21s-7.5-4.7-9.6-9A5.4 5.4 0 0112 5.6 5.4 5.4 0 0121.6 12c-2.1 4.3-9.6 9-9.6 9z"
-    />
-  ),
+  // One shape for both, so the icon keeps its size when it is toggled: saved is
+  // filled in, unsaved is the same outline left hollow.
+  heart: <Path d={HEART} fill="currentColor" stroke="currentColor" strokeWidth={1.8} />,
   heartOutline: (
     <Path
+      d={HEART}
       fill="currentColor"
       fillOpacity={0.18}
       stroke="currentColor"
       strokeWidth={1.8}
-      d="M12 20.3s-6.9-4.3-8.8-8.3a4.8 4.8 0 018.8-2.4 4.8 4.8 0 018.8 2.4c-1.9 4-8.8 8.3-8.8 8.3z"
     />
   ),
 };

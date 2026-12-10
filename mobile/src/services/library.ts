@@ -6,6 +6,7 @@
  * so there is no draft filtering to do on the phone and no token to attach.
  */
 import {apiRequest, ApiError} from './api';
+import type {ReadingLanguage, Translation} from './readingLanguage';
 
 /** One subcategory in a category. */
 export interface LibrarySubcategory {
@@ -37,6 +38,12 @@ export interface LibraryCategory {
 export interface LibraryContent {
   id: number;
   title: string;
+  /**
+   * The language of title, content and meaning, and the same reading in the
+   * other languages. Only a single reading carries these, not a list.
+   */
+  language?: ReadingLanguage;
+  translations?: Partial<Record<ReadingLanguage, Translation>>;
   category_id: number;
   category_name: string;
   category_icon: string | null;
