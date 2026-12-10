@@ -10,6 +10,7 @@
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "seed:sacred-library": "node scripts/seed-sacred-library.js",
+    "seed:languages": "node scripts/seed-languages.js",
     "apply:subcategory-images": "node scripts/apply-subcategory-images.js"
   },
   "keywords": [],
