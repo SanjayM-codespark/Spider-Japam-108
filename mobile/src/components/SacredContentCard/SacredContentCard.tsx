@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
+import MarqueeText from '../MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
 import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
@@ -41,13 +42,9 @@ const SacredContentCard: React.FC<Props> = ({
       accessibilityRole="button"
       accessibilityLabel={content.title}>
       <View style={s.body}>
-        <CustomText
-          variant="subheading"
-          color={palette.text}
-          numberOfLines={1}
-          style={s.title}>
+        <MarqueeText variant="subheading" color={palette.text} style={s.title}>
           {content.title}
-        </CustomText>
+        </MarqueeText>
         {deity ? (
           <CustomText
             variant="caption"
@@ -87,12 +84,13 @@ const styles = (palette: import('../../theme/gold').GoldPalette) =>
       alignItems: 'center',
       gap: 12,
       backgroundColor: palette.card,
-      borderRadius: 20,
-      borderWidth: 1.5,
+      borderRadius: 16,
+      borderWidth: 1,
       borderColor: palette.border,
-      padding: 16,
+      paddingVertical: 12,
+      paddingHorizontal: 18,
       marginHorizontal: 20,
-      marginBottom: 14,
+      marginBottom: 12,
       elevation: 3,
       shadowColor: palette.icon,
       shadowOpacity: 0.18,

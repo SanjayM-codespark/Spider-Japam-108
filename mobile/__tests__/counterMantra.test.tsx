@@ -48,13 +48,23 @@ jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({user: null, token: null, restoring: false}),
 }));
 
+// The real burst removes itself when its animation ends, which the test
+// environment can do at any moment. This stand-in stays until it is looked at.
+jest.mock('../src/components/MalaBurst/MalaBurst', () => ({
+  __esModule: true,
+  default: ({malas}: {malas: number}) => {
+    const {Text: Label} = require('react-native');
+    return <Label>{`Mala ${malas} complete`}</Label>;
+  },
+}));
+
 jest.mock('react-native-image-picker', () => ({launchImageLibrary: jest.fn()}));
 
 const {default: CounterScreen} = require('../src/screens/CounterScreen/CounterScreen');
 const {CounterButton, CustomText} = require('../src/components');
 
 const MAX_LINES = 6;
-const LINE_HEIGHT = 30;
+const LINE_HEIGHT = 31;
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -86,9 +96,9 @@ let tree: ReactTestRenderer.ReactTestRenderer | undefined;
 /** The script the tree was last rendered with, used to find its scroll box. */
 let currentMantra = '';
 
-const render = async (mantra: string) => {
+const render = async (mantra: string, count = 0) => {
   const db = require('../src/database/database');
-  db.getSelectedNaam.mockResolvedValue(naam(mantra));
+  db.getSelectedNaam.mockResolvedValue({...naam(mantra), count});
   currentMantra = mantra;
 
   await ReactTestRenderer.act(async () => {
@@ -165,14 +175,11 @@ describe('CounterScreen reading area', () => {
     expect(counterButton(renderer)).toBeDefined();
   });
 
-  it('sets the name below the shared heading size', async () => {
+  it('sets the name as the large serif title of the design', async () => {
     const title = titleText(await render(SHORT_MANTRA));
 
     const style = title.props.style as {fontSize?: number};
-    // The shared heading variant is 26 and is used by the settings and library
-    // screens. The counter overrides it locally, because a 26px label over a
-    // 16px script costs the script a line and a half of the reading area.
-    expect(style.fontSize).toBeLessThan(26);
+    expect(style.fontSize).toBe(23);
   });
 
   it('caps the reading box instead of giving it all the spare height', async () => {
@@ -224,17 +231,11 @@ describe('CounterScreen reading area', () => {
     const countSize = (count.props.style as {fontSize: number}).fontSize;
     const targetSize = (target.props.style as {fontSize: number}).fontSize;
 
-    // The shared variants are 70 and 18, sized for the old 220 circle. On the
-    // smaller ring they were left nearly as wide as the circle itself, so both
-    // are overridden and derived from the ring instead of being fixed.
+    // Both are derived from the ring instead of the shared variants, which are
+    // sized for a much larger circle.
     expect(countSize).toBeLessThan(70);
-    expect(targetSize).toBeLessThan(18);
-
-    // And they must stay in proportion to the ring, not merely be smaller. The
-    // ratios are the ones the original 220 circle was designed with, so the
-    // pair looks the same, only smaller.
-    expect(countSize / size).toBeCloseTo(0.32, 1);
-    expect(targetSize / size).toBeCloseTo(0.09, 1);
+    expect(countSize / size).toBeCloseTo(0.4, 1);
+    expect(targetSize / size).toBeCloseTo(0.14, 1);
     expect(countSize).toBeGreaterThan(targetSize);
   });
 
@@ -334,6 +335,32 @@ describe('CounterScreen reading area', () => {
   });
 });
 
+describe('CounterScreen mala completion', () => {
+  const banner = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    renderer.root
+      .findAllByType(Text)
+      .filter(n => String(n.props.children) === 'Mala 1 complete');
+
+  const tap = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    ReactTestRenderer.act(async () => {
+      counterButton(renderer)!.props.onPress();
+    });
+
+  it('celebrates on the last bead of a mala', async () => {
+    const renderer = await render(SHORT_MANTRA, 107);
+    expect(banner(renderer)).toHaveLength(0);
+
+    await tap(renderer);
+    expect(banner(renderer)).toHaveLength(1);
+  });
+
+  it('stays quiet on any other bead', async () => {
+    const renderer = await render(SHORT_MANTRA, 5);
+    await tap(renderer);
+    expect(banner(renderer)).toHaveLength(0);
+  });
+});
+
 describe('CounterScreen lyrics highlight', () => {
   const LINES = Array.from({length: 12}, (_, i) => `line ${i + 1}`);
 
@@ -354,7 +381,7 @@ describe('CounterScreen lyrics highlight', () => {
           node.findAllByType(CustomText).some(n => n.props.children === 'line 1'),
         )!;
     await ReactTestRenderer.act(async () => {
-      scroll().props.onLayout({nativeEvent: {layout: {height: 180}}});
+      scroll().props.onLayout({nativeEvent: {layout: {height: 6 * LINE_HEIGHT}}});
       scroll().props.onContentSizeChange(0, contentHeight);
     });
     const scrollTo = (y: number) =>
@@ -365,19 +392,19 @@ describe('CounterScreen lyrics highlight', () => {
   };
 
   it('lights the first four lines, then follows the scroll to the end', async () => {
-    const {renderer, scrollTo} = await open(12 * 30);
+    const {renderer, scrollTo} = await open(12 * LINE_HEIGHT);
     expect(lit(renderer)).toEqual(LINES.slice(0, 4));
 
-    await scrollTo(60);
+    await scrollTo(2 * LINE_HEIGHT);
     expect(lit(renderer)).not.toContain('line 1');
     expect(lit(renderer)).toHaveLength(4);
 
-    await scrollTo(12 * 30 - 180);
+    await scrollTo(6 * LINE_HEIGHT);
     expect(lit(renderer)).toEqual(LINES.slice(8));
   });
 
   it('leaves a script that cannot scroll fully bright', async () => {
-    const {renderer} = await open(180);
+    const {renderer} = await open(6 * LINE_HEIGHT);
     expect(lit(renderer)).toEqual(LINES);
   });
 });

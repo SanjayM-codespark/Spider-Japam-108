@@ -6,14 +6,19 @@ import {
   TouchableOpacity,
   Modal,
   Dimensions,
+  Pressable,
+  useWindowDimensions,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useFocusEffect} from '@react-navigation/native';
+import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import CustomText from '../../components/CustomText/CustomText';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useTheme} from '../../context/ThemeContext';
 import {useAuth} from '../../context/AuthContext';
 import {Fonts} from '../../theme/fonts';
+import {Lotus, TempleSkyline} from '../../components/GoldDecor/GoldDecor';
+import TrendChart from '../../components/TrendChart/TrendChart';
 import {
   getAllNaams,
   getDailyCounts,
@@ -58,6 +63,8 @@ const addMonths = (date: Date, n: number) => {
 
 const ReportScreen: React.FC = () => {
   const {colors} = useTheme();
+  const tabBarSpace = useTabBarSpace();
+  const {height: windowHeight} = useWindowDimensions();
   // The figures are read from this phone's database for the signed-in user. The
   // user id is what the report reloads on when another account signs in.
   const {user} = useAuth();
@@ -136,8 +143,6 @@ const ReportScreen: React.FC = () => {
       },
     );
   };
-
-  const CHART_HEIGHT = 110;
 
   const windowData = (() => {
     const isTimer = activeToggle === 'timer';
@@ -228,8 +233,6 @@ const ReportScreen: React.FC = () => {
     );
   };
 
-  const maxValue = Math.max(...windowData.items.map(item => item.value), 1);
-
   const handleTab = (tab: 'daily' | 'monthly' | 'yearly') => {
     setActiveTab(tab);
   };
@@ -268,71 +271,66 @@ const ReportScreen: React.FC = () => {
 
   const isTimer = activeToggle === 'timer';
 
-  // One bar is picked out: the one tapped, or else the most recent.
-  const litBar = selectedBar ?? windowData.items.length - 1;
-  const isCurrent = formatDateKey(windowEnd) === formatDateKey(new Date());
-  const rangeLabel = {daily: 'Last 7 days', monthly: 'Last 30 days', yearly: 'Last 12 months'}[
-    activeTab
-  ];
-
-  /** The short label under a bar: a weekday or month initial, or a date. */
-  const barLabel = (dateKey: string, index: number): string => {
-    const label = renderItemLabel(dateKey);
-    if (activeTab === 'daily') {
-      return label.bottom.charAt(0);
-    }
-    if (activeTab === 'yearly') {
-      return label.top.charAt(0);
-    }
-    return index % 5 === 0 ? label.top : '';
-  };
+  const chartPoints = windowData.items.map(item => {
+    const label = renderItemLabel(item.date);
+    return {top: label.top, bottom: label.bottom, value: item.value};
+  });
 
   const s = styles(colors);
 
+  // The list opens under its button and ends above the floating tab bar,
+  // scrolling when there are more mantras than fit.
+  const menuTop = (dropdownMenu?.y ?? 0) + (dropdownMenu?.height ?? 0) + 6;
+  const menuMaxHeight = Math.min(360, windowHeight - menuTop - tabBarSpace - 8);
+
+  const renderToggle = (value: 'naam' | 'timer', label: string) => {
+    const active = activeToggle === value;
+    return (
+      <TouchableOpacity
+        style={[s.toggleButton, active && s.toggleActive]}
+        onPress={() => setActiveToggle(value)}
+        accessibilityRole="button"
+        accessibilityState={{selected: active}}
+        activeOpacity={0.8}>
+        <MaterialDesignIcons
+          name={active ? 'check' : 'circle-outline'}
+          size={14}
+          color={active ? '#FFFFFF' : colors.heading}
+        />
+        <CustomText color={active ? '#FFFFFF' : colors.primaryTextColor} style={s.toggleText}>
+          {label}
+        </CustomText>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderStat = (label: string, value: string | number, icon: React.ReactNode) => (
+    <View style={s.statCard}>
+      <View style={s.statText}>
+        <CustomText style={s.statLabel}>{label}</CustomText>
+        <CustomText numberOfLines={1} adjustsFontSizeToFit style={s.statValue}>
+          {value}
+        </CustomText>
+      </View>
+      {icon}
+    </View>
+  );
+
+  const statIcon = (name: 'chart-bar' | 'timer-outline' | 'calendar-month-outline') => (
+    <MaterialDesignIcons name={name} size={36} color={colors.heading} />
+  );
+
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
-      <View style={s.header}>
-        <CustomText variant="heading" style={s.title}>
-          {activeToggle === 'naam' ? 'Mantra Stats' : 'Meditation Stats'}
-        </CustomText>
+      <TempleSkyline width={SCREEN_WIDTH} lift={tabBarSpace - 12} />
 
+      <View style={s.header}>
+        <CustomText numberOfLines={1} adjustsFontSizeToFit style={s.title}>
+          {isTimer ? 'Meditation Stats' : 'Mantra Stats'}
+        </CustomText>
         <View style={s.toggleContainer}>
-          <TouchableOpacity
-            style={[s.toggleButton, activeToggle === 'naam' && s.toggleActive]}
-            onPress={() => setActiveToggle('naam')}
-            activeOpacity={0.8}>
-            <View style={s.toggleContent}>
-              <MaterialDesignIcons
-                name="check"
-                size={16}
-                color={activeToggle === 'naam' ? '#FFFFFF' : colors.secondaryTextColor}
-              />
-              <CustomText
-                variant="body"
-                color={activeToggle === 'naam' ? '#FFFFFF' : colors.secondaryTextColor}
-                style={s.toggleText}>
-                Mantra
-              </CustomText>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[s.toggleButton, activeToggle === 'timer' && s.toggleActive]}
-            onPress={() => setActiveToggle('timer')}
-            activeOpacity={0.8}>
-            <View style={s.toggleContent}>
-              <MaterialDesignIcons
-                name="timer-outline"
-                size={16}
-                color={activeToggle === 'timer' ? '#FFFFFF' : colors.secondaryTextColor}
-              />
-              <CustomText
-                variant="body"
-                color={activeToggle === 'timer' ? '#FFFFFF' : colors.secondaryTextColor}
-                style={s.toggleText}>
-                Timer
-              </CustomText>
-            </View>
-          </TouchableOpacity>
+          {renderToggle('naam', 'Mantra')}
+          {renderToggle('timer', 'Timer')}
         </View>
       </View>
 
@@ -340,12 +338,11 @@ const ReportScreen: React.FC = () => {
         {(['daily', 'monthly', 'yearly'] as const).map(tab => (
           <TouchableOpacity
             key={tab}
-            style={s.tabButton}
+            style={[s.tabButton, activeTab === tab && s.tabButtonActive]}
             onPress={() => handleTab(tab)}
             activeOpacity={0.7}>
             <CustomText
-              variant="body"
-              color={activeTab === tab ? colors.primary : colors.secondaryTextColor}
+              color={activeTab === tab ? colors.primary : colors.primaryTextColor}
               style={[s.tabText, activeTab === tab && s.tabTextActive]}>
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
             </CustomText>
@@ -355,118 +352,68 @@ const ReportScreen: React.FC = () => {
 
       <ScrollView
         style={s.scrollContainer}
-        contentContainerStyle={s.scrollContent}
+        contentContainerStyle={[s.scrollContent, {paddingBottom: tabBarSpace + 16}]}
         showsVerticalScrollIndicator={false}>
         <View style={s.controlsRow}>
           <View style={s.dateNavigator}>
             <TouchableOpacity
               onPress={shiftBack}
               hitSlop={s.hitSlop}
+              accessibilityLabel="Earlier"
               activeOpacity={0.7}>
-              <MaterialDesignIcons
-                name="chevron-left"
-                size={26}
-                color={colors.primaryTextColor}
-              />
+              <MaterialDesignIcons name="chevron-left" size={28} color={colors.primaryTextColor} />
             </TouchableOpacity>
-            <CustomText variant="body" style={s.dateText}>
+            <CustomText numberOfLines={1} adjustsFontSizeToFit style={s.dateText}>
               {windowData.dateText}
             </CustomText>
             {canGoForward ? (
-              <TouchableOpacity onPress={shiftForward} hitSlop={s.hitSlop} activeOpacity={0.7}>
-                <MaterialDesignIcons
-                  name="chevron-right"
-                  size={24}
-                  color={colors.primaryTextColor}
-                />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-
-          <View style={s.dropdownWrap}>
-            <TouchableOpacity
-              ref={dropdownButtonRef}
-              style={s.dropdown}
-              onPress={toggleDropdown}
-              activeOpacity={0.7}>
-              <CustomText variant="body" numberOfLines={1} style={s.dropdownText}>
-                {dropdownLabel}
-              </CustomText>
-              <MaterialDesignIcons
-                name="chevron-down"
-                size={18}
-                color={colors.secondaryTextColor}
-              />
-            </TouchableOpacity>
-        </View>
-        </View>
-
-        <View style={s.summaryCard}>
-          <View style={s.summaryItem}>
-            <CustomText variant="caption" color={colors.secondaryTextColor} style={s.summaryLabel}>
-              {isTimer ? 'TOTAL TIME' : 'TOTAL COUNT'}
-            </CustomText>
-            <CustomText variant="subheading" style={s.summaryValue}>
-              {isTimer ? formatDuration(windowData.total) : windowData.total}
-            </CustomText>
-          </View>
-          <View style={s.summaryItem}>
-            <CustomText variant="caption" color={colors.secondaryTextColor} style={s.summaryLabel}>
-              AVG / {windowData.avgLabel.toUpperCase()}
-            </CustomText>
-            <CustomText variant="subheading" style={s.summaryValue}>
-              {isTimer ? formatDuration(windowData.avgValue) : Math.round(windowData.avgValue)}
-            </CustomText>
-          </View>
-        </View>
-
-        <View style={s.chartCard}>
-          <View style={s.chartHeader}>
-            <CustomText variant="subheading" color={colors.primary} style={s.chartTitle}>
-              {activeTab === 'yearly' ? 'Monthly activity' : 'Daily activity'}
-            </CustomText>
-            {isCurrent ? (
-              <CustomText variant="caption" color={colors.secondaryTextColor}>
-                {rangeLabel}
-              </CustomText>
-            ) : null}
-          </View>
-
-          <View style={s.barsRow}>
-            {windowData.items.map((item, index) => (
               <TouchableOpacity
-                key={index}
-                style={s.barColumn}
-                onPress={() => handleBarPress(index)}
-                accessibilityLabel={`Show ${item.date}`}
-                activeOpacity={0.8}>
-                <View style={[s.barTrack, {height: CHART_HEIGHT}]}>
-                  <View
-                    style={[
-                      s.bar,
-                      {
-                        width: windowData.items.length > 14 ? 5 : windowData.items.length > 7 ? 14 : 22,
-                        height: Math.max(8, (item.value / maxValue) * CHART_HEIGHT),
-                        backgroundColor: index === litBar ? colors.primary : colors.highlight,
-                      },
-                    ]}
-                  />
-                </View>
-                <View style={s.barLabelBox}>
-                  <CustomText variant="caption" color={colors.secondaryTextColor} style={s.barLabel}>
-                    {barLabel(item.date, index)}
-                  </CustomText>
-                </View>
+                onPress={shiftForward}
+                hitSlop={s.hitSlop}
+                accessibilityLabel="Later"
+                activeOpacity={0.7}>
+                <MaterialDesignIcons name="chevron-right" size={28} color={colors.primaryTextColor} />
               </TouchableOpacity>
-            ))}
+            ) : null}
           </View>
 
-          {selectedBar !== null && tooltipText && (
-            <CustomText variant="body" color={colors.primaryTextColor} style={s.tooltipText}>
-              {tooltipText}
+          <TouchableOpacity
+            ref={dropdownButtonRef}
+            style={s.dropdown}
+            onPress={toggleDropdown}
+            activeOpacity={0.7}>
+            <MaterialDesignIcons name="filter-variant" size={20} color={colors.heading} />
+            <CustomText numberOfLines={1} style={s.dropdownText}>
+              {dropdownLabel}
             </CustomText>
+            <MaterialDesignIcons name="chevron-down" size={20} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={s.statsRow}>
+          {renderStat(
+            isTimer ? 'Total Time' : 'Total Count',
+            isTimer ? formatDuration(windowData.total) : windowData.total,
+            isTimer ? statIcon('timer-outline') : <Lotus width={40} />,
+          )}
+          {renderStat(
+            `Avg/${windowData.avgLabel}`,
+            isTimer ? formatDuration(windowData.avgValue) : Math.round(windowData.avgValue),
+            statIcon(isTimer ? 'calendar-month-outline' : 'chart-bar'),
           )}
         </View>
+
+        <TrendChart
+          points={chartPoints}
+          selected={selectedBar}
+          onSelect={handleBarPress}
+          formatTick={value => (isTimer ? formatDuration(value) : String(value))}
+          colors={colors}
+        />
+
+        {selectedBar !== null && tooltipText && (
+          <CustomText style={s.tooltipText}>{tooltipText}</CustomText>
+        )}
       </ScrollView>
 
       <Modal
@@ -474,51 +421,37 @@ const ReportScreen: React.FC = () => {
         transparent
         animationType="fade"
         onRequestClose={() => setDropdownMenu(null)}>
-        <TouchableOpacity
-          style={s.modalBackdrop}
-          activeOpacity={1}
-          onPress={() => setDropdownMenu(null)}>
-          <View
-            style={[
-              s.dropdownMenu,
-              {
-                top: (dropdownMenu?.y ?? 0) + (dropdownMenu?.height ?? 0) + 8,
-                right:
-                  SCREEN_WIDTH - ((dropdownMenu?.x ?? 0) + (dropdownMenu?.width ?? 120)),
-                minWidth: Math.max(dropdownMenu?.width ?? 160, 200),
-              },
-            ]}>
-            <TouchableOpacity
-              style={[
-                s.dropdownOption,
-                selectedNaamId === null && s.dropdownOptionSelected,
-              ]}
-              onPress={() => handleDropdownSelect(null)}
-              activeOpacity={0.7}>
-              <CustomText
-                variant="body"
-                color={selectedNaamId === null ? colors.primary : colors.primaryTextColor}>
-                {allLabel}
-              </CustomText>
-            </TouchableOpacity>
-            {naams.map(naam => (
-              <TouchableOpacity
-                key={naam.id}
-                style={[
-                  s.dropdownOption,
-                  selectedNaamId === naam.id && s.dropdownOptionSelected,
-                ]}
-                onPress={() => handleDropdownSelect(naam.id)}
-                activeOpacity={0.7}>
-                <CustomText
-                  variant="body"
-                  color={selectedNaamId === naam.id ? colors.primary : colors.primaryTextColor}>
-                  {naam.name}
-                </CustomText>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </TouchableOpacity>
+        {/* A sibling of the menu, not its parent, so the list can scroll. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => setDropdownMenu(null)}
+          accessibilityLabel="Close list"
+        />
+        <View style={[s.dropdownMenu, {top: menuTop, maxHeight: menuMaxHeight}]}>
+          <ScrollView bounces={false}>
+            {[{id: null, name: allLabel}, ...naams].map(option => {
+              const selected = selectedNaamId === option.id;
+              return (
+                <TouchableOpacity
+                  key={option.id ?? 'all'}
+                  style={[s.dropdownOption, selected && s.dropdownOptionSelected]}
+                  onPress={() => handleDropdownSelect(option.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{selected}}
+                  activeOpacity={0.7}>
+                  <CustomText
+                    color={selected ? colors.primary : colors.primaryTextColor}
+                    style={[s.optionText, selected && s.optionTextSelected]}>
+                    {option.name}
+                  </CustomText>
+                  {selected ? (
+                    <MaterialDesignIcons name="check" size={18} color={colors.primary} />
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -530,54 +463,80 @@ const dLabel = (d: Date) =>
 const styles = (colors: import('../../theme/colors').ThemeColors) =>
   StyleSheet.create({
     safeArea: {flex: 1, backgroundColor: colors.background},
-    header: {paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6, gap: 14},
-    title: {fontFamily: Fonts.bold, fontSize: 24, color: colors.primaryTextColor},
-    toggleContainer: {flexDirection: 'row', gap: 8},
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      paddingHorizontal: 18,
+      paddingTop: 16,
+      paddingBottom: 8,
+    },
+    title: {
+      flex: 1,
+      fontFamily: Fonts.bold,
+      fontSize: 25,
+      color: colors.primaryTextColor,
+    },
+    toggleContainer: {flexDirection: 'row', gap: 6},
     toggleButton: {
-      paddingVertical: 9,
-      paddingHorizontal: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingVertical: 7,
+      paddingHorizontal: 11,
       borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
       backgroundColor: colors.surface,
     },
-    toggleActive: {backgroundColor: colors.primary},
-    toggleContent: {flexDirection: 'row', alignItems: 'center', gap: 6},
-    toggleText: {fontSize: 13, fontFamily: Fonts.medium},
+    toggleActive: {backgroundColor: colors.primary, borderColor: colors.primary},
+    toggleText: {fontSize: 12, fontFamily: Fonts.medium},
     tabsContainer: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginHorizontal: 20,
+      marginHorizontal: 18,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    tabButton: {paddingVertical: 12},
-    tabText: {fontSize: 14, fontFamily: Fonts.medium},
-    tabTextActive: {fontFamily: Fonts.semiBold},
+    tabButton: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderBottomWidth: 3,
+      borderBottomColor: 'transparent',
+    },
+    tabButtonActive: {borderBottomColor: colors.primary},
+    tabText: {fontSize: 15, fontFamily: Fonts.medium},
+    tabTextActive: {fontFamily: Fonts.bold},
     scrollContainer: {flex: 1},
-    scrollContent: {paddingHorizontal: 20, paddingBottom: 24},
+    scrollContent: {paddingHorizontal: 18, paddingBottom: 24},
     controlsRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: 10,
-      marginTop: 14,
-      marginBottom: 14,
+      marginVertical: 16,
     },
-    dateNavigator: {flexDirection: 'row', alignItems: 'center', gap: 6},
-    dateText: {fontSize: 14, fontFamily: Fonts.medium, color: colors.primaryTextColor},
-    dropdownWrap: {flex: 1, alignItems: 'flex-end'},
+    dateNavigator: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6},
+    dateText: {flexShrink: 1, fontSize: 14, fontFamily: Fonts.medium},
     dropdown: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      maxWidth: '100%',
-      borderRadius: 999,
-      paddingVertical: 8,
-      paddingHorizontal: 14,
+      gap: 6,
+      width: '46%',
+      minHeight: 52,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 10,
       backgroundColor: colors.surface,
     },
-    dropdownText: {flexShrink: 1, fontSize: 13, color: colors.secondaryTextColor},
+    dropdownText: {flex: 1, fontSize: 13, color: colors.primaryTextColor},
     dropdownMenu: {
       position: 'absolute',
+      // Lines up with the right edge of the button.
+      right: 18,
+      width: 270,
       backgroundColor: colors.surface,
       borderRadius: 12,
       borderWidth: 1,
@@ -590,45 +549,48 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       shadowRadius: 8,
       elevation: 6,
     },
-    dropdownOption: {paddingVertical: 12, paddingHorizontal: 16},
-    dropdownOptionSelected: {backgroundColor: colors.surfaceLight},
-    modalBackdrop: {flex: 1},
-    summaryCard: {
+    dropdownOption: {
       flexDirection: 'row',
-      backgroundColor: colors.surface,
-      borderRadius: 18,
-      padding: 18,
-      marginBottom: 14,
+      alignItems: 'center',
+      gap: 8,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
     },
-    summaryItem: {flex: 1},
-    summaryLabel: {fontSize: 11},
-    summaryValue: {
-      fontSize: 26,
-      lineHeight: 34,
+    dropdownOptionSelected: {backgroundColor: colors.surfaceLight},
+    optionText: {flex: 1, fontSize: 14, lineHeight: 20, fontFamily: Fonts.medium},
+    optionTextSelected: {fontFamily: Fonts.bold},
+    statsRow: {flexDirection: 'row', gap: 12, marginBottom: 18},
+    statCard: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      elevation: 3,
+      shadowColor: colors.heading,
+      shadowOpacity: 0.2,
+      shadowRadius: 6,
+      shadowOffset: {width: 0, height: 3},
+    },
+    statText: {flex: 1},
+    statLabel: {fontSize: 13, color: colors.primaryTextColor},
+    statValue: {
+      fontSize: 28,
+      lineHeight: 36,
       fontFamily: Fonts.bold,
       color: colors.primaryTextColor,
-      marginTop: 6,
     },
-    chartCard: {backgroundColor: colors.surface, borderRadius: 18, padding: 16},
-    chartHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 14,
-    },
-    chartTitle: {fontSize: 15},
-    barsRow: {flexDirection: 'row', alignItems: 'flex-end'},
-    barColumn: {flex: 1, alignItems: 'center'},
-    barTrack: {justifyContent: 'flex-end'},
-    bar: {borderRadius: 7},
-    // Wider than a column, so a two digit date is not wrapped on the 30 day view.
-    barLabelBox: {width: 20, height: 18, marginTop: 6, alignItems: 'center'},
-    barLabel: {fontSize: 11},
     tooltipText: {
       fontSize: 13,
       fontFamily: Fonts.semiBold,
       textAlign: 'center',
       marginTop: 10,
+      color: colors.primaryTextColor,
     },
     hitSlop: {top: 10, bottom: 10, left: 10, right: 10},
   });

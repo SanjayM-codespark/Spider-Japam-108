@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Image, Pressable, StyleSheet, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
+import MarqueeText from '../MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
 import {assetUrl} from '../../config/apiConfig';
 import {Fonts} from '../../theme/fonts';
@@ -18,9 +19,9 @@ type Props = {
 };
 
 /**
- * A gold-edged card: the picture fills the top and the name (and an optional
- * count) sits on a cream strip below. Used for categories and subcategories so
- * both grids look the same.
+ * A gold-edged card: the picture sits inside a thin cream frame with the name
+ * centred below it. Used for categories and subcategories so both grids look
+ * the same.
  *
  * If the picture file is missing the server answers with an HTML error page
  * rather than a 404 image, so `onError` swaps in the letter instead of leaving
@@ -62,9 +63,9 @@ const GoldTile: React.FC<Props> = ({name, imageUrl, letter, subtitle, onPress}) 
         </View>
       )}
       <View style={s.label}>
-        <CustomText color={palette.text} numberOfLines={2} style={s.name}>
+        <MarqueeText color={palette.text} style={s.name} centered>
           {name}
-        </CustomText>
+        </MarqueeText>
         {subtitle ? (
           <CustomText color={palette.muted} style={s.count}>
             {subtitle}
@@ -80,52 +81,55 @@ const styles = (palette: GoldPalette) =>
     tile: {
       flex: 1,
       // A lone tile in a two column row would otherwise stretch across it.
-      maxWidth: '50%',
-      backgroundColor: palette.card,
-      borderRadius: 12,
-      borderWidth: 1.5,
+      maxWidth: '48.5%',
+      backgroundColor: palette.cardLabel,
+      borderRadius: 16,
+      borderWidth: 1,
       borderColor: palette.border,
-      overflow: 'hidden',
-      marginBottom: 12,
-      elevation: 4,
-      shadowColor: '#000',
-      shadowOpacity: 0.3,
+      padding: 4,
+      marginBottom: 14,
+      elevation: 3,
+      shadowColor: palette.icon,
+      shadowOpacity: 0.25,
       shadowRadius: 6,
-      shadowOffset: {width: 0, height: 4},
+      shadowOffset: {width: 0, height: 3},
     },
     pressed: {
       opacity: 0.75,
     },
     image: {
       width: '100%',
-      aspectRatio: 1,
+      aspectRatio: 1.2,
+      borderRadius: 12,
     },
     placeholder: {
-      aspectRatio: 1,
+      aspectRatio: 1.2,
+      borderRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: palette.cardLabel,
+      backgroundColor: palette.card,
     },
     label: {
-      backgroundColor: palette.cardLabel,
-      paddingHorizontal: 10,
-      paddingTop: 6,
-      paddingBottom: 8,
-      minHeight: 46,
+      paddingHorizontal: 6,
+      paddingVertical: 6,
+      minHeight: 38,
       // Fill the rest of the tile: in a two column row both tiles are as tall as
       // the taller one, so a one-line name must stretch instead of leaving a gap.
       flex: 1,
+      alignItems: 'center',
       justifyContent: 'center',
     },
     name: {
-      fontSize: 16,
-      lineHeight: 22,
-      fontFamily: Fonts.semiBold,
+      fontSize: 15,
+      lineHeight: 20,
+      fontFamily: Fonts.bold,
+      textAlign: 'center',
     },
     count: {
-      fontSize: 14,
-      lineHeight: 20,
-      fontFamily: Fonts.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      fontFamily: Fonts.medium,
+      textAlign: 'center',
     },
   });
 

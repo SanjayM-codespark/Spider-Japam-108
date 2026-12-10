@@ -312,7 +312,7 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       fontFamily: Fonts.bold,
     },
     italic: {
-      fontStyle: 'italic',
+      fontFamily: Fonts.italic,
     },
     strike: {
       textDecorationLine: 'line-through',

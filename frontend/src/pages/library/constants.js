@@ -15,3 +15,11 @@ export const BEAD_COUNTS = [
 ]
 
 export const DEFAULT_BEAD_COUNT = '108'
+
+// The languages a reading can be shown in. Mirrors the backend's list in
+// src/utils/contentLanguages.js.
+export const LANGUAGES = [
+    { value: 'en', label: 'English' },
+    { value: 'ta', label: 'Tamil' },
+    { value: 'hi', label: 'Hindi' },
+]

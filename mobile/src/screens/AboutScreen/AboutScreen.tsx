@@ -5,7 +5,6 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import CustomText from '../../components/CustomText/CustomText';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 import {APP_VERSION, FALLBACK_APP_NAME} from '../../config/appLinks';
 import {fetchAppSettings} from '../../services/api';
 import {RootStackParamList} from '../../navigation/types';
@@ -22,8 +21,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'About'>;
  * from the fallback if it never does.
  */
 const AboutScreen: React.FC<Props> = ({navigation}) => {
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
   const s = styles(colors);
 
   const [appName, setAppName] = useState(FALLBACK_APP_NAME);

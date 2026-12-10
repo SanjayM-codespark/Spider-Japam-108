@@ -1,13 +1,13 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
+  ViewInstance,
   Pressable,
   TouchableOpacity,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
+  Animated,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
@@ -17,9 +17,9 @@ import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import FormField, {PasswordToggle} from '../../components/FormField/FormField';
 import {CountryCodePicker} from '../../components/CountryCodePicker/CountryCodePicker';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {useAuth} from '../../context/AuthContext';
+import {useKeyboardLift} from '../../hooks/useKeyboardLift';
 import {errorMessage} from '../../services/api';
 import {authFieldErrors} from '../../services/auth';
 import {RootStackParamList} from '../../navigation/types';
@@ -33,8 +33,7 @@ const digitCount = (value: string): number => value.replace(/\D/g, '').length;
 
 const RegisterScreen: React.FC = () => {
   const navigation = useNavigation<Props>();
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
   const {signUp} = useAuth();
   const s = styles(colors);
 
@@ -47,6 +46,11 @@ const RegisterScreen: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // The phone and password fields sit low enough for the keyboard to cover.
+  const {lift, focus} = useKeyboardLift();
+  const phoneField = useRef<ViewInstance>(null);
+  const passwordField = useRef<ViewInstance>(null);
 
   const validate = (): Record<string, string> => {
     const errors: Record<string, string> = {};
@@ -95,135 +99,142 @@ const RegisterScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={s.safeArea}>
-      <KeyboardAvoidingView
-        style={s.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={s.content}
-          keyboardShouldPersistTaps="handled">
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={12}
-            style={s.back}
-            accessibilityRole="button"
-            accessibilityLabel="Go back">
-            <InlineIcon name="chevronLeft" size={22} color={colors.primaryTextColor} />
-          </Pressable>
-
-          <CustomText variant="heading" style={s.title}>
-            Create your account
-          </CustomText>
-          <CustomText
-            variant="body"
-            color={colors.secondaryTextColor}
-            style={s.subtitle}>
-            A few details and you are ready to begin
-          </CustomText>
-
-          {error ? (
-            <View style={s.banner}>
-              <CustomText variant="caption" color={colors.error}>
-                {error}
-              </CustomText>
-            </View>
-          ) : null}
-
-          <FormField
-            label="Full name"
-            value={name}
-            onChangeText={setName}
-            placeholder="Your name"
-            error={fieldErrors.name}
-            autoCapitalize="words"
-            autoComplete="name"
-            textContentType="name"
-            returnKeyType="next"
-          />
-
-          <FormField
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            error={fieldErrors.email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
-            returnKeyType="next"
-          />
-
-          <FormField
-            label="Phone number"
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="Your phone number"
-            error={fieldErrors.phone}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            returnKeyType="next"
-            maxLength={20}
-           leading={
-  <CountryCodePicker
-    value={countryCode}
-    onChange={setCountryCode}
-    label="Country Code"
-    bare
-  />
-}
-          />
-
-          <FormField
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="At least 6 characters"
-            error={fieldErrors.password}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoComplete="password-new"
-            textContentType="newPassword"
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
-            trailing={
-              <PasswordToggle
-                visible={showPassword}
-                onPress={() => setShowPassword(v => !v)}
-              />
-            }
-          />
-
-          <TouchableOpacity
-            style={[s.button, loading ? s.buttonDisabled : null]}
-            onPress={handleSubmit}
-            disabled={loading}
-            activeOpacity={0.85}>
-            {loading ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <CustomText variant="subheading" color={colors.background}>
-                Create Account
-              </CustomText>
-            )}
-          </TouchableOpacity>
-
-          <View style={s.footer}>
-            <CustomText variant="body" color={colors.secondaryTextColor}>
-              Already have an account?{' '}
-            </CustomText>
+      {/* Keeps the slid-up form from drawing over the status bar. */}
+      <View style={s.clip}>
+        <Animated.View style={[s.flex, {transform: [{translateY: lift}]}]}>
+          <ScrollView
+            contentContainerStyle={s.content}
+            keyboardShouldPersistTaps="handled">
             <Pressable
-              onPress={() => navigation.navigate('Login')}
-              hitSlop={8}
-              accessibilityRole="button">
-              <CustomText variant="body" color={colors.primary} style={s.footerLink}>
-                Log in
-              </CustomText>
+              onPress={() => navigation.goBack()}
+              hitSlop={12}
+              style={s.back}
+              accessibilityRole="button"
+              accessibilityLabel="Go back">
+              <InlineIcon name="chevronLeft" size={22} color={colors.primaryTextColor} />
             </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+
+            <CustomText variant="heading" style={s.title}>
+              Create your account
+            </CustomText>
+            <CustomText
+              variant="body"
+              color={colors.secondaryTextColor}
+              style={s.subtitle}>
+              A few details and you are ready to begin
+            </CustomText>
+
+            {error ? (
+              <View style={s.banner}>
+                <CustomText variant="caption" color={colors.error}>
+                  {error}
+                </CustomText>
+              </View>
+            ) : null}
+
+            <FormField
+              label="Full name"
+              value={name}
+              onChangeText={setName}
+              placeholder="Your name"
+              error={fieldErrors.name}
+              autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+              returnKeyType="next"
+            />
+
+            <FormField
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              error={fieldErrors.email}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+            />
+
+            <View ref={phoneField} collapsable={false}>
+              <FormField
+                label="Phone number"
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="Your phone number"
+                error={fieldErrors.phone}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                returnKeyType="next"
+                onFocus={() => focus(phoneField.current)}
+                maxLength={20}
+               leading={
+      <CountryCodePicker
+        value={countryCode}
+        onChange={setCountryCode}
+        label="Country Code"
+        bare
+      />
+    }
+              />
+            </View>
+
+            <View ref={passwordField} collapsable={false}>
+              <FormField
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="At least 6 characters"
+                error={fieldErrors.password}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoComplete="password-new"
+                textContentType="newPassword"
+                returnKeyType="done"
+                onSubmitEditing={handleSubmit}
+                onFocus={() => focus(passwordField.current)}
+                trailing={
+                  <PasswordToggle
+                    visible={showPassword}
+                    onPress={() => setShowPassword(v => !v)}
+                  />
+                }
+              />
+            </View>
+
+            <TouchableOpacity
+              style={[s.button, loading ? s.buttonDisabled : null]}
+              onPress={handleSubmit}
+              disabled={loading}
+              activeOpacity={0.85}>
+              {loading ? (
+                <ActivityIndicator color={colors.background} />
+              ) : (
+                <CustomText variant="subheading" color={colors.background}>
+                  Create Account
+                </CustomText>
+              )}
+            </TouchableOpacity>
+
+            <View style={s.footer}>
+              <CustomText variant="body" color={colors.secondaryTextColor}>
+                Already have an account?{' '}
+              </CustomText>
+              <Pressable
+                onPress={() => navigation.navigate('Login')}
+                hitSlop={8}
+                accessibilityRole="button">
+                <CustomText variant="body" color={colors.primary} style={s.footerLink}>
+                  Log in
+                </CustomText>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </Animated.View>
+      </View>
     </SafeAreaView>
   );
 };
@@ -232,6 +243,7 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
   StyleSheet.create({
     safeArea: {flex: 1, backgroundColor: colors.background},
     flex: {flex: 1},
+    clip: {flex: 1, overflow: 'hidden'},
     content: {
       flexGrow: 1,
       paddingHorizontal: 24,

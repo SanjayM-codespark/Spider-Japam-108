@@ -14,6 +14,7 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { logInfo, logError } = require("./utils/logger");
 const { apiLogger } = require("./middlewares/apiLogger");
 const initDb = require("./config/initDb");
+const createDbStartup = require("./utils/dbStartup");
 const { query } = require("./config/db");
 const { UPLOAD_DIR } = require("./config/uploads");
 const adminAuthRoutes = require("./routes/adminAuth.routes");
@@ -38,7 +39,17 @@ const PORT = process.env.PORT || 5000;
 
 const BASE_PATH = (process.env.BASE_PATH || "/").replace(/\/+$/, "");
 
-const dbState = { ready: false, error: null };
+const dbStartup = createDbStartup(() => initDb().then(() => loadAppConfig()), {
+    onReady: () => {
+        console.log("[db] CONNECTED, database ready");
+        logInfo("Database ready.");
+    },
+    onError: (err) => {
+        console.log("[db] FAILED:", err.code || "", err.message);
+        logError(err, "initDb");
+    },
+});
+const dbState = dbStartup.state;
 
 function resolveFrontendDir() {
     const candidates = [
@@ -81,11 +92,13 @@ if (BASE_PATH) {
 
 const api = express.Router();
 
-// While the database is down, answer every API call (except the status check
-// at /api/) with a clear 503 and the real reason, instead of letting each
+// A call that arrives while the database is still being set up waits for it.
+// If it is still not ready after that, answer every API call (except the status
+// check at /api/) with a clear 503 and the real reason, instead of letting each
 // route fail on its own with a vague message. The admin panel shows this
 // reason in a banner.
-api.use((req, res, next) => {
+api.use(async (req, res, next) => {
+    await dbStartup.wait();
     if (dbState.ready || req.path === "/") return next();
     return res.status(503).json({
         success: false,
@@ -219,18 +232,7 @@ app.listen(PORT, () => {
     logInfo(`Backend running on port ${PORT} (base path "${BASE_PATH || "/"}")`);
 
     console.log("[db] connecting...");
-    initDb()
-        .then(() => loadAppConfig())
-        .then(() => {
-            dbState.ready = true;
-            console.log("[db] CONNECTED, database ready");
-            logInfo("Database ready.");
-        })
-        .catch((err) => {
-            dbState.error = err;
-            console.log("[db] FAILED:", err.code || "", err.message);
-            logError(err, "initDb");
-        });
+    dbStartup.start();
 });
 
 process.on("unhandledRejection", (reason) => {

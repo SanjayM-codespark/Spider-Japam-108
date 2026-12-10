@@ -73,7 +73,7 @@ describe('CategoryTile', () => {
   it('shows the category name at a readable size, not the 10px caption', () => {
     const style = styleOfName(render(<CategoryTile category={category} onPress={jest.fn()} />));
 
-    expect(style.fontSize).toBe(20);
+    expect(style.fontSize).toBe(15);
     expect(style.fontSize as number).toBeGreaterThan(10);
   });
 
@@ -81,9 +81,9 @@ describe('CategoryTile', () => {
     const renderer = render(<CategoryTile category={category} onPress={jest.fn()} />);
     const style = flatten(renderer.root.findByType(Image).props.style);
 
-    // The picture is square and fills the card width, so its height follows the
-    // width instead of being a fixed thin band.
-    expect(style.aspectRatio).toBe(1);
+    // The picture is a little wider than tall and fills the card width, so its
+    // height follows the width instead of being a fixed thin band.
+    expect(style.aspectRatio).toBe(1.2);
     expect(style.width).toBe('100%');
   });
 

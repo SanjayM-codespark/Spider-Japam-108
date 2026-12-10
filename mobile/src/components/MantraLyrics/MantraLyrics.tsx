@@ -8,9 +8,9 @@ import {
 } from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
-import {TITLE_FONT} from '../../theme/gold';
+import {Fonts} from '../../theme/fonts';
 
-const LINE_HEIGHT = 30;
+const LINE_HEIGHT = 31;
 
 /** How much of the script is on screen before it scrolls. */
 const VISIBLE_LINES = 6;
@@ -19,7 +19,7 @@ const VISIBLE_LINES = 6;
 const ACTIVE_LINES = 4;
 
 /** The colour of a line that is not lit yet. */
-const DIM_COLOR = 'rgba(26, 26, 46, 0.34)';
+const DIM_COLOR = 'rgba(58, 16, 12, 0.34)';
 
 /**
  * A mantra shown the way a music app shows lyrics: a few lines are bright, the
@@ -107,13 +107,12 @@ const styles = StyleSheet.create({
   },
   line: {
     textAlign: 'center',
-    fontFamily: TITLE_FONT,
-    fontStyle: 'italic',
-    fontSize: 17,
+    fontFamily: Fonts.italic,
+    fontSize: 13,
     lineHeight: LINE_HEIGHT,
   },
+  // The lit lines are larger; the line height is shared so nothing jumps.
   activeLine: {
-    fontWeight: '700',
     fontSize: 20,
   },
 });

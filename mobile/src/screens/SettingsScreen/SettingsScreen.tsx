@@ -1,4 +1,4 @@
-﻿import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   View,
   StyleSheet,
@@ -11,14 +11,15 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import {ConfirmModal, EditProfileModal, ChangePasswordSheet} from '../../components';
-import {goldColors} from '../../theme/gold';
 import {useTheme} from '../../context/ThemeContext';
 import {useAuth} from '../../context/AuthContext';
 import {useToast} from '../../context/ToastContext';
 import {Fonts} from '../../theme/fonts';
+import {Lotus} from '../../components/GoldDecor/GoldDecor';
 import {UpdateProfileInput} from '../../services/auth';
 import {
   addNaamLog,
@@ -39,8 +40,8 @@ type SettingsNavProp = NativeStackNavigationProp<RootStackParamList>;
 
 const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<SettingsNavProp>();
-  const {isDark, colors: themeColors, setTheme} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {isDark, colors, setTheme} = useTheme();
+  const tabBarSpace = useTabBarSpace();
   const {user, signOut, deleteAccount, updateProfile} = useAuth();
   const {showToast} = useToast();
   const [streakReminder, setStreakReminder] = useState(true);
@@ -322,14 +323,15 @@ const SettingsScreen: React.FC = () => {
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
       <View style={s.header}>
-        <CustomText variant="heading" color={colors.primaryTextColor} style={s.title}>
+        <CustomText variant="heading" color={colors.heading} style={s.title}>
           Settings
         </CustomText>
+        <Lotus width={36} />
       </View>
 
       <ScrollView
         style={s.scrollView}
-        contentContainerStyle={s.scrollContent}
+        contentContainerStyle={[s.scrollContent, {paddingBottom: tabBarSpace + 24}]}
         showsVerticalScrollIndicator={false}>
         {/* Chanting Settings */}
         {renderSectionHeader('Chanting Settings')}
@@ -608,12 +610,16 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       backgroundColor: colors.background,
     },
     header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
       paddingHorizontal: 20,
       paddingTop: 16,
       paddingBottom: 8,
     },
     title: {
       fontFamily: Fonts.bold,
+      fontSize: 28,
     },
     scrollView: {
       flex: 1,
@@ -633,7 +639,9 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     },
     sectionCard: {
       backgroundColor: colors.surface,
-      borderRadius: 18,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
       overflow: 'hidden',
     },
     settingRow: {

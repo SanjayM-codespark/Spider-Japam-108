@@ -9,10 +9,9 @@ import {
   Image,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import AlarmPermissionModal from '../../components/AlarmPermissionModal/AlarmPermissionModal';
+import AlarmPermissionGate from '../../components/AlarmPermissionModal/AlarmPermissionGate';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -24,51 +23,11 @@ const FEATURES = [
   {icon: '📊', title: 'Track Progress', desc: 'Visual progress towards your goal'},
 ];
 
-const openExactAlarmSettings = async (): Promise<void> => {
-  try {
-    await Linking.sendIntent('android.settings.REQUEST_SCHEDULE_EXACT_ALARM');
-  } catch {
-    await Linking.openSettings();
-  }
-};
-
-const waitForForeground = (): Promise<void> =>
-  new Promise(resolve => {
-    if (AppState.currentState === 'active') {
-      resolve();
-      return;
-    }
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') {
-        subscription.remove();
-        resolve();
-      }
-    });
-  });
-
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
 
-  // Hooks must live at the top level of the component
-  const [alarmModalVisible, setAlarmModalVisible] = useState(false);
-  const [alarmLoading, setAlarmLoading] = useState(false);
-  const alarmResolveRef = useRef<((v: boolean) => void) | null>(null);
-
-  const askAlarmPermission = useCallback(
-    () =>
-      new Promise<boolean>(resolve => {
-        alarmResolveRef.current = resolve;
-        setAlarmModalVisible(true);
-      }),
-    [],
-  );
-
-  const answerAlarmModal = useCallback((answer: boolean) => {
-    alarmResolveRef.current?.(answer);
-    alarmResolveRef.current = null;
-    setAlarmModalVisible(false);
-  }, []);
+  // Turned on by Get Started: the app moves on only once alarms are allowed.
+  const [needsAlarmCheck, setNeedsAlarmCheck] = useState(false);
 
   const handleGetStarted = useCallback(async () => {
     console.log('[WelcomeScreen] Requesting notification permission...');
@@ -92,33 +51,8 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
       console.error('[WelcomeScreen] Permission request failed:', e);
     }
 
-    // Exact alarms (Android 12+) cannot be prompted with a dialog; the toggle
-    // lives in the system settings. Ask whether to go there, and hold onboarding
-    // until the user comes back, so the step cannot be silently skipped.
-    if (Platform.OS === 'android') {
-      try {
-        const notifee = (await import('@notifee/react-native')).default;
-        const {AndroidNotificationSetting} = await import('@notifee/react-native');
-        const alarmSettings = await notifee.getNotificationSettings();
-        if (alarmSettings.android?.alarm !== AndroidNotificationSetting.ENABLED) {
-          const goToSettings = await askAlarmPermission();
-          if (goToSettings) {
-            try {
-              setAlarmLoading(true);
-              await openExactAlarmSettings();
-              await waitForForeground();
-            } finally {
-              setAlarmLoading(false);
-            }
-          }
-        }
-      } catch (e) {
-        console.log('[WelcomeScreen] Exact alarm permission check failed:', e);
-      }
-    }
-
-    onGetStarted();
-  }, [onGetStarted, askAlarmPermission]);
+    setNeedsAlarmCheck(true);
+  }, []);
 
   const s = styles(colors);
 
@@ -167,12 +101,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
         </TouchableOpacity>
            </View>
 
-      <AlarmPermissionModal
-        visible={alarmModalVisible}
-        loading={alarmLoading}
-        onOpenSettings={() => answerAlarmModal(true)}
-        onSkip={() => answerAlarmModal(false)}
-      />
+      {needsAlarmCheck && <AlarmPermissionGate onGranted={onGetStarted} />}
     </SafeAreaView>
   );
 };

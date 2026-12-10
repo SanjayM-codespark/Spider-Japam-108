@@ -6,7 +6,12 @@
 import {apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
 import {Naam, selectNaam, upsertRemoteNaams} from '../database/database';
 import {loggedFetch} from './apiLog';
-import {reportServerFailure, SERVER_NOT_CONNECTED_MESSAGE} from './serverStatus';
+import {
+  reportServerFailure,
+  reportServerStarting,
+  SERVER_NOT_CONNECTED_MESSAGE,
+  waitForDatabase,
+} from './serverStatus';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,7 +66,10 @@ export const SERVER_UNREACHABLE_MESSAGE =
 
 /** Failure text for a non-2xx response: the server's message, else the line above. */
 const serverFailureMessage = (status: number, serverMessage?: string | null): string => {
-  if (status >= 500) {
+  // 503 is what the backend sends while its database is not ready.
+  if (status === 503) {
+    reportServerStarting();
+  } else if (status >= 500) {
     reportServerFailure();
   }
   // 502-504 mean the server or its database is down. The text sent with them
@@ -113,6 +121,39 @@ export interface NaamSyncResult {
 // Core request helper
 // ---------------------------------------------------------------------------
 
+/** Retries for a 503 that goes on after the status check says all is well. */
+const MAX_RETRIES_503 = 3;
+
+/**
+ * One API call, with its timeout. A 503 means the database is not ready and the
+ * request was turned away before it did anything, so it is held until the
+ * database is back and sent again. The screen stays in its loading state
+ * instead of showing an error.
+ */
+const sendWhenReady = async ( 
+  url: string,
+  init: RequestInit,
+  timeoutMs: number = REQUEST_TIMEOUT_MS,
+): Promise<Response> => {
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response: Response;
+    try {
+      response = await loggedFetch(url, {...init, signal: controller.signal});
+    } finally {
+      clearTimeout(timer);
+    }
+    if (response.status !== 503 || attempt === MAX_RETRIES_503) {
+      return response;
+    }
+    reportServerStarting();
+    if ((await waitForDatabase()) === 'down') {
+      return response;
+    }
+  }
+};
+
 /**
  * Shared GET helper: applies the request timeout and turns every failure mode
  * into an ApiError. Exported so other services (the Sacred Library) reuse the
@@ -125,20 +166,15 @@ export const apiRequest = async <T>(
   token?: string,
   timeoutMs: number = REQUEST_TIMEOUT_MS,
 ): Promise<T> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-
   let response: Response;
   try {
-    response = await loggedFetch(apiUrl(path), {
+    response = await sendWhenReady(apiUrl(path), {
       method: 'GET',
       headers: {
         Accept: 'application/json',
         ...(token ? {Authorization: `Bearer ${token}`} : {}),
       },
-      signal: controller.signal,
-    });
+    }, timeoutMs);
   } catch (err) {
     // fetch only rejects on a network-level failure, which on a real device
     // almost always means the device has no internet or the server is down.
@@ -151,8 +187,6 @@ export const apiRequest = async <T>(
           'Server not connected. Check the internet connection and try again.',
         );
     throw failure;
-  } finally {
-    clearTimeout(timer);
   }
 
   if (!response.ok) {
@@ -194,13 +228,9 @@ export const apiPost = async <T>(
   body?: unknown,
   token?: string,
 ): Promise<T> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-
   let response: Response;
   try {
-    response = await loggedFetch(apiUrl(path), {
+    response = await sendWhenReady(apiUrl(path), {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -208,7 +238,6 @@ export const apiPost = async <T>(
         ...(token ? {Authorization: `Bearer ${token}`} : {}),
       },
       body: JSON.stringify(body ?? {}),
-      signal: controller.signal,
     });
   } catch (err) {
     reportServerFailure();
@@ -220,8 +249,6 @@ export const apiPost = async <T>(
           'Server not connected. Check the internet connection and try again.',
         );
     throw failure;
-  } finally {
-    clearTimeout(timer);
   }
 
   // Parsed regardless of the status code so the server's own message can be
@@ -258,19 +285,14 @@ export const apiDelete = async <T>(
   path: string,
   token?: string,
 ): Promise<T> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-
   let response: Response;
   try {
-    response = await loggedFetch(apiUrl(path), {
+    response = await sendWhenReady(apiUrl(path), {
       method: 'DELETE',
       headers: {
         Accept: 'application/json',
         ...(token ? {Authorization: `Bearer ${token}`} : {}),
       },
-      signal: controller.signal,
     });
   } catch (err) {
     reportServerFailure();
@@ -282,8 +304,6 @@ export const apiDelete = async <T>(
           'Server not connected. Check the internet connection and try again.',
         );
     throw failure;
-  } finally {
-    clearTimeout(timer);
   }
 
   let data: (T & {message?: string}) | null = null;
@@ -319,13 +339,9 @@ export const apiPut = async <T>(
   body?: unknown,
   token?: string,
 ): Promise<T> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-
   let response: Response;
   try {
-    response = await loggedFetch(apiUrl(path), {
+    response = await sendWhenReady(apiUrl(path), {
       method: 'PUT',
       headers: {
         Accept: 'application/json',
@@ -333,7 +349,6 @@ export const apiPut = async <T>(
         ...(token ? {Authorization: `Bearer ${token}`} : {}),
       },
       body: JSON.stringify(body ?? {}),
-      signal: controller.signal,
     });
   } catch (err) {
     reportServerFailure();
@@ -345,8 +360,6 @@ export const apiPut = async <T>(
           'Server not connected. Check the internet connection and try again.',
         );
     throw failure;
-  } finally {
-    clearTimeout(timer);
   }
 
   let data: (T & {message?: string}) | null = null;

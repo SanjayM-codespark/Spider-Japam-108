@@ -3,10 +3,10 @@
 // ---------------------------------------------------------------------------
 
 /** The app colour: buttons, highlights and section titles. */
-export const PRIMARY = '#c61e1d';
+export const PRIMARY = '#A30F12';
 
 /** The light shade: cards, search boxes, the bottom bar and the like. */
-export const SHADE = '#fcfafa';
+export const SHADE = '#FFF8EB';
 
 export interface ThemeColors {
   primary: string;
@@ -45,34 +45,21 @@ export const darkColors: ThemeColors = {
   tint: '#33202F',
 };
 
-/** Mix two #RRGGBB colours; `amount` is how much of `other` to take. */
-const mix = (base: string, other: string, amount: number): string =>
-  '#' +
-  [1, 3, 5]
-    .map(i => {
-      const from = parseInt(base.slice(i, i + 2), 16);
-      const to = parseInt(other.slice(i, i + 2), 16);
-      return Math.round(from + (to - from) * amount)
-        .toString(16)
-        .padStart(2, '0');
-    })
-    .join('')
-    .toUpperCase();
-
+/** The cream, gold and maroon look of the devotional design. */
 export const lightColors: ThemeColors = {
   primary: PRIMARY,
   secondary: SHADE,
-  primaryTextColor: '#1A1A2E',
-  secondaryTextColor: '#6B6B8D',
-  background: '#FFFFFF',
+  primaryTextColor: '#3A100C',
+  secondaryTextColor: '#765A48',
+  background: '#FDF6E9',
   surface: SHADE,
-  // Paler, so a small button or field still shows on a card.
-  surfaceLight: mix(SHADE, '#FFFFFF', 0.45),
-  // Deeper, so lines, badges and the selected item still show on a card.
-  border: mix(SHADE, PRIMARY, 0.1),
-  highlight: mix(SHADE, PRIMARY, 0.14),
-  tint: mix(SHADE, PRIMARY, 0.1),
-  heading: PRIMARY,
+  // Deeper than a card, so a small button or field still shows on one.
+  surfaceLight: '#F8EBD0',
+  // The gold outline of cards and fields.
+  border: '#EACD96',
+  highlight: '#EFD9A9',
+  tint: '#F8E7D2',
+  heading: '#A66E1C',
   success: '#4CAF50',
   error: PRIMARY,
   warning: '#FFB74D',

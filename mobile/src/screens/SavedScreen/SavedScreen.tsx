@@ -6,8 +6,8 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import CustomText from '../../components/CustomText/CustomText';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
+import MarqueeText from '../../components/MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 import {
   FavoriteContent,
   getFavoriteContents,
@@ -24,8 +24,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Saved'>;
  * list. Opening a row goes to the Content screen, which fetches that entry.
  */
 const SavedScreen: React.FC<Props> = ({navigation}) => {
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
   const s = styles(colors);
 
   const [saved, setSaved] = useState<FavoriteContent[]>([]);
@@ -60,9 +59,9 @@ const SavedScreen: React.FC<Props> = ({navigation}) => {
         style={({pressed}) => [s.rowBody, pressed && s.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`Open ${item.title}`}>
-        <CustomText variant="subheading" color={colors.primaryTextColor} numberOfLines={1}>
+        <MarqueeText variant="subheading" color={colors.primaryTextColor}>
           {item.title}
-        </CustomText>
+        </MarqueeText>
       </Pressable>
 
       <Pressable

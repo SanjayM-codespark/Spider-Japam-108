@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
@@ -16,7 +15,6 @@ import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import FormField from '../../components/FormField/FormField';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {errorMessage, forgotPassword} from '../../services/api';
 import {RootStackParamList} from '../../navigation/types';
@@ -27,8 +25,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ForgotPasswordScreen: React.FC = () => {
   const navigation = useNavigation<Props>();
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
   const s = styles(colors);
 
   const [email, setEmail] = useState('');
@@ -66,7 +63,7 @@ const ForgotPasswordScreen: React.FC = () => {
     <SafeAreaView style={s.safeArea}>
       <KeyboardAvoidingView
         style={s.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        behavior="padding">
         <ScrollView
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled">

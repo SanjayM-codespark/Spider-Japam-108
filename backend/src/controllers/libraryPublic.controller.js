@@ -140,7 +140,7 @@ const listContents = async (req, res) => {
             // line on the detail screen, type a word from it, and be told
             // nothing matched.
             conditions.push(
-                `(sl.title ILIKE ${p} ESCAPE '\\' OR sl.deity ILIKE ${p} ESCAPE '\\' OR sl.short_description ILIKE ${p} ESCAPE '\\' OR sl.content ILIKE ${p} ESCAPE '\\' OR sl.meaning ILIKE ${p} ESCAPE '\\' OR sl.source ILIKE ${p} ESCAPE '\\')`,
+                `(sl.title ILIKE ${p} ESCAPE '\\' OR sl.deity ILIKE ${p} ESCAPE '\\' OR sl.short_description ILIKE ${p} ESCAPE '\\' OR sl.content ILIKE ${p} ESCAPE '\\' OR sl.meaning ILIKE ${p} ESCAPE '\\' OR sl.source ILIKE ${p} ESCAPE '\\' OR sl.translations::text ILIKE ${p} ESCAPE '\\')`,
             );
         }
 
@@ -172,7 +172,12 @@ const getContent = async (req, res) => {
     }
 
     try {
-        const result = await query(`${CONTENT_SELECT} AND sl.id = $1`, [Number(id)]);
+        // Only the single reading carries the other languages; they would
+        // triple the size of a list.
+        const result = await query(
+            `${CONTENT_SELECT.replace("sl.id,", "sl.id, sl.language, sl.translations,")} AND sl.id = $1`,
+            [Number(id)],
+        );
 
         if (!result.rows.length) {
             return res.status(404).json({ success: false, message: "Content not found." });
@@ -218,4 +223,41 @@ const listSubcategories = async (req, res) => {
     }
 };
 
-module.exports = { getLibrary, listContents, getContent, listSubcategories };
+/**
+ * POST /api/library/contents/:id/view
+ *
+ * Notes that the signed in user opened a published reading. The first time adds
+ * their one view; opening it again only raises their repeat count.
+ */
+const recordView = async (req, res) => {
+    const { id } = req.params;
+
+    if (!isPositiveInt(id)) {
+        return res.status(404).json({ success: false, message: "Content not found." });
+    }
+
+    try {
+        // Selected from the published readings and existing users, so a draft
+        // or a deleted account records nothing.
+        const result = await query(
+            `INSERT INTO content_views (content_id, user_id)
+             SELECT published.id, u.id
+             FROM (${CONTENT_SELECT} AND sl.id = $1) AS published, users u
+             WHERE u.id = $2
+             ON CONFLICT (content_id, user_id)
+             DO UPDATE SET views = content_views.views + 1, last_viewed_at = NOW()`,
+            [Number(id), req.user.id],
+        );
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, message: "Content not found." });
+        }
+
+        return res.json({ success: true });
+    } catch (err) {
+        console.error("recordView error:", err.message);
+        return res.status(500).json({ success: false, message: "Could not record the view." });
+    }
+};
+
+module.exports = { getLibrary, listContents, getContent, listSubcategories, recordView };

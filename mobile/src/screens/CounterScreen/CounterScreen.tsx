@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   TouchableOpacity,
-  Image,
   ImageBackground,
   Modal,
   Pressable,
@@ -15,6 +14,7 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import type {RouteProp} from '@react-navigation/native';
 import {launchImageLibrary} from 'react-native-image-picker';
+import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import {CustomText, CounterButton} from '../../components';
 import {
   getSelectedNaam,
@@ -38,7 +38,9 @@ import InlineIcon, {
 import { Colors } from '../../theme/colors';
 import { Fonts } from '../../theme/fonts';
 import MantraLyrics from '../../components/MantraLyrics/MantraLyrics';
-import {TAB_BAR_COLORS, floatingTabBarStyle, tabBarSpace} from '../../navigation/tabBar';
+import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
+import BrandHeader, {StreakPill} from '../../components/BrandHeader/BrandHeader';
+import {Lotus, TempleSkyline} from '../../components/GoldDecor/GoldDecor';
 
 const INTERVAL_OPTIONS = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const DEFAULT_AUTO_TRACK_INTERVAL = 3;
@@ -51,29 +53,20 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
 const POPUP_WIDTH = 230;
 
 /**
- * The counting circle, sized down so the reading above it gets the height.
- *
- * It scales a little with the screen but never past 170, so on a tablet the
- * reading still wins the space, and never below 130, which would leave too
- * little touch target around the number.
+ * The counting circle. It scales with the screen but stays between 130 and 170,
+ * which leaves room for the mandala around it and the reading above.
  */
 const COUNTER_SIZE = Math.max(
   130,
-  Math.min(170, Math.round(SCREEN_WIDTH * 0.36)),
+  Math.min(160, Math.round(SCREEN_WIDTH * 0.38)),
 );
 
-/**
- * The two numbers inside the ring, sized off the ring itself.
- *
- * They used to be the shared `counter` and `subheading` variants, fixed at 70
- * and 18 for the old 220 circle. Shrinking the circle without shrinking these
- * left the count nearly as wide as the ring, so they are derived from
- * COUNTER_SIZE instead, keeping the proportions the 220 circle was designed
- * with: about a third of the ring for the count and just under a tenth for the
- * target. On a 390pt phone that is 45 and 13, down from 70 and 18.
- */
-const COUNTER_COUNT_SIZE = Math.round(COUNTER_SIZE * 0.32);
-const COUNTER_TARGET_SIZE = Math.round(COUNTER_SIZE * 0.09);
+/** The two numbers inside the ring, sized off the ring itself. */
+const COUNTER_COUNT_SIZE = Math.round(COUNTER_SIZE * 0.4);
+const COUNTER_TARGET_SIZE = Math.round(COUNTER_SIZE * 0.14);
+
+/** The temple artwork at the foot. The count line stays above it. */
+const SKYLINE_HEIGHT = 108;
 
 /**
  * The ring's stroke, kept in proportion to the ring.
@@ -175,10 +168,14 @@ const IconChar = ({
 
 const CounterScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace();
   const {settings, set: setSetting} = useSettings();
   const [selectedNaam, setSelectedNaam] = useState<Naam | null>(null);
   const [allNaams, setAllNaams] = useState<Naam[]>([]);
   const [streak, setStreak] = useState(0);
+  // The mala just finished, while its celebration is on screen.
+  const [completion, setCompletion] = useState<{key: number; malas: number} | null>(null);
+  const completionKey = useRef(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{x: number; y: number; width: number; height: number} | null>(null);
   const menuButtonRef = useRef<any>(null);
@@ -244,13 +241,11 @@ const CounterScreen: React.FC = () => {
     navigation2.setOptions({
       tabBarStyle: immersive
         ? {display: 'none'}
-        : floatingTabBarStyle(
-            insets.bottom,
-            settings.themeColor ?? TAB_BAR_COLORS.light.background,
-            TAB_BAR_COLORS.light.border,
-          ),
+        : settings.themeColor
+        ? {backgroundColor: settings.themeColor}
+        : undefined,
     });
-  }, [navigation2, immersive, settings.themeColor, insets.bottom]);
+  }, [navigation2, immersive, settings.themeColor]);
 
   const enterImmersive = () => {
     setImmersive(true);
@@ -332,6 +327,11 @@ const CounterScreen: React.FC = () => {
           totalBeads + Math.floor(current / beadCount) * beadCount;
         // Play completion sound when a full mala is finished
         playCompletionSound();
+        completionKey.current += 1;
+        setCompletion({
+          key: completionKey.current,
+          malas: Math.floor(newTotalBeads / beadCount),
+        });
       } else {
         newCount = current;
         newTotalBeads = totalBeads;
@@ -627,30 +627,10 @@ const CounterScreen: React.FC = () => {
         settings.themeColor && {backgroundColor: settings.themeColor},
       ]}
       edges={['top']}>
-      <View
-        style={styles.topBar}
-        onLayout={e => setTopBarHeight(e.nativeEvent.layout.height)}>
-        <View style={{flex: 1, justifyContent: 'center'}}>
-          <Image
-            source={require('../../assets/japam108_logo.png')}
-            style={styles.topBarLogo}
-            resizeMode="contain"
-            accessibilityLabel="Japam108"
-          />
-        </View>
-        {!immersive && (
-          <View style={styles.topBarBoxes}>
-            {/* The flame is the streak: consecutive days this naam reached its
-                goal. It used to sit beside a "days free" box and show today's
-                bead total, which read as a second, contradictory number. */}
-            <View style={[styles.topBarBox, styles.topBarBoxLight]}>
-              <IconChar name="flame" color={Colors.primaryTextColor} style={{fontSize: 13, lineHeight: 16}} />
-              <CustomText variant="body" style={styles.topBarBoxLightText}>
-                {streak}
-              </CustomText>
-            </View>
-          </View>
-        )}
+      <BrandHeader onLayout={e => setTopBarHeight(e.nativeEvent.layout.height)}>
+        {/* The flame is the streak: consecutive days this naam reached its
+            goal. */}
+        {!immersive && <StreakPill streak={streak} />}
         {immersive ? (
           <Pressable
             style={styles.menuButton}
@@ -669,11 +649,12 @@ const CounterScreen: React.FC = () => {
                 openMenu();
               }
             }}
+            accessibilityLabel="Counter options"
             hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}>
-            <IconChar name="dots" color={Colors.primaryTextColor} style={{fontSize: 26, lineHeight: 30}} />
+            <MaterialDesignIcons name="dots-horizontal" size={28} color={Colors.primaryTextColor} />
           </TouchableOpacity>
         )}
-      </View>
+      </BrandHeader>
 
       {autoTracking && (
         <View style={[styles.autoTrackStopOverlay, {top: topBarHeight}]}>
@@ -709,8 +690,21 @@ const CounterScreen: React.FC = () => {
               : settings.themeColor
               ? {backgroundColor: settings.themeColor}
               : null,
-            {paddingBottom: 16 + (immersive ? insets.bottom : tabBarSpace(insets.bottom))},
+            // Clear of the floating bar and most of the artwork.
+            {
+              paddingBottom: immersive
+                ? SKYLINE_HEIGHT + insets.bottom
+                : tabBarSpace + (settings.backgroundImage ? 12 : SKYLINE_HEIGHT * 0.7),
+            },
           ]}>
+          {!settings.backgroundImage && (
+            <TempleSkyline
+              width={SCREEN_WIDTH}
+              height={SKYLINE_HEIGHT}
+              lift={immersive ? 0 : tabBarSpace - 12}
+            />
+          )}
+
           {timerActive && (
             <View style={styles.timerOverlay}>
               <CustomText variant="caption" style={styles.timerTime}>
@@ -756,9 +750,7 @@ const CounterScreen: React.FC = () => {
 
           {!settings.hideNaam && selectedNaam?.name && (
             <View style={styles.mantraCard}>
-              <CustomText variant="caption" style={styles.mantraKicker}>
-                YOUR DAILY MOMENT OF PEACE
-              </CustomText>
+              <Lotus width={46} />
               <CustomText variant="heading" style={styles.title}>
                 {selectedNaam.name}
               </CustomText>
@@ -776,6 +768,10 @@ const CounterScreen: React.FC = () => {
             onPress={handleTap}
             size={COUNTER_SIZE}
             strokeWidth={COUNTER_STROKE}
+            style={styles.counter}
+            mandala
+            completion={completion}
+            onCompletionShown={() => setCompletion(null)}
             progress={target > 0 ? count / target : 0}>
             <CustomText
               variant="counter"
@@ -785,13 +781,16 @@ const CounterScreen: React.FC = () => {
             </CustomText>
             <CustomText
               variant="subheading"
-              color={Colors.secondaryTextColor}
+              color={Colors.primaryTextColor}
               style={styles.targetValue}>
-              / {target}
+              /{target}
             </CustomText>
           </CounterButton>
 
-          <CustomText variant="caption" color={Colors.secondaryTextColor}>
+          <CustomText
+            variant="body"
+            color={Colors.primaryTextColor}
+            style={styles.totals}>
             Malas : {selectedMalas} | All mantras : {totalAll}
           </CustomText>
         </View>
@@ -1324,38 +1323,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  topBarLogo: {
-    height: 50,
-    aspectRatio: 3.4,
-    alignSelf: 'flex-start',
-  },
-  topBarBoxes: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginRight: 6,
-  },
-  topBarBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    gap: 6,
-  },
-  topBarBoxLight: {
-    backgroundColor: Colors.surfaceLight,
-  },
-  topBarBoxLightText: {
-    color: Colors.primaryTextColor,
-    fontFamily: Fonts.semiBold,
-  },
   menuButton: {
     paddingHorizontal: 4,
   },
@@ -1373,7 +1340,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 14,
+        gap: 10,
         paddingHorizontal: 20,
         paddingBottom: 16,
       },
@@ -1415,7 +1382,7 @@ const styles = StyleSheet.create({
   },
   musicBannerText: {
     color: '#FFFFFF',
-    fontStyle: 'italic',
+    fontFamily: Fonts.italic,
   },
   autoTrackStopOverlay: {
     position: 'absolute',
@@ -1543,7 +1510,7 @@ const styles = StyleSheet.create({
   },
   sheetNote: {
     marginTop: 16,
-    fontStyle: 'italic',
+    fontFamily: Fonts.italic,
   },
   sheetButton: {
     marginTop: 20,
@@ -1701,38 +1668,34 @@ const styles = StyleSheet.create({
       // places and must keep their size.
       countValue: {
         fontSize: COUNTER_COUNT_SIZE,
+        lineHeight: Math.round(COUNTER_COUNT_SIZE * 1.2),
       },
       targetValue: {
         fontSize: COUNTER_TARGET_SIZE,
+        fontFamily: Fonts.medium,
       },
-      // The card the reading sits on. flexShrink so a long script gives way to
-      // the counter on a short screen.
+      // Room for the petals, which reach past the ring.
+      counter: {
+        marginVertical: Math.round(COUNTER_SIZE * 0.22),
+      },
+      // The lotus, the name and the reading. flexShrink so a long script gives
+      // way to the counter on a short screen.
       mantraCard: {
         alignSelf: 'stretch',
         flexShrink: 1,
         alignItems: 'center',
-        gap: 12,
-        backgroundColor: Colors.surface,
-        borderRadius: 24,
-        paddingHorizontal: 20,
-        paddingVertical: 20,
+        gap: 6,
       },
-      mantraKicker: {
-        fontFamily: Fonts.medium,
-        fontSize: 11,
-        letterSpacing: 0.4,
-        textAlign: 'center',
-        color: Colors.secondaryTextColor,
-      },
-      // Sized down from the shared heading variant's 26. The name is a label
-      // over the script, not a page title, and at 26 it ate a line and a half
-      // of the reading area. Set here rather than on the variant so the
-      // headings in settings and the library keep their size.
       title: {
         fontFamily: Fonts.bold,
-        fontSize: 22,
+        fontSize: 23,
         textAlign: 'center',
         color: Colors.primaryTextColor,
+        marginBottom: 2,
+      },
+      totals: {
+        fontSize: 12,
+        marginTop: 6,
       },
 });
 

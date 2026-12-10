@@ -12,13 +12,25 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
+import {useAuth} from '../../context/AuthContext';
 import {useTheme} from '../../context/ThemeContext';
-import {goldColors} from '../../theme/gold';
 import {assetUrl} from '../../config/apiConfig';
-import {getFavoriteContentIds, toggleFavoriteContent} from '../../database/database';
+import {
+  getFavoriteContentIds,
+  getSetting,
+  setSetting,
+  toggleFavoriteContent,
+} from '../../database/database';
 import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
 import {LibraryContent, contentInitial, fetchLibraryContent} from '../../services/library';
+import {
+  READING_LANGUAGES,
+  ReadingLanguage,
+  inLanguage,
+  readingLanguages,
+} from '../../services/readingLanguage';
+import {recordContentView} from '../../services/contentViews';
 import {Fonts} from '../../theme/fonts';
 import {RootStackParamList} from '../../navigation/types';
 
@@ -32,6 +44,9 @@ const text = (value: string | null | undefined): string => (value ?? '').trim();
  * on their baseline.
  */
 const SCRIPT_LINE_HEIGHT = 24;
+
+/** The setting that remembers which language the user reads in. */
+const LANGUAGE_SETTING = 'reading_language';
 
 /** One line of the script, split into its number and the words after it. */
 interface ScriptLine {
@@ -106,8 +121,7 @@ const parseMeaning = (value: string): string[] =>
  */
 const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   const {contentId} = route.params;
-  const {colors: themeColors, isDark} = useTheme();
-  const colors = goldColors(isDark, themeColors);
+  const {colors} = useTheme();
   const s = styles(colors);
 
   const [content, setContent] = useState<LibraryContent | null>(null);
@@ -116,6 +130,41 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   const [error, setError] = useState('');
   // Bumped when the server comes back, to load the entry again.
   const [reloadKey, setReloadKey] = useState(0);
+  // The user's chosen reading language, remembered between readings.
+  const [chosen, setChosen] = useState<ReadingLanguage | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const restore = async () => {
+      try {
+        const saved = await getSetting(LANGUAGE_SETTING);
+        if (active && saved) {
+          setChosen(saved as ReadingLanguage);
+        }
+      } catch {
+        // The reading simply opens in its own language.
+      }
+    };
+    restore();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // One view each time the reading is opened; a reload or a change of language
+  // is not another one.
+  const {token} = useAuth();
+  const openedId = content?.id;
+  useEffect(() => {
+    if (openedId !== undefined && token) {
+      recordContentView(openedId, token);
+    }
+  }, [openedId, token]);
+
+  const onChooseLanguage = (language: ReadingLanguage) => {
+    setChosen(language);
+    setSetting(LANGUAGE_SETTING, language).catch(() => {});
+  };
 
   useEffect(() => onServerRecovered(() => setReloadKey(key => key + 1)), []);
 
@@ -183,6 +232,8 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
     if (!content) {
       return;
     }
+    // Counted in the script being read.
+    const reading = inLanguage(content, chosen);
     const beads = content.bead_count ?? 0;
     navigation.popTo('Home', {
       screen: 'Counter',
@@ -190,17 +241,17 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
         prefill: {
           contentId: content.id,
           // A reading with no title still needs something to label the mala.
-          name: text(content.title) || text(content.deity) || 'Mantra',
+          name: text(reading.title) || text(content.deity) || 'Mantra',
           // The script, not the transliteration or the meaning: this is the
           // text the counter shows while the beads are being counted.
-          mantra: text(content.content),
+          mantra: text(reading.content),
           // A reading with no bead count of its own still needs a target, and
           // 108 is what the counter already falls back to.
           beadCount: beads > 0 ? beads : 108,
         },
       },
     });
-  }, [content, navigation]);
+  }, [content, chosen, navigation]);
 
   if (loading) {
     return (
@@ -222,8 +273,14 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
     );
   }
 
-  const body = text(content.content);
-  const meaning = text(content.meaning);
+  const reading = inLanguage(content, chosen);
+  const languages = readingLanguages(content);
+  const shown = chosen && languages.includes(chosen) ? chosen : content.language;
+  const body = text(reading.content);
+  // Save is the main action unless the reading can also be counted.
+  const canCount = content.category_name === 'Mantras';
+  const saveColor = canCount ? colors.primary : '#FFFFFF';
+  const meaning = text(reading.meaning);
   const image = assetUrl(content.category_image_url);
   const scriptLines = parseScriptLines(body);
   const meaningParagraphs = parseMeaning(meaning);
@@ -235,7 +292,29 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
     // 'bottom' is needed now that a bar is pinned to the foot of the screen,
     // otherwise the button sits under the home indicator and the nav bar.
     <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
-      <LibraryHeader title={content.title} onBack={navigation.goBack} />
+      <LibraryHeader title={reading.title} onBack={navigation.goBack} reading />
+
+      {languages.length > 1 ? (
+        <View style={s.languages}>
+          {READING_LANGUAGES.filter(({code}) => languages.includes(code)).map(
+            ({code, label}) => (
+              <Pressable
+                key={code}
+                onPress={() => onChooseLanguage(code)}
+                style={[s.language, shown === code && s.languageOn]}
+                accessibilityRole="button"
+                accessibilityState={{selected: shown === code}}
+                accessibilityLabel={label}>
+                <CustomText
+                  variant="body"
+                  color={shown === code ? '#FFFFFF' : colors.primaryTextColor}>
+                  {label}
+                </CustomText>
+              </Pressable>
+            ),
+          )}
+        </View>
+      ) : null}
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {image ? (
@@ -333,14 +412,14 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
         ) : null}
 
         <View style={s.footerActions}>
-          {content.category_name === 'Mantras' && (
+          {canCount && (
             <Pressable
               onPress={onStartNaamJap}
               style={({pressed}) => [s.primary, pressed && s.pressed]}
               accessibilityRole="button"
               accessibilityLabel="Start Counting">
-              <InlineIcon name="play" size={18} color={colors.background} />
-              <CustomText variant="subheading" color={colors.background} numberOfLines={1} style={s.startText}>
+              <InlineIcon name="play" size={18} color="#FFFFFF" />
+              <CustomText variant="subheading" color="#FFFFFF" numberOfLines={1} style={s.startText}>
                 Start Counting
               </CustomText>
             </Pressable>
@@ -348,16 +427,16 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
 
           <Pressable
             onPress={onToggleFavorite}
-            style={({pressed}) => [s.save, pressed && s.pressed]}
+            style={({pressed}) => [s.save, !canCount && s.saveFilled, pressed && s.pressed]}
             accessibilityRole="button"
             accessibilityLabel={isFavorite ? 'Remove from saved' : 'Save this reading'}>
             <InlineIcon
               name={isFavorite ? 'heart' : 'heartOutline'}
-              size={20}
-              color={colors.primary}
+              size={22}
+              color={saveColor}
             />
-            <CustomText variant="subheading" color={colors.primary} style={s.saveText}>
-              {isFavorite ? 'Saved to favourites' : 'Save to favourites'}
+            <CustomText variant="subheading" color={saveColor} style={s.saveText}>
+              {isFavorite ? 'Saved' : 'Save'}
             </CustomText>
           </Pressable>
         </View>
@@ -376,20 +455,43 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
       paddingHorizontal: 16,
       paddingBottom: 32,
     },
+    languages: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+    },
+    language: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    languageOn: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
     mark: {
       textAlign: 'center',
       marginVertical: 8,
     },
     hero: {
       width: '100%',
-      height: 140,
-      borderRadius: 12,
-      marginVertical: 8,
+      aspectRatio: 2.2,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginTop: 2,
+      marginBottom: 10,
     },
     body: {
       textAlign: 'left',
       marginTop: 8,
-      lineHeight: 34,
+      fontSize: 22,
+      lineHeight: 36,
     },
     /**
      * A numbered script is a row per line rather than one block of text, so the
@@ -465,30 +567,37 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     footerActions: {
       gap: 10,
     },
-    // The light shade, with no border.
+    // Outlined while it sits under Start Counting, filled when it is alone.
     save: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      paddingVertical: 16,
+      gap: 10,
+      paddingVertical: 14,
       paddingHorizontal: 12,
       borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: colors.border,
       backgroundColor: colors.surface,
+    },
+    saveFilled: {
+      backgroundColor: colors.primary,
     },
     saveText: {
       fontFamily: Fonts.bold,
-      fontSize: 16,
+      fontSize: 17,
     },
     primary: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
+      gap: 10,
       backgroundColor: colors.primary,
-      paddingVertical: 16,
+      paddingVertical: 14,
       paddingHorizontal: 12,
       borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: colors.border,
     },
     pressed: {
       opacity: 0.7,
