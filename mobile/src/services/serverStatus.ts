@@ -41,6 +41,29 @@ export const checkServer = async (): Promise<ServerState> => {
   }
 };
 
+/** How often a held request asks whether the database is ready. */
+const DATABASE_POLL_MS = 2000;
+let databaseWait: Promise<ServerState> | null = null;
+
+/**
+ * Resolves once the server stops reporting that its database is starting, with
+ * the state it moved to. Requests waiting at the same time share one poll.
+ */
+export const waitForDatabase = (): Promise<ServerState> => {
+  if (!databaseWait) {
+    databaseWait = (async () => {
+      let state: ServerState;
+      do {
+        await new Promise<void>(resolve => setTimeout(resolve, DATABASE_POLL_MS));
+        state = await checkServer();
+      } while (state === 'starting');
+      databaseWait = null;
+      return state;
+    })();
+  }
+  return databaseWait;
+};
+
 type Listener = () => void;
 
 const subscribe = (listeners: Set<Listener>) => (listener: Listener) => {
