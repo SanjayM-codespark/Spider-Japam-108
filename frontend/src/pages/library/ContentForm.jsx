@@ -33,14 +33,11 @@ function ContentForm({
 }) {
     const showFull = variant === 'add' || variant === 'edit'
 
-    const [title, setTitle] = useState(initial?.title || '')
     const [categoryId, setCategoryId] = useState(
         initial?.category_id != null ? String(initial.category_id) : '',
     )
     const [deity, setDeity] = useState(initial?.deity || '')
     const [shortDescription, setShortDescription] = useState(initial?.short_description || '')
-    const [content, setContent] = useState(initial?.content || '')
-    const [meaning, setMeaning] = useState(initial?.meaning || '')
     const [source, setSource] = useState(initial?.source || '')
     const [status, setStatus] = useState(initial?.status || DEFAULT_CONTENT_STATUS)
     // Content saved before bead counts existed has no value, so it falls back to
@@ -50,17 +47,36 @@ function ContentForm({
     )
     const [isDefault, setIsDefault] = useState(initial?.is_default === true)
 
-    // Title, content and meaning above are in `language`; `translations` holds
-    // the same reading in the other two.
+    // The title, content and meaning of each language. `language` is the one
+    // shown in the main fields; choosing another only changes what is shown.
     const [language, setLanguage] = useState(initial?.language || 'en')
-    const [translations, setTranslations] = useState(initial?.translations || {})
+    const [texts, setTexts] = useState(() => ({
+        ...initial?.translations,
+        [initial?.language || 'en']: {
+            title: initial?.title || '',
+            content: initial?.content || '',
+            meaning: initial?.meaning || '',
+        },
+    }))
+    // The language the entry is saved under: the one it already has, or for a
+    // new entry the one typed in first.
+    const [mainLanguage, setMainLanguage] = useState(initial ? initial.language || 'en' : null)
     const otherLanguages = LANGUAGES.filter((option) => option.value !== language)
 
-    const setTranslation = (code, field, value) =>
-        setTranslations((current) => ({
+    const setText = (code, field, value) => {
+        setMainLanguage((current) => current || code)
+        setTexts((current) => ({
             ...current,
             [code]: { ...current[code], [field]: value },
         }))
+    }
+
+    const title = texts[language]?.title || ''
+    const content = texts[language]?.content || ''
+    const meaning = texts[language]?.meaning || ''
+    const setTitle = (value) => setText(language, 'title', value)
+    const setContent = (value) => setText(language, 'content', value)
+    const setMeaning = (value) => setText(language, 'meaning', value)
 
     const [selectedCategory] = useState(initial?.category_name || '')
 
@@ -116,14 +132,18 @@ function ContentForm({
         setSubcategoryId(String(data.subcategory.id))
         setListsVersion((version) => version + 1)
 
-        setTitle(data.content.title)
         setDeity(data.content.deity)
         setShortDescription(data.content.short_description)
-        setContent(data.content.content)
-        setMeaning(data.content.meaning)
         setSource(data.content.source)
         // Other languages typed for the previous text no longer match it.
-        setTranslations({})
+        setTexts({
+            [language]: {
+                title: data.content.title,
+                content: data.content.content,
+                meaning: data.content.meaning,
+            },
+        })
+        if (!initial) setMainLanguage(language)
         setError('')
     }
 
@@ -133,8 +153,12 @@ function ContentForm({
     const handleSubmit = async (e) => {
         e.preventDefault()
 
-        if (showFull && !title.trim()) {
-            setError('Title is required.')
+        const savedAs = mainLanguage || language
+        const main = texts[savedAs] || {}
+        const savedAsLabel = LANGUAGES.find((option) => option.value === savedAs)?.label
+
+        if (showFull && !main.title?.trim()) {
+            setError(`Title is required in ${savedAsLabel}.`)
             return
         }
 
@@ -143,8 +167,8 @@ function ContentForm({
             return
         }
 
-        if (showFull && !content.trim()) {
-            setError('Content is required.')
+        if (showFull && !main.content?.trim()) {
+            setError(`Content is required in ${savedAsLabel}.`)
             return
         }
 
@@ -160,7 +184,7 @@ function ContentForm({
             const payload = {}
 
             if (showFull) {
-                payload.title = title.trim()
+                payload.title = main.title.trim()
                 payload.category_id = categoryId
                 if (!subcategoryId) {
                     setError('Subcategory is required.')
@@ -170,14 +194,15 @@ function ContentForm({
                 payload.subcategory_id = Number(subcategoryId)
                 payload.deity = deity.trim()
                 payload.short_description = shortDescription.trim()
-                payload.content = content.trim()
-                payload.meaning = meaning.trim()
+                payload.content = main.content.trim()
+                payload.meaning = (main.meaning || '').trim()
                 payload.source = source.trim()
                 payload.status = status
                 payload.bead_count = beadCount
                 payload.is_default = isDefault
-                payload.language = language
-                payload.translations = translations
+                payload.language = savedAs
+                // The server leaves the main language out of these.
+                payload.translations = texts
             } else {
                 payload.meaning = meaning.trim()
             }
@@ -281,7 +306,7 @@ function ContentForm({
                     label="Language"
                     required
                     id="content-language"
-                    hint="The language of the title, content and meaning below."
+                    hint="Choose a language to see and edit its title, content and meaning."
                 >
                     <Select
                         id="content-language"
@@ -342,29 +367,29 @@ function ContentForm({
                     <details key={code} className="ui-field--wide">
                         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
                             {label} version
-                            {translations[code]?.content ? ' (added)' : ' (not added)'}
+                            {texts[code]?.content ? ' (added)' : ' (not added)'}
                         </summary>
                         <div className="demo__gap" />
                         <FormField label={`Title in ${label}`} id={`content-title-${code}`}>
                             <Input
                                 id={`content-title-${code}`}
-                                value={translations[code]?.title || ''}
-                                onChange={(e) => setTranslation(code, 'title', e.target.value)}
+                                value={texts[code]?.title || ''}
+                                onChange={(e) => setText(code, 'title', e.target.value)}
                             />
                         </FormField>
                         <FormField label={`Content in ${label}`} id={`content-body-${code}`}>
                             <Textarea
                                 id={`content-body-${code}`}
-                                value={translations[code]?.content || ''}
-                                onChange={(e) => setTranslation(code, 'content', e.target.value)}
+                                value={texts[code]?.content || ''}
+                                onChange={(e) => setText(code, 'content', e.target.value)}
                                 rows={8}
                             />
                         </FormField>
                         <FormField label={`Meaning in ${label}`} id={`content-meaning-${code}`}>
                             <Textarea
                                 id={`content-meaning-${code}`}
-                                value={translations[code]?.meaning || ''}
-                                onChange={(e) => setTranslation(code, 'meaning', e.target.value)}
+                                value={texts[code]?.meaning || ''}
+                                onChange={(e) => setText(code, 'meaning', e.target.value)}
                                 rows={4}
                             />
                         </FormField>
