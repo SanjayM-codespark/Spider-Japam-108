@@ -68,7 +68,7 @@ async function sendPasswordResetEmail(email, token, name) {
     const subject = "Reset your Japam108 password";
     const text = `Hi ${name || ""},\n\nYou requested a password reset for your Japam108 account.\n\nClick the link below to reset your password:\n${resetLink}\n\nThis link expires in 1 hour.\n\nIf you didn't request this, please ignore this email.\n\n— The Japam108 Team`;
     const html = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="font-family: Montserrat, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <h2 style="color: #2c3e50;">Reset your Japam108 password</h2>
             <p>Hi ${name || ""},</p>
             <p>You requested a password reset for your Japam108 account.</p>
