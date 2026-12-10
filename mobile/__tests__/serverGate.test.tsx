@@ -5,7 +5,11 @@ import React from 'react';
 import {Text} from 'react-native';
 import ReactTestRenderer, {act} from 'react-test-renderer';
 import ServerGate from '../src/components/ServerGate/ServerGate';
-import {reportServerFailure} from '../src/services/serverStatus';
+import {
+  onServerRecovered,
+  reportServerFailure,
+  reportServerStarting,
+} from '../src/services/serverStatus';
 
 jest.mock('../src/context/ThemeContext', () => ({
   useTheme: () => ({colors: require('../src/theme/colors').lightColors}),
@@ -73,12 +77,37 @@ describe('ServerGate', () => {
     expect(shows(tree, 'app content')).toBe(true);
   });
 
+  it('shows the splash, not an error, while the database starts', async () => {
+    fetchMock.mockImplementation(() => answer('unavailable'));
+    tree = await render();
+    expect(shows(tree, 'Japam108')).toBe(true);
+    expect(shows(tree, 'Server not connected')).toBe(false);
+  });
+
   it('shows the error screen if the server fails while the app is open', async () => {
     fetchMock.mockImplementation(() => answer('connected'));
     tree = await render();
 
-    fetchMock.mockImplementation(() => answer('unavailable'));
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
     await act(async () => reportServerFailure());
     expect(shows(tree, 'Server not connected')).toBe(true);
+  });
+
+  it('shows loading over the open app until the database is ready', async () => {
+    fetchMock.mockImplementation(() => answer('connected'));
+    tree = await render();
+    const recovered = jest.fn();
+    const unsubscribe = onServerRecovered(recovered);
+
+    await act(async () => reportServerStarting());
+    expect(shows(tree, 'Loading...')).toBe(true);
+    expect(shows(tree, 'Server not connected')).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(shows(tree, 'Loading...')).toBe(false);
+    expect(recovered).toHaveBeenCalled();
+    unsubscribe();
   });
 });

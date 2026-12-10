@@ -6,7 +6,11 @@
 import {apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
 import {Naam, selectNaam, upsertRemoteNaams} from '../database/database';
 import {loggedFetch} from './apiLog';
-import {reportServerFailure, SERVER_NOT_CONNECTED_MESSAGE} from './serverStatus';
+import {
+  reportServerFailure,
+  reportServerStarting,
+  SERVER_NOT_CONNECTED_MESSAGE,
+} from './serverStatus';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,7 +65,10 @@ export const SERVER_UNREACHABLE_MESSAGE =
 
 /** Failure text for a non-2xx response: the server's message, else the line above. */
 const serverFailureMessage = (status: number, serverMessage?: string | null): string => {
-  if (status >= 500) {
+  // 503 is what the backend sends while its database is not ready.
+  if (status === 503) {
+    reportServerStarting();
+  } else if (status >= 500) {
     reportServerFailure();
   }
   // 502-504 mean the server or its database is down. The text sent with them

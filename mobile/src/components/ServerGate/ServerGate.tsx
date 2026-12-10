@@ -14,15 +14,21 @@ import {Fonts} from '../../theme/fonts';
 import {
   checkServer,
   onServerFailure,
+  onServerStarting,
   reportServerRecovered,
+  ServerState,
 } from '../../services/serverStatus';
+import SplashScreen from '../../screens/SplashScreen/SplashScreen';
 
 /** How often the server is tried again while the error screen is up. */
 const RETRY_EVERY_MS = 10000;
+/** The database is usually ready within seconds, so ask again sooner. */
+const STARTING_RETRY_MS = 2000;
 
 /**
  * Keeps the app closed until the server answers, and covers it again if the
- * server stops working later.
+ * server stops working later. While the server's database is still starting it
+ * shows the splash screen, or a spinner over the open app, instead of an error.
  *
  * Once the app has opened its screens stay mounted underneath the error screen,
  * so the user returns to where they were when the connection comes back.
@@ -31,7 +37,7 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
   const {colors} = useTheme();
   const s = styles(colors);
 
-  const [status, setStatus] = useState<'checking' | 'up' | 'down'>('checking');
+  const [status, setStatus] = useState<'checking' | ServerState>('checking');
   const [opened, setOpened] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const busy = useRef(false);
@@ -44,20 +50,20 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
     }
     busy.current = true;
     setRetrying(true);
-    const up = await checkServer();
+    const result = await checkServer();
     busy.current = false;
     if (!mounted.current) {
       return;
     }
     setRetrying(false);
-    setStatus(up ? 'up' : 'down');
-    if (up) {
+    setStatus(result);
+    if (result === 'up') {
       setOpened(true);
       if (wasDown.current) {
         reportServerRecovered();
       }
     }
-    wasDown.current = !up;
+    wasDown.current = result !== 'up';
   }, []);
 
   useEffect(() => {
@@ -66,6 +72,11 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
     // A failed request only triggers a fresh check, so one slow or broken
     // endpoint does not close the app while the server itself is fine.
     const unsubscribe = onServerFailure(check);
+    // The timer below does the next check, so this does not ask at once.
+    const unsubscribeStarting = onServerStarting(() => {
+      wasDown.current = true;
+      setStatus('starting');
+    });
     const appState = AppState.addEventListener('change', state => {
       if (state === 'active') {
         check();
@@ -74,15 +85,19 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
     return () => {
       mounted.current = false;
       unsubscribe();
+      unsubscribeStarting();
       appState?.remove();
     };
   }, [check]);
 
   useEffect(() => {
-    if (status !== 'down') {
+    if (status !== 'down' && status !== 'starting') {
       return;
     }
-    const timer = setInterval(check, RETRY_EVERY_MS);
+    const timer = setInterval(
+      check,
+      status === 'starting' ? STARTING_RETRY_MS : RETRY_EVERY_MS,
+    );
     return () => clearInterval(timer);
   }, [status, check]);
 
@@ -108,13 +123,7 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
   );
 
   if (!opened) {
-    return status === 'down' ? (
-      errorScreen
-    ) : (
-      <View style={s.screen}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
+    return status === 'down' ? errorScreen : <SplashScreen loading />;
   }
 
   return (
@@ -122,6 +131,20 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
       {children}
       <Modal visible={status === 'down'} animationType="fade" onRequestClose={() => {}}>
         {errorScreen}
+      </Modal>
+      <Modal
+        visible={status === 'starting'}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {}}>
+        <View style={s.dim}>
+          <View style={s.loadingCard}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <CustomText color={colors.primaryTextColor} style={s.message}>
+              Loading...
+            </CustomText>
+          </View>
+        </View>
       </Modal>
     </>
   );
@@ -138,6 +161,19 @@ const styles = (colors: ThemeColors) =>
     },
     title: {
       textAlign: 'center',
+    },
+    dim: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    },
+    loadingCard: {
+      alignItems: 'center',
+      paddingVertical: 24,
+      paddingHorizontal: 40,
+      borderRadius: 18,
+      backgroundColor: colors.background,
     },
     message: {
       marginTop: 12,
