@@ -209,7 +209,8 @@ const fromDevanagari = (text, tamil) => {
             out += ".";
         } else if (char >= "०" && char <= "९") {
             out += String(char.charCodeAt(0) - 0x0966);
-        } else if (char !== "ऽ" && char !== VIRAMA) {
+        } else if (char !== "ऽ" && char !== VIRAMA && !DEVA_SIGNS[char]) {
+            // A vowel sign with no consonant before it is a typing slip; dropped.
             out += char;
         }
     }
