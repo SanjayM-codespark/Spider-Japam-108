@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, StyleSheet, Modal, TouchableOpacity} from 'react-native';
+import {View, StyleSheet, Modal, TouchableOpacity, Pressable} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
@@ -38,6 +38,13 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
       animationType="fade"
       onRequestClose={onCancel}>
       <View style={s.modalOverlay}>
+        {/* Tapping outside the card closes it. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onCancel}
+          disabled={loading}
+          accessibilityLabel="Close popup"
+        />
         <View style={s.modalContainer}>
           <CustomText variant="subheading" style={s.modalTitle}>
             {title}

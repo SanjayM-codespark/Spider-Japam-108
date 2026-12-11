@@ -12,6 +12,8 @@ import {playAmbientTone, stopAmbientTone} from '../services/sound';
 export interface Settings {
   hideNaam: boolean;
   playMusic: boolean;
+  /** The flute on the Sacred Library screens. */
+  libraryMusic: boolean;
   blockout: boolean;
   backgroundImage: string | null;
   themeColor: string | null;
@@ -22,6 +24,7 @@ export type SettingsKey = keyof Settings;
 const DEFAULT_SETTINGS: Settings = {
   hideNaam: false,
   playMusic: false,
+  libraryMusic: true,
   blockout: false,
   backgroundImage: null,
   themeColor: null,
@@ -30,6 +33,7 @@ const DEFAULT_SETTINGS: Settings = {
 const SETTING_KEYS: Record<SettingsKey, string> = {
   hideNaam: 'hide_naam',
   playMusic: 'play_music',
+  libraryMusic: 'library_music',
   blockout: 'blockout',
   backgroundImage: 'background_image',
   themeColor: 'theme_color',
@@ -57,6 +61,10 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
         if (key === 'backgroundImage' || key === 'themeColor') {
           return value ? value : null;
         }
+        // On until it is switched off, so nothing saved means on.
+        if (key === 'libraryMusic') {
+          return value !== '0';
+        }
         return value === '1';
       };
       const values = await Promise.all([
@@ -65,6 +73,7 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
           read('blockout'),
           read('backgroundImage'),
           read('themeColor'),
+          read('libraryMusic'),
         ]);
       setSettings({
         hideNaam: values[0] as boolean,
@@ -72,6 +81,7 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
         blockout: values[2] as boolean,
         backgroundImage: values[3] as string | null,
         themeColor: values[4] as string | null,
+        libraryMusic: values[5] as boolean,
       });
     };
     load();

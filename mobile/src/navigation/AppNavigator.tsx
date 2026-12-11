@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {StatusBar} from 'react-native';
 import {
   NavigationContainer,
@@ -23,6 +23,9 @@ import {
 import BottomTabNavigator from './BottomTabNavigator';
 import {SettingsProvider} from '../context/SettingsContext';
 import {ThemeProvider, useTheme} from '../context/ThemeContext';
+import useLibraryMusic from '../hooks/useLibraryMusic';
+import usePushNotifications from '../hooks/usePushNotifications';
+import UpdateGate from '../components/UpdateGate/UpdateGate';
 import {AuthProvider, useAuth} from '../context/AuthContext';
 import {ToastProvider} from '../context/ToastContext';
 import ServerGate from '../components/ServerGate/ServerGate';
@@ -88,6 +91,10 @@ function HomeWrapper() {
 const RootNavigator: React.FC = () => {
   const {token} = useAuth();
   const hadToken = useRef(false);
+  const [screen, setScreen] = useState<string>();
+  const readScreen = () => setScreen(navigationRef.getCurrentRoute()?.name);
+  useLibraryMusic(screen);
+  usePushNotifications(navigationRef, screen, token);
 
   useEffect(() => {
     if (token) {
@@ -107,7 +114,10 @@ const RootNavigator: React.FC = () => {
   return (
     <>
       <ThemedStatusBar />
-      <NavigationContainer ref={navigationRef}>
+      <NavigationContainer
+        ref={navigationRef}
+        onReady={readScreen}
+        onStateChange={readScreen}>
         <Stack.Navigator
           initialRouteName="Splash"
           screenOptions={{
@@ -182,6 +192,8 @@ const AppNavigator: React.FC = () => {
   return (
     <SettingsProvider>
       <ThemeProvider>
+        {/* Outside ServerGate: an update is forced even with the server down. */}
+        <UpdateGate />
         <ServerGate>
           <AuthProvider>
             <ToastProvider>

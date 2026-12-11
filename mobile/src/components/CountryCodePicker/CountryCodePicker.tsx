@@ -97,7 +97,7 @@ export const CountryCodePicker: React.FC<CountryCodePickerProps> = ({
         transparent
         onRequestClose={closeModal}>
         <View style={styles.modalOverlay}>
-          <View style={StyleSheet.absoluteFill} onPress={closeModal} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeModal} />
 
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>

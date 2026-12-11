@@ -32,6 +32,7 @@ const libraryPublicRoutes = require("./routes/libraryPublic.routes");
 const userAuthRoutes = require("./routes/userAuth.routes");
 const adminUserMantrasRoutes = require("./routes/adminUserMantras.routes");
 const aiRoutes = require("./routes/ai.routes");
+const notificationsRoutes = require("./routes/notifications.routes");
 
 const app = express();
 
@@ -118,6 +119,7 @@ api.use("/admin", categoriesRoutes);
 api.use("/admin", subcategoriesRoutes);
 api.use("/admin", adminUserMantrasRoutes);
 api.use("/admin", aiRoutes);
+api.use("/admin", notificationsRoutes);
 // Help page reads for the mobile app, shown under Settings > About & Legal.
 // Unauthenticated; the admin write routes stay behind the JWT guard.
 api.use("/", helpsPublicRoutes);

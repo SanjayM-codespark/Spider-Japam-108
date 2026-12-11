@@ -6,7 +6,7 @@ module.exports = async ({query}) => {
         [
             "Japam108",
             "https://play.google.com/store/apps/details?id=your.package.name",
-            "https://apps.apple.com/app/id0000000000",
+            "https://apps.apple.com/in/app/japam108/id6841478854",
         ],
     );
 };

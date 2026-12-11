@@ -16,9 +16,11 @@ import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import {ConfirmModal, EditProfileModal, ChangePasswordSheet} from '../../components';
 import {useTheme} from '../../context/ThemeContext';
+import {useSettings} from '../../context/SettingsContext';
 import {useAuth} from '../../context/AuthContext';
 import {useToast} from '../../context/ToastContext';
 import {Fonts} from '../../theme/fonts';
+import {SHADE} from '../../theme/colors';
 import {Lotus} from '../../components/GoldDecor/GoldDecor';
 import {UpdateProfileInput} from '../../services/auth';
 import {
@@ -41,6 +43,7 @@ type SettingsNavProp = NativeStackNavigationProp<RootStackParamList>;
 const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<SettingsNavProp>();
   const {isDark, colors, setTheme} = useTheme();
+  const {settings, set} = useSettings();
   const tabBarSpace = useTabBarSpace();
   const {user, signOut, deleteAccount, updateProfile} = useAuth();
   const {showToast} = useToast();
@@ -149,6 +152,8 @@ const SettingsScreen: React.FC = () => {
         Alert.alert(
           'Reset Complete',
           'Your count for the selected date has been reset to zero.',
+          undefined,
+          {cancelable: true},
         );
       });
     }
@@ -167,21 +172,41 @@ const SettingsScreen: React.FC = () => {
     if (selectedNaam) {
       addNaamLog(selectedNaam.id, formatDateKey(logDate), count).then(() => {
         setAddLogSheetOpen(false);
-        Alert.alert('Log Added', 'Your mantra log has been saved.');
+        Alert.alert(
+          'Log Added',
+          'Your mantra log has been saved.',
+          undefined,
+          {cancelable: true},
+        );
       });
     }
   };
 
   const handleBackup = () => {
-    Alert.alert('Backup', 'Backup functionality coming soon!');
+    Alert.alert(
+      'Backup',
+      'Backup functionality coming soon!',
+      undefined,
+      {cancelable: true},
+    );
   };
 
   const handleRestore = () => {
-    Alert.alert('Restore', 'Restore functionality coming soon!');
+    Alert.alert(
+      'Restore',
+      'Restore functionality coming soon!',
+      undefined,
+      {cancelable: true},
+    );
   };
 
   const handleFeedback = () => {
-    Alert.alert('Feedback', 'Thank you for your interest! Feedback form coming soon.');
+    Alert.alert(
+      'Feedback',
+      'Thank you for your interest! Feedback form coming soon.',
+      undefined,
+      {cancelable: true},
+    );
   };
 
   const handleInvite = () => {
@@ -189,7 +214,12 @@ const SettingsScreen: React.FC = () => {
   };
 
   const handleSupport = () => {
-    Alert.alert('Support', 'Contact support coming soon.');
+    Alert.alert(
+      'Support',
+      'Contact support coming soon.',
+      undefined,
+      {cancelable: true},
+    );
   };
 
   const openLogoutModal = () => setLogoutModalVisible(true);
@@ -320,6 +350,22 @@ const SettingsScreen: React.FC = () => {
     <InlineIcon name="keyboardArrowRight" size={22} color={colors.secondaryTextColor} />
   );
 
+  /** An on/off switch in the app's colours: maroon when on, gold when off. */
+  const renderSwitch = (
+    label: string,
+    value: boolean,
+    onChange: (on: boolean) => void,
+  ) => (
+    <Switch
+      accessibilityLabel={label}
+      value={value}
+      onValueChange={onChange}
+      trackColor={{false: colors.border, true: colors.primary}}
+      thumbColor={SHADE}
+      ios_backgroundColor={colors.border}
+    />
+  );
+
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
       <View style={s.header}>
@@ -395,10 +441,17 @@ const SettingsScreen: React.FC = () => {
           {renderSettingRow(
             'Dark Mode',
             'Switch between dark and light theme',
-            <CustomText variant="body" color={colors.secondaryTextColor}>
-              {isDark ? 'ON' : 'OFF'}
-            </CustomText>,
+            renderSwitch('Dark Mode', isDark, setTheme),
             () => setTheme(!isDark),
+          )}
+          <View style={s.separator} />
+          {renderSettingRow(
+            'Sacred Library Music',
+            'Flute music while you are in the library',
+            renderSwitch('Sacred Library Music', settings.libraryMusic, on =>
+              set('libraryMusic', on),
+            ),
+            () => set('libraryMusic', !settings.libraryMusic),
           )}
           {/* <View style={s.separator} />
           {renderSettingRow(
@@ -549,23 +602,6 @@ const SettingsScreen: React.FC = () => {
       <InviteFriendsSheet
         visible={inviteSheetOpen}
         onClose={() => setInviteSheetOpen(false)}
-      />
-      <ConfirmModal
-        visible={logoutModalVisible}
-        title="Log out"
-        message="You will need to sign in again to use the app."
-        confirmText="Log out"
-        onConfirm={handleLogoutConfirm}
-        onCancel={closeLogoutModal}
-      />
-      <ConfirmModal
-        visible={deleteAccountModalVisible}
-        title="Delete Account"
-        message="This will permanently delete your account and all your data. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
-        onConfirm={handleDeleteAccountConfirm}
-        onCancel={closeDeleteAccountModal}
       />
       <ConfirmModal
         visible={logoutModalVisible}

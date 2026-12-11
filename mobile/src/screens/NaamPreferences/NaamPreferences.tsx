@@ -369,6 +369,12 @@ const NaamPreferencesScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={cancelDelete}>
         <View style={s.modalOverlay}>
+          {/* Tapping outside the card closes it. */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={cancelDelete}
+            accessibilityLabel="Close popup"
+          />
           <View style={s.modalCard}>
             <View style={s.modalIcon}>
               <InlineIcon name="trash" size={20} color={colors.error} />
