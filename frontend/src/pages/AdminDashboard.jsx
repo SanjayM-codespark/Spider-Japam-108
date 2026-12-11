@@ -18,6 +18,7 @@ import { useSettings } from '../useSettings.js'
 // import ManageSubscription from './subscriptions/ManageSubscription.jsx'
 import AddHelp from './help/AddHelp.jsx'
 import ManageHelp from './help/ManageHelp.jsx'
+import PushNotifications from './notifications/PushNotifications.jsx'
 import ManageUsers from './users/ManageUsers.jsx'
 import ManageUserMantras from './users/ManageUserMantras.jsx'
 import Settings from './settings/Settings.jsx'
@@ -47,6 +48,7 @@ const CATEGORY_KEYS = ['category', 'add-category', 'manage-category']
 
 const PAGE_TITLES = {
     dashboard: 'Dashboard',
+    notifications: 'Push Notifications',
     users: 'Users',
     all: 'Active Users',
     deleted: 'Deleted Users',
@@ -125,6 +127,12 @@ const SIDEBAR_LINKS = (active) => [
         ],
     },
     // { key: 'chants', label: 'Chants', active: active === 'chants' },
+    {
+        key: 'notifications',
+        label: 'Push Notifications',
+        icon: 'fa-bell',
+        active: active === 'notifications',
+    },
     {
         key: 'sacred-library',
         label: 'Sacred Library',
@@ -408,6 +416,7 @@ function AdminDashboard() {
                         <ManageSubscription />
                     )} */}
 
+                    {activeLink === 'notifications' && <PushNotifications />}
                     {activeLink === 'add-help' && <AddHelp />}
                     {(activeLink === 'manage-help' || activeLink === 'help') && <ManageHelp />}
 
