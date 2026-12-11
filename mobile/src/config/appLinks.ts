@@ -22,7 +22,7 @@ export const FALLBACK_APP_NAME = 'Japam108';
  * screen must still render a version when the backend cannot be reached, and
  * this constant is never behind a network request.
  */
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.2';
 
 /** Android install link (Google Play). */
 export const FALLBACK_PLAY_STORE_LINK =
@@ -30,4 +30,4 @@ export const FALLBACK_PLAY_STORE_LINK =
 
 /** iOS install link (App Store). */
 export const FALLBACK_APP_STORE_LINK =
-  'https://apps.apple.com/app/id0000000000';
+  'https://apps.apple.com/in/app/japam108/id6841478854';

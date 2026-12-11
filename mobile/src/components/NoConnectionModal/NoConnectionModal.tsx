@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, StyleSheet, Modal, TouchableOpacity} from 'react-native';
+import {View, StyleSheet, Modal, TouchableOpacity, Pressable} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
@@ -30,6 +30,12 @@ const NoConnectionModal: React.FC<NoConnectionModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}>
       <View style={s.modalOverlay}>
+        {/* Tapping outside the card closes it. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel="Close popup"
+        />
         <View style={s.modalContainer}>
           <CustomText variant="subheading" style={s.modalTitle}>
             No Connection

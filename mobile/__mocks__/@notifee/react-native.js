@@ -17,6 +17,7 @@ module.exports = {
     cancelTriggerNotifications: jest.fn(async () => undefined),
   },
   AndroidImportance: {LOW: 2, DEFAULT: 3, HIGH: 4},
+  AndroidStyle: {BIGPICTURE: 0},
   EventType: {DELIVERED: 4, DISMISSED: 3, PRESS: 1},
   AuthorizationStatus: {DENIED: 0, AUTHORIZED: 1},
   AndroidImportance_: {LOW: 2, DEFAULT: 3, HIGH: 4},

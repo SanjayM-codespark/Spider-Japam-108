@@ -208,6 +208,8 @@ export const NaamJapRemindersSheet: React.FC<{
           Alert.alert(
             'Notifications disabled',
             'Permission was not granted. Enable notifications for Japam108 in your device settings to receive reminder alerts.',
+            undefined,
+            {cancelable: true},
           );
         })
         .catch(() => {});

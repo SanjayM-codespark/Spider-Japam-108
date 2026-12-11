@@ -77,7 +77,12 @@ export const InviteFriendsSheet: React.FC<{
     }
     copyInviteLink(payload);
     onClose();
-    Alert.alert('Link copied', 'Paste it in any chat to invite a friend.');
+    Alert.alert(
+      'Link copied',
+      'Paste it in any chat to invite a friend.',
+      undefined,
+      {cancelable: true},
+    );
   }, [payload, onClose]);
 
   const disabled = !payload;
