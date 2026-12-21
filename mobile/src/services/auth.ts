@@ -11,7 +11,7 @@ import {t} from '../i18n';
 export interface AuthUser {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   country_code: string | null;
   premium: boolean;
@@ -91,6 +91,8 @@ export const registerUser = async (input: RegisterInput): Promise<AuthSession> =
 };
 
 /**
+ * `email` carries whichever was typed, an email address or a phone number.
+ *
  * Sign in and return the session to store. Rejects with an ApiError whose
  * message is the server's ("Invalid email or password.") and is safe to show.
  */

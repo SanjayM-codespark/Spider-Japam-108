@@ -23,8 +23,8 @@ function UserForm({ initial = null, onSaved, submitLabel = 'Save user' }) {
             setError('Name is required.')
             return
         }
-        if (!email.trim()) {
-            setError('Email is required.')
+        if (!email.trim() && !phone.trim()) {
+            setError('Enter an email or a mobile number.')
             return
         }
 
@@ -65,7 +65,7 @@ function UserForm({ initial = null, onSaved, submitLabel = 'Save user' }) {
             </FormField>
 
             <div className="demo__gap" />
-            <FormField label="Email" required id="user-email">
+            <FormField label="Email" id="user-email">
                 <Input
                     id="user-email"
                     type="email"

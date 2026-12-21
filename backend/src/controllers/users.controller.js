@@ -20,7 +20,7 @@ async function listUsers(req, res) {
 
     if (search) {
         params.push(`%${search}%`);
-        conditions.push(`(name ILIKE $${params.length} OR email ILIKE $${params.length})`);
+        conditions.push(`(name ILIKE $${params.length} OR email ILIKE $${params.length} OR phone ILIKE $${params.length})`);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -103,10 +103,10 @@ async function updateUser(req, res) {
         });
     }
 
-    if (!email || !email.trim()) {
+    if (!String(email || "").trim() && !String(phone || "").trim()) {
         return res.status(400).json({
             success: false,
-            message: "Email is required.",
+            message: "Enter an email or a mobile number.",
         });
     }
 
@@ -121,10 +121,10 @@ async function updateUser(req, res) {
         }
 
         const fields = ["name = $1", "email = $2"];
-        const params = [name.trim(), email.trim()];
+        const params = [name.trim(), String(email || "").trim().toLowerCase() || null];
 
         if (phone !== undefined) {
-            params.push(phone.trim() || null);
+            params.push(String(phone || "").trim() || null);
             fields.push(`phone = $${params.length}`);
         }
 
@@ -144,7 +144,7 @@ async function updateUser(req, res) {
         if (err.code === "23505") {
             return res.status(409).json({
                 success: false,
-                message: "A user with this email already exists.",
+                message: "A user with this email or mobile number already exists.",
             });
         }
         return res.status(500).json({
@@ -193,7 +193,7 @@ async function listDeletedUsers(req, res) {
 
     if (search) {
         params.push(`%${search}%`);
-        conditions.push(`(name ILIKE $${params.length} OR email ILIKE $${params.length})`);
+        conditions.push(`(name ILIKE $${params.length} OR email ILIKE $${params.length} OR phone ILIKE $${params.length})`);
     }
 
     const where = `WHERE ${conditions.join(" AND ")}`;

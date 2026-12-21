@@ -48,9 +48,10 @@ const RegisterScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // The phone and password fields sit low enough for the keyboard to cover.
+  // The phone, email and password fields sit low enough for the keyboard to cover.
   const {lift, focus} = useKeyboardLift();
   const phoneField = useRef<ViewInstance>(null);
+  const emailField = useRef<ViewInstance>(null);
   const passwordField = useRef<ViewInstance>(null);
 
   const validate = (): Record<string, string> => {
@@ -58,7 +59,7 @@ const RegisterScreen: React.FC = () => {
     if (name.trim().length < 2) {
       errors.name = t('Please enter your name.');
     }
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    if (email.trim() && !EMAIL_PATTERN.test(email.trim())) {
       errors.email = t('Enter a valid email address.');
     }
     const digits = digitCount(phone);
@@ -145,20 +146,6 @@ const RegisterScreen: React.FC = () => {
               returnKeyType="next"
             />
 
-            <FormField
-              label={t('Email')}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              error={fieldErrors.email}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              textContentType="emailAddress"
-              returnKeyType="next"
-            />
-
             <View ref={phoneField} collapsable={false}>
               <FormField
                 label={t('Phone number')}
@@ -180,6 +167,23 @@ const RegisterScreen: React.FC = () => {
         bare
       />
     }
+              />
+            </View>
+
+            <View ref={emailField} collapsable={false}>
+              <FormField
+                label={t('Email (optional)')}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@example.com"
+                error={fieldErrors.email}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                onFocus={() => focus(emailField.current)}
               />
             </View>
 

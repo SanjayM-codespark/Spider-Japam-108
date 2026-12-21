@@ -154,7 +154,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             />
 
             <FormField
-              label={t('Email')}
+              label={t('Email (optional)')}
               value={formData.email}
               onChangeText={val => onFieldChange({...formData, email: val})}
               placeholder="you@example.com"

@@ -27,6 +27,7 @@ type Props = NativeStackNavigationProp<RootStackParamList, 'Login'>;
 import {trialDaysLeft} from '../../services/trial';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+?[0-9()\-\s]+$/;
 
 const LoginScreen: React.FC = () => {
   const navigation = useNavigation<Props>();
@@ -53,8 +54,13 @@ const LoginScreen: React.FC = () => {
 
     // Validated here first so the common mistakes never reach the network.
     const nextErrors: Record<string, string> = {};
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      nextErrors.email = t('Enter a valid email address.');
+    const typed = email.trim();
+    const digits = typed.replace(/\D/g, '').length;
+    const valid = typed.includes('@')
+      ? EMAIL_PATTERN.test(typed)
+      : PHONE_PATTERN.test(typed) && digits >= 7 && digits <= 15;
+    if (!valid) {
+      nextErrors.email = t('Enter your email or phone number.');
     }
     if (!password) {
       nextErrors.password = t('Enter your password.');
@@ -122,16 +128,16 @@ const LoginScreen: React.FC = () => {
           ) : null}
 
           <FormField
-            label={t('Email')}
+            label={t('Email or phone number')}
             value={email}
             onChangeText={setEmail}
-            placeholder="you@example.com"
+            placeholder={t('Email or phone number')}
             error={fieldErrors.email}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
+            autoComplete="username"
+            textContentType="username"
             returnKeyType="next"
           />
 

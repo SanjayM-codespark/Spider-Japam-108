@@ -54,10 +54,6 @@ export const scrub = (value: unknown, depth = 0): unknown => {
   return copy;
 };
 
-/** The API path without the server address or the query string. */
-const pathOf = (url: string): string =>
-  url.replace(/^https?:\/\/[^/]+/, '').split('?')[0] || '/';
-
 /** What was sent: the query string and the JSON body. */
 const paramsOf = (url: string, init?: RequestInit): Record<string, unknown> => {
   const params: Record<string, unknown> = {};
@@ -106,7 +102,7 @@ export const loggedFetch = async (url: string, init?: RequestInit): Promise<Resp
   }
 
   const started = Date.now();
-  const name = `${(init?.method || 'GET').toUpperCase()} ${pathOf(url)}`;
+  const name = `${(init?.method || 'GET').toUpperCase()} ${url.split('?')[0]}`;
   const params = paramsOf(url, init);
 
   try {
