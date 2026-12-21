@@ -87,8 +87,8 @@ android {
         applicationId "com.spidernaamjap"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "1.0.3"
+        versionCode 7
+        versionName "1.0.4"
         // The backend runs on http://<LAN-IP>:5000 on the local network, so the
         // app has to be allowed to talk plain HTTP to reach it from a real device.
         manifestPlaceholders = [usesCleartextTraffic: "true"]

@@ -80,7 +80,7 @@ function ManageUsers({ plan = 'all', title }) {
                 </Button>
             ),
         },
-        { key: 'email', label: 'Email' },
+        { key: 'email', label: 'Email', render: (user) => user.email || '-' },
         { key: 'phone', label: 'Mobile' },
         {
             key: 'mantra_count',
@@ -190,7 +190,7 @@ function ManageUsers({ plan = 'all', title }) {
                         </div>
                         <div>
                             <strong>Email</strong>
-                            <span>{viewTarget.email}</span>
+                            <span>{viewTarget.email || '-'}</span>
                         </div>
                         <div>
                             <strong>Mobile</strong>
@@ -249,7 +249,7 @@ function ManageUsers({ plan = 'all', title }) {
                 {undoTarget && (
                     <p>
                         Are you sure you want to delete <strong>{undoTarget.name}</strong> (
-                        {undoTarget.email})? This action cannot be undone.
+                        {undoTarget.email || undoTarget.phone})? This action cannot be undone.
                     </p>
                 )}
             </Modal>
@@ -272,7 +272,7 @@ function ManageUsers({ plan = 'all', title }) {
                 {undoTarget && (
                     <p>
                         Are you sure you want to restore <strong>{undoTarget.name}</strong> (
-                        {undoTarget.email})? This will allow them to log in again.
+                        {undoTarget.email || undoTarget.phone})? This will allow them to log in again.
                     </p>
                 )}
             </Modal>

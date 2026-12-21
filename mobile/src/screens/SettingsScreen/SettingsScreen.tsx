@@ -281,8 +281,11 @@ const SettingsScreen: React.FC = () => {
     if (!editProfileForm.name.trim() || editProfileForm.name.trim().length < 2) {
       errors.name = t('Please enter your name (at least 2 characters).');
     }
-    if (!editProfileForm.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editProfileForm.email.trim())) {
+    if (editProfileForm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editProfileForm.email.trim())) {
       errors.email = t('Enter a valid email address.');
+    }
+    if (!editProfileForm.email.trim() && !editProfileForm.phone.trim()) {
+      errors.phone = t('Enter a valid phone number.');
     }
     if (editProfileForm.phone.trim() && (
       !/^\+?[0-9()\-\s]+$/.test(editProfileForm.phone.trim()) ||
@@ -574,7 +577,7 @@ const SettingsScreen: React.FC = () => {
             <>
           {renderSettingRow(
             user?.name || t('Signed in'),
-            user?.email,
+            user?.email || user?.phone || undefined,
             renderChevron(),
             openEditProfileModal,
           )}

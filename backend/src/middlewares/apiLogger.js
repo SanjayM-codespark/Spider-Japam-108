@@ -89,6 +89,16 @@ function pruneOldLogs() {
     }
 }
 
+/**
+ * The address the caller used, such as https://host/japam108/api/help. Behind a
+ * proxy the public scheme and host come in the X-Forwarded headers.
+ */
+function fullUrl(req) {
+    const protocol = (req.get("x-forwarded-proto") || req.protocol).split(",")[0].trim();
+    const host = (req.get("x-forwarded-host") || req.get("host") || "").split(",")[0].trim();
+    return `${protocol}://${host}${req.originalUrl || req.url}`;
+}
+
 /** Express middleware; mount it before the API routes. */
 function apiLogger(req, res, next) {
     // Only API calls; uploaded pictures and the admin panel's files are skipped.
@@ -117,7 +127,7 @@ function apiLogger(req, res, next) {
         const caller = req.admin || req.user;
         write({
             time: new Date(started).toISOString(),
-            api: `${req.method} ${(req.originalUrl || req.url).split("?")[0]}`,
+            api: `${req.method} ${fullUrl(req).split("?")[0]}`,
             params: {
                 query: Object.keys(req.query || {}).length ? cap(scrub(req.query)) : undefined,
                 body: req.body && Object.keys(req.body).length ? cap(scrub(req.body)) : undefined,
@@ -138,4 +148,4 @@ function apiLogger(req, res, next) {
 
 pruneOldLogs();
 
-module.exports = { apiLogger, scrub };
+module.exports = { apiLogger, scrub, fullUrl };

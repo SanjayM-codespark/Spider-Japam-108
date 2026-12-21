@@ -101,8 +101,8 @@ export async function loggedFetch(url, options) {
 
     const started = performance.now()
     const method = (options?.method || 'GET').toUpperCase()
-    const path = String(url).replace(/^https?:\/\/[^/]+/, '').split('?')[0]
-    const entry = { time: new Date().toISOString(), api: `${method} ${path}`, params: describeParams(String(url), options) }
+    const address = new URL(String(url), window.location.origin).href.split('?')[0]
+    const entry = { time: new Date().toISOString(), api: `${method} ${address}`, params: describeParams(String(url), options) }
 
     try {
         const response = await fetch(url, options)

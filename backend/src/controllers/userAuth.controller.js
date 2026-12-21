@@ -34,7 +34,7 @@ function digitCount(value) {
 // where two requests use the same details at once.
 async function register(req, res) {
     const name = String(req.body?.name || "").trim();
-    const email = normalizeEmail(req.body?.email);
+    const email = normalizeEmail(req.body?.email) || null;
     const phone = normalizePhone(req.body?.phone);
     const country_code = String(req.body?.country_code || "").trim();
     const password = String(req.body?.password || "");
@@ -43,7 +43,7 @@ async function register(req, res) {
     if (name.length < 2) {
         errors.name = "Please enter your name.";
     }
-    if (!EMAIL_PATTERN.test(email)) {
+    if (email && !EMAIL_PATTERN.test(email)) {
         errors.email = "Please enter a valid email address.";
     }
     if (!PHONE_FORMAT.test(phone) || digitCount(phone) < 7 || digitCount(phone) > 15) {
@@ -63,14 +63,16 @@ async function register(req, res) {
 
     try {
         const existing = await query(
-            "SELECT email, phone FROM users WHERE (email = $1 OR phone = $2) AND deleted_at IS NULL LIMIT 1",
-            [email, phone]
+            `SELECT email, phone FROM users
+             WHERE (LOWER(email) = $1 OR regexp_replace(phone, '\\D', '', 'g') = $2)
+               AND deleted_at IS NULL LIMIT 1`,
+            [email, phone.replace(/\D/g, "")]
         );
 
         if (existing.rowCount > 0) {
             const row = existing.rows[0];
             const duplicateEmail =
-                String(row.email || "").toLowerCase() === email;
+                Boolean(email) && String(row.email || "").toLowerCase() === email;
             return res.status(409).json({
                 success: false,
                 message: duplicateEmail
@@ -114,15 +116,21 @@ async function register(req, res) {
     }
 }
 
-// Logs an app account in. The response is intentionally identical for an
-// unknown email and a wrong password so it does not reveal which emails exist.
+// Logs an app account in with an email address or a phone number. The response
+// is intentionally identical for an unknown account and a wrong password so it
+// does not reveal which accounts exist.
 async function login(req, res) {
-    const email = normalizeEmail(req.body?.email);
+    // The app sends it as `email`, whichever of the two was typed.
+    const identifier = normalizeEmail(req.body?.identifier || req.body?.email);
     const password = String(req.body?.password || "");
+    const byEmail = identifier.includes("@");
+    const valid = byEmail
+        ? EMAIL_PATTERN.test(identifier)
+        : PHONE_FORMAT.test(identifier) && digitCount(identifier) >= 7 && digitCount(identifier) <= 15;
 
     const errors = {};
-    if (!EMAIL_PATTERN.test(email)) {
-        errors.email = "Please enter a valid email address.";
+    if (!valid) {
+        errors.email = "Please enter a valid email or phone number.";
     }
     if (!password) {
         errors.password = "Please enter your password.";
@@ -131,52 +139,41 @@ async function login(req, res) {
     if (Object.keys(errors).length > 0) {
         return res.status(400).json({
             success: false,
-            message: "Please enter your email and password.",
+            message: "Please enter your email or phone number and password.",
             errors,
         });
     }
 
+    const invalid = () =>
+        res.status(401).json({
+            success: false,
+            message: "Invalid login details.",
+        });
+
     try {
-        // First check if user exists (including deleted) to give specific error
-        const deletedCheck = await query(
-            `SELECT id, deleted_at, password_hash FROM users WHERE LOWER(email) = $1`,
-            [email]
+        // A phone number matches with or without its country code.
+        const found = await query(
+            `SELECT ${USER_COLUMNS}, password_hash, deleted_at
+             FROM users
+             WHERE ${byEmail
+                 ? "LOWER(email) = $1"
+                 : `regexp_replace(phone, '\\D', '', 'g') = $1
+                    OR regexp_replace(COALESCE(country_code, '') || phone, '\\D', '', 'g') = $1`}
+             ORDER BY id`,
+            [byEmail ? identifier : identifier.replace(/\D/g, "")]
         );
 
-        if (deletedCheck.rowCount === 0) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid email or password.",
-            });
-        }
+        if (found.rowCount === 0) return invalid();
 
-        const userRecord = deletedCheck.rows[0];
-
-        if (userRecord.deleted_at) {
+        const active = found.rows.filter((row) => !row.deleted_at);
+        if (active.length === 0) {
             return res.status(401).json({
                 success: false,
                 message: "Your account has been deleted. Please contact admin.",
             });
         }
 
-        // Now get full user data for login
-        const result = await query(
-            `SELECT ${USER_COLUMNS}, password_hash
-             FROM users
-             WHERE LOWER(email) = $1 AND deleted_at IS NULL`,
-            [email]
-        );
-
-        if (result.rowCount === 0) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid email or password.",
-            });
-        }
-
-        const user = result.rows[0];
-
-        if (!user.password_hash) {
+        if (active.every((row) => !row.password_hash)) {
             return res.status(401).json({
                 success: false,
                 message:
@@ -184,15 +181,19 @@ async function login(req, res) {
             });
         }
 
-        const matches = await bcrypt.compare(password, user.password_hash);
-        if (!matches) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid email or password.",
-            });
+        // The same digits can belong to numbers in two countries, so the
+        // password decides which one this is.
+        let user = null;
+        for (const row of active) {
+            if (row.password_hash && (await bcrypt.compare(password, row.password_hash))) {
+                user = row;
+                break;
+            }
         }
+        if (!user) return invalid();
 
         delete user.password_hash;
+        delete user.deleted_at;
         const token = signToken({ id: user.id, role: "user" });
 
         return res.json({
@@ -273,8 +274,11 @@ async function updateProfile(req, res) {
     if (!name || name.trim().length < 2) {
         errors.name = "Please enter your name.";
     }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (email?.trim() && !EMAIL_PATTERN.test(email.trim())) {
         errors.email = "Please enter a valid email address.";
+    }
+    if (!email?.trim() && !phone?.trim()) {
+        errors.phone = "Enter a phone number or an email address.";
     }
     if (phone && (!/^\+?[0-9()\-\s]+$/.test(phone.trim()) || phone.replace(/\D/g, "").length < 7 || phone.replace(/\D/g, "").length > 15)) {
         errors.phone = "Please enter a valid phone number.";
@@ -289,7 +293,7 @@ async function updateProfile(req, res) {
     }
 
     try {
-        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedEmail = normalizeEmail(email) || null;
         const normalizedPhone = phone ? phone.trim() : null;
         const normalizedCountryCode = country_code ? country_code.trim() : null;
 

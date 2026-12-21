@@ -12,7 +12,7 @@ const cors = require("cors");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const { logInfo, logError } = require("./utils/logger");
-const { apiLogger } = require("./middlewares/apiLogger");
+const { apiLogger, fullUrl } = require("./middlewares/apiLogger");
 const initDb = require("./config/initDb");
 const createDbStartup = require("./utils/dbStartup");
 const { query } = require("./config/db");
@@ -75,9 +75,10 @@ app.use(express.json());
 // (for example the login POST) actually reaches Node.
 app.use((req, res, next) => {
     const started = Date.now();
-    console.log(`[req] ${req.method} ${req.originalUrl}`);
+    const url = fullUrl(req);
+    console.log(`[req] ${req.method} ${url}`);
     res.on("finish", () => {
-        console.log(`[res] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - started}ms)`);
+        console.log(`[res] ${req.method} ${url} -> ${res.statusCode} (${Date.now() - started}ms)`);
     });
     next();
 });
