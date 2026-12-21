@@ -14,6 +14,10 @@
       "sha1": "84f16776e2099d3b57d8ed239b76e6fa3284b2e7"
     },
     {
+      "path": "src/assets/fonts/Montserrat-Italic.ttf",
+      "sha1": "1bf3238de347015f3c401470ab85f3d36d07a3b2"
+    },
+    {
       "path": "src/assets/fonts/Montserrat-Medium.ttf",
       "sha1": "77f3553415d858c653baea45aacab20196776334"
     },
@@ -26,8 +30,16 @@
       "sha1": "79f74616d68b87d6cf89798fe72259036326567a"
     },
     {
+      "path": "src/assets/japam108_logo_clear.png",
+      "sha1": "414c6eddc1642cfff21af629995ca3148d74ed9a"
+    },
+    {
       "path": "src/assets/japam108_logo.png",
       "sha1": "55f74ece22949d480aebf9bc9d2fb4e075ab3c14"
+    },
+    {
+      "path": "src/assets/library_flute.mp3",
+      "sha1": "b52df5d6e427830724557f4c0b525b8543036582"
     },
     {
       "path": "src/assets/meditation.mp3",
@@ -39,7 +51,7 @@
     },
     {
       "path": "src/assets/tap.wav",
-      "sha1": "bbc89b2e490208414bff4f75f5825398c2792f5f"
+      "sha1": "ea97b53cfd3ade7d308c328bd6a5097394201ff5"
     }
   ]
 }

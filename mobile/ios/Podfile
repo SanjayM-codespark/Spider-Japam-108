@@ -1,4 +1,7 @@
-﻿# Resolve react_native_pods.rb with node to allow for hoisting
+# The prebuilt React Native core fails to link with dynamic frameworks (needed by react-native-firebase)
+ENV['RCT_USE_PREBUILT_RNCORE'] ||= '0'
+
+# Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(
     "react-native/scripts/react_native_pods.rb",
@@ -8,7 +11,7 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
-linkage = ENV['USE_FRAMEWORKS']
+linkage = ENV['USE_FRAMEWORKS'] || 'dynamic' # react-native-firebase needs dynamic linkage
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
   use_frameworks! :linkage => linkage.to_sym
@@ -30,6 +33,14 @@ target 'Japam108' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # RNSound's podspec doesn't declare AVFoundation, which dynamic frameworks need to link
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'RNSound'
+      target.build_configurations.each do |config|
+        config.build_settings['OTHER_LDFLAGS'] = ['$(inherited)', '-framework', 'AVFoundation']
+      end
+    end
   end
 end
 
