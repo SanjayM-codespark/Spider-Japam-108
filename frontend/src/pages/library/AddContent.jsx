@@ -6,7 +6,7 @@ function AddContent() {
     const navigate = useNavigate()
 
     return (
-        <Card
+        <Card icon="fa-om"
             title="Add Sacred Content"
             subtitle="Create a new Sacred Library entry. Published entries appear in the app's Sacred Library under the category you choose."
         >

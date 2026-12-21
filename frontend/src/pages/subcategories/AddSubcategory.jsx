@@ -6,7 +6,7 @@ function AddSubcategory() {
     const navigate = useNavigate()
 
     return (
-        <Card title="Add Subcategory" subtitle="Group Sacred Library content under a subcategory">
+        <Card icon="fa-folder-tree" title="Add Subcategory" subtitle="Group Sacred Library content under a subcategory">
             <SubcategoryForm
                 submitLabel="Save"
                 onSaved={() => navigate('/admin/manage-subcategory')}

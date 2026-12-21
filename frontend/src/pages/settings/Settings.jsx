@@ -166,7 +166,7 @@ function Settings({ section = 'general' }) {
             : 'App name, store links, app configuration and email (SMTP)'
 
     return (
-        <Card
+        <Card icon="fa-screwdriver-wrench"
             title={title}
             subtitle={subtitle}
             actions={

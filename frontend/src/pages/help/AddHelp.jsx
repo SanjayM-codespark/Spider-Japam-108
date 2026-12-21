@@ -6,7 +6,7 @@ function AddHelp() {
     const navigate = useNavigate()
 
     return (
-        <Card title="Add Helps" subtitle="Create a new help article with an HTML rich text editor">
+        <Card icon="fa-life-ring" title="Add Helps" subtitle="Create a new help article with an HTML rich text editor">
             <HelpForm
                 submitLabel="Add help"
                 onSaved={() => navigate('/admin/manage-help')}

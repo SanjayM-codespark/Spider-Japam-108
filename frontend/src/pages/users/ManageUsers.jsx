@@ -123,7 +123,7 @@ function ManageUsers({ plan = 'all', title }) {
     ]
 
     return (
-        <Card
+        <Card icon="fa-user-group"
             title={title}
             subtitle={`${list.total} member(s) from the database`}
             actions={

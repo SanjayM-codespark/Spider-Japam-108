@@ -167,7 +167,7 @@ function ManageContent() {
     ]
 
     return (
-        <Card
+        <Card icon="fa-om"
             title="Manage Content"
             subtitle={`${list.total} content item(s) - Edit opens the full form, including meaning and lesson`}
             actions={

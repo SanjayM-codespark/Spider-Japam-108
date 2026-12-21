@@ -150,7 +150,7 @@ function ManageSubcategories() {
     ]
 
     return (
-        <Card
+        <Card icon="fa-folder-tree"
             title="Manage Subcategory"
             subtitle={`${list.total} subcategory(ies)`}
             actions={

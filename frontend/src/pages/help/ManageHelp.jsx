@@ -100,7 +100,7 @@ function ManageHelp() {
     ]
 
     return (
-        <Card
+        <Card icon="fa-life-ring"
             title="Helps"
             subtitle={`${list.total} help article(s) - click a title to view its content`}
             actions={

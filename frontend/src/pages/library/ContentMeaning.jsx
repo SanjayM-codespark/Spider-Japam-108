@@ -45,7 +45,7 @@ function ContentMeaningEditor({ id }) {
 
     if (loading) {
         return (
-            <Card title="Sacred Library">
+            <Card icon="fa-om" title="Sacred Library">
                 <div className="demo__flex">
                     <Spinner size="sm" /> Loading content...
                 </div>
@@ -55,7 +55,7 @@ function ContentMeaningEditor({ id }) {
 
     if (error || !item) {
         return (
-            <Card title="Sacred Library">
+            <Card icon="fa-om" title="Sacred Library">
                 <p role="alert" style={{ color: '#ef4444' }}>
                     {error}
                 </p>
@@ -70,7 +70,7 @@ function ContentMeaningEditor({ id }) {
     const hasMeaning = Boolean(item.meaning && item.meaning.trim())
 
     return (
-        <Card
+        <Card icon="fa-om"
             title={item.title}
             subtitle={hasMeaning
                 ? 'Edit the meaning of this entry'
@@ -105,7 +105,7 @@ function ContentMeaning() {
 
     if (!id) {
         return (
-            <Card title="Sacred Library">
+            <Card icon="fa-om" title="Sacred Library">
                 <p role="alert" style={{ color: '#ef4444' }}>
                     No content item was selected.
                 </p>

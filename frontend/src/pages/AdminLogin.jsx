@@ -6,6 +6,7 @@ import { API_URL } from '../api.js'
 import { loggedFetch } from '../apiLog.js'
 import logo from '../assets/japam108_logo.png'
 import './AdminLogin.css'
+import '../admin-theme.css'
 
 const LOGIN_URL = `${API_URL}/admin/login`
 

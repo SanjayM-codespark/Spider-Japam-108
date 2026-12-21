@@ -230,7 +230,7 @@ function PushNotifications() {
 
     return (
         <>
-            <Card title="Send a notification" subtitle="Goes to every phone with the app">
+            <Card icon="fa-paper-plane" title="Send a notification" subtitle="Goes to every phone with the app">
                 {!configured && (
                     <p className="demo__subtitle" role="alert" style={{ color: '#ef4444' }}>
                         Not set up yet: add the Firebase service account file on the server.
@@ -349,7 +349,7 @@ function PushNotifications() {
 
             <div className="demo__gap" />
 
-            <Card title="Sent notifications" subtitle={`${list.total} in total`}>
+            <Card icon="fa-clock-rotate-left" title="Sent notifications" subtitle={`${list.total} in total`}>
                 {list.error && (
                     <p className="demo__subtitle" role="alert">
                         {list.error}
