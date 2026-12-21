@@ -6,6 +6,7 @@
  * backend's response is narrowed to just those fields.
  */
 import {ApiError, apiPost, apiPut, apiRequest, apiDelete} from './api';
+import {t} from '../i18n';
 
 export interface AuthUser {
   id: number;
@@ -118,7 +119,7 @@ export const fetchCurrentUser = async (token: string): Promise<AuthUser> => {
   );
 
   if (!data.success || !data.user) {
-    throw new ApiError('server', data.message || 'Could not load your account.');
+    throw new ApiError('server', data.message || t('Could not load your account.'));
   }
 
   return data.user;
@@ -135,7 +136,7 @@ export const deleteAccount = async (token: string): Promise<void> => {
   );
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'Failed to delete account.');
+    throw new ApiError('server', data.message || t('Failed to delete account.'));
   }
 };
 

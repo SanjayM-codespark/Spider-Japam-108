@@ -14,6 +14,7 @@ import {
   subscribeToTopic,
 } from '@react-native-firebase/messaging';
 import {RootStackParamList} from '../navigation/types';
+import {requestReminder} from './reminderRequest';
 
 /**
  * Push notifications written in the admin panel, delivered by Firebase.
@@ -74,6 +75,10 @@ let pending: PushTarget | null = null;
 const listeners = new Set<() => void>();
 
 export const openFromNotification = (data: Data): void => {
+  if (data?.reminder === 'trial') {
+    requestReminder();
+    return;
+  }
   const target = parseTarget(data);
   if (target) {
     pending = target;
@@ -109,6 +114,19 @@ export const registerPushBackground = (): void => {
   try {
     // Android draws these itself; Firebase only wants a handler to exist.
     setBackgroundMessageHandler(getMessaging(), async () => {});
+  } catch {
+    // Firebase is not configured in this build.
+  }
+};
+
+/** A topic for this install alone, so one phone can be reminded. */
+export const subscribeDevice = (deviceId: string): void => {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+  const topic = `device-${deviceId.replace(/[^a-zA-Z0-9_.~-]/g, '-')}`;
+  try {
+    subscribeToTopic(getMessaging(), topic).catch(() => {});
   } catch {
     // Firebase is not configured in this build.
   }
@@ -155,6 +173,11 @@ export const startPush = (): (() => void) => {
     // is drawn here.
     stops.push(
       onMessage(messaging, async message => {
+        // With the app open the reminder is its own banner, not a notification.
+        if (message.data?.reminder === 'trial') {
+          requestReminder();
+          return;
+        }
         const {title, body, android} = message.notification ?? {};
         const picture = android?.imageUrl;
         await channel;

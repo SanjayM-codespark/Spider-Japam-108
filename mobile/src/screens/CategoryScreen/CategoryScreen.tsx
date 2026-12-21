@@ -29,6 +29,8 @@ import {
   fetchLibrarySubcategories,
 } from '../../services/library';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
+import {displayName, titleOf, noteOf} from '../../services/localized';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Category'>;
 
@@ -40,7 +42,7 @@ type SubcategoryTileProps = {
 
 const SubcategoryTile: React.FC<SubcategoryTileProps> = ({subcategory, subtitle, onPress}) => (
   <GoldTile
-    name={subcategory.name}
+    name={displayName(subcategory.name)}
     imageUrl={subcategory.image_url}
     letter={categoryInitial(subcategory)}
     subtitle={subtitle}
@@ -199,7 +201,7 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
       return subcategories;
     }
     const needle = term.toLowerCase();
-    return subcategories.filter(sub => (sub.name ?? '').toLowerCase().includes(needle));
+    return subcategories.filter(sub => `${sub.name} ${displayName(sub.name)}`.toLowerCase().includes(needle));
   }, [subcategories, term]);
 
   const visibleContents = useMemo(() => {
@@ -209,15 +211,17 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
     const needle = term.toLowerCase();
     return contents.filter(
       c =>
-        (c.title ?? '').toLowerCase().includes(needle) ||
-        (c.short_description ?? '').toLowerCase().includes(needle),
+        `${c.title} ${titleOf(c)}`.toLowerCase().includes(needle) ||
+        `${c.short_description ?? ''} ${noteOf(c, 'short_description')}`
+          .toLowerCase()
+          .includes(needle),
     );
   }, [contents, term]);
 
   if (loading) {
     return (
       <SafeAreaView style={s.screen} edges={['top']}>
-        <LibraryHeader title={categoryName} onBack={navigation.goBack} />
+        <LibraryHeader title={displayName(categoryName)} onBack={navigation.goBack} />
         <ActivityIndicator size="large" color={colors.primary} style={s.spinner} />
       </SafeAreaView>
     );
@@ -225,11 +229,11 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <LibraryHeader title={categoryName} onBack={navigation.goBack} />
+      <LibraryHeader title={displayName(categoryName)} onBack={navigation.goBack} />
       <LibrarySearchBar
         value={search}
         onChangeText={setSearch}
-        placeholder={`Search ${categoryName}`}
+        placeholder={t('Search {0}', [displayName(categoryName)])}
       />
 
       {error ? (
@@ -248,7 +252,7 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
           ListEmptyComponent={
             <CustomText color={colors.secondaryTextColor} style={s.empty}>
-              {term ? `Nothing matches "${term}".` : `${categoryName} has no subcategories yet.`}
+              {term ? t('Nothing matches "{0}".', [term]) : t('{0} has no subcategories yet.', [displayName(categoryName)])}
             </CustomText>
           }
           renderItem={({item}) => (
@@ -277,8 +281,8 @@ const CategoryScreen: React.FC<Props> = ({navigation, route}) => {
           ListEmptyComponent={
             <CustomText color={colors.secondaryTextColor}>
               {term
-                ? `Nothing in ${categoryName} matches "${term}".`
-                : `${categoryName} has nothing published yet.`}
+                ? t('Nothing in {0} matches "{1}".', [displayName(categoryName), term])
+                : t('{0} has nothing published yet.', [displayName(categoryName)])}
             </CustomText>
           }
           renderItem={({item}) => (

@@ -15,6 +15,7 @@ import {Linking, StyleSheet, Text, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 /** The inline styles a tag can carry, applied to the text it wraps. */
 interface InlineStyle {
@@ -298,7 +299,7 @@ const HtmlContent: React.FC<Props> = ({html}) => {
   if (!html.trim()) {
     return (
       <CustomText variant="body" color={colors.secondaryTextColor}>
-        This page is empty.
+        {t('This page is empty.')}
       </CustomText>
     );
   }

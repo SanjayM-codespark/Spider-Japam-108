@@ -1,4 +1,5 @@
 const { query } = require("../config/db");
+const { withScripts } = require("../utils/contentLanguages");
 
 /**
  * Public, unauthenticated read-only endpoints for the mobile app's Sacred
@@ -29,7 +30,11 @@ const CONTENT_SELECT = `
            sl.meaning,
            sl.source,
            sl.bead_count,
-           sl.is_default
+           sl.is_default,
+           sl.language,
+           sl.translations,
+           c.translations AS category_translations,
+           sc.translations AS subcategory_translations
     FROM sacred_library sl
     JOIN categories c ON c.id = sl.category_id
     LEFT JOIN subcategories sc ON sc.id = sl.subcategory_id
@@ -45,6 +50,21 @@ const escapeLike = (value) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 const isPositiveInt = (value) => /^\d+$/.test(String(value));
 
+// What a list shows of a reading. The full text of every language would make a
+// list many times larger.
+const LIST_FIELDS = ["title", "deity", "short_description"];
+
+/** A reading as a list carries it. */
+const listEntry = ({ translations, ...row }) => {
+    const shown = {};
+    for (const [language, entry] of Object.entries(withScripts({ ...row, translations }, ["title"]))) {
+        shown[language] = Object.fromEntries(
+            LIST_FIELDS.filter((field) => entry[field]).map((field) => [field, entry[field]]),
+        );
+    }
+    return { ...row, translations: shown };
+};
+
 /**
  * GET /api/library
  *
@@ -54,7 +74,7 @@ const isPositiveInt = (value) => /^\d+$/.test(String(value));
 const getLibrary = async (req, res) => {
     try {
         const categoriesResult = await query(
-            `SELECT c.id, c.name, c.description, c.icon, c.image_url,
+            `SELECT c.id, c.name, c.description, c.icon, c.image_url, c.translations,
                     (SELECT count(*)::int
                      FROM sacred_library sl
                      WHERE sl.category_id = c.id AND sl.status = 'published') AS content_count
@@ -81,7 +101,7 @@ const getLibrary = async (req, res) => {
                 `${CONTENT_SELECT} ORDER BY sl.id ASC LIMIT 1 OFFSET $1`,
                 [dayIndex % total],
             );
-            daily = dailyResult.rows[0] || null;
+            daily = dailyResult.rows[0] ? listEntry(dailyResult.rows[0]) : null;
         }
 
         return res.json({
@@ -150,7 +170,7 @@ const listContents = async (req, res) => {
             params,
         );
 
-        return res.json({ success: true, contents: result.rows });
+        return res.json({ success: true, contents: result.rows.map(listEntry) });
     } catch (err) {
         console.error("listContents error:", err.message);
         return res.status(500).json({ success: false, message: "Could not load the content list." });
@@ -172,18 +192,14 @@ const getContent = async (req, res) => {
     }
 
     try {
-        // Only the single reading carries the other languages; they would
-        // triple the size of a list.
-        const result = await query(
-            `${CONTENT_SELECT.replace("sl.id,", "sl.id, sl.language, sl.translations,")} AND sl.id = $1`,
-            [Number(id)],
-        );
+        const result = await query(`${CONTENT_SELECT} AND sl.id = $1`, [Number(id)]);
 
         if (!result.rows.length) {
             return res.status(404).json({ success: false, message: "Content not found." });
         }
 
-        return res.json({ success: true, content: result.rows[0] });
+        const row = result.rows[0];
+        return res.json({ success: true, content: { ...row, translations: withScripts(row) } });
     } catch (err) {
         console.error("getContent error:", err.message);
         return res.status(500).json({ success: false, message: "Could not load this content item." });
@@ -206,7 +222,8 @@ const listSubcategories = async (req, res) => {
 
     try {
         const result = await query(
-            `SELECT s.id, s.category_id, s.name, s.description, s.icon, s.image_url
+            `SELECT s.id, s.category_id, s.name, s.description, s.icon, s.image_url, s.translations,
+                    c.name AS category_name, c.translations AS category_translations
              FROM subcategories s
              JOIN categories c ON c.id = s.category_id
              WHERE s.category_id = $1

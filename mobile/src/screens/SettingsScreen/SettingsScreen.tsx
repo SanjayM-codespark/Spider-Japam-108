@@ -16,7 +16,6 @@ import CustomText from '../../components/CustomText/CustomText';
 import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import {ConfirmModal, EditProfileModal, ChangePasswordSheet} from '../../components';
 import {useTheme} from '../../context/ThemeContext';
-import {useSettings} from '../../context/SettingsContext';
 import {useAuth} from '../../context/AuthContext';
 import {useToast} from '../../context/ToastContext';
 import {Fonts} from '../../theme/fonts';
@@ -29,6 +28,7 @@ import {
   getSelectedNaam,
   resetDailyCount,
   Naam,
+  setSetting,
 } from '../../database/database';
 import {AddLogSheet, CalendarSheet} from '../CounterScreen/CounterScreen';
 import NaamJapRemindersSheet from '../../components/NaamJapRemindersSheet/NaamJapRemindersSheet';
@@ -37,6 +37,12 @@ import {RootStackParamList} from '../../navigation/types';
 import {errorMessage, fetchAppSettings} from '../../services/api';
 import {HelpSummary, fetchHelps} from '../../services/help';
 import {FALLBACK_APP_NAME} from '../../config/appLinks';
+import {t, APP_LANGUAGES, AppLanguage} from '../../i18n';
+import {useSettings} from '../../context/SettingsContext';
+import LanguageSheet from '../../components/LanguageSheet/LanguageSheet';
+import {READING_LANGUAGES} from '../../services/readingLanguage';
+import {helpText} from '../../services/localized';
+import {trialDaysLeft} from '../../services/trial';
 
 type SettingsNavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -44,6 +50,7 @@ const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<SettingsNavProp>();
   const {isDark, colors, setTheme} = useTheme();
   const {settings, set} = useSettings();
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const tabBarSpace = useTabBarSpace();
   const {user, signOut, deleteAccount, updateProfile} = useAuth();
   const {showToast} = useToast();
@@ -77,6 +84,13 @@ const SettingsScreen: React.FC = () => {
   const [appName, setAppName] = useState(FALLBACK_APP_NAME);
   const [helps, setHelps] = useState<HelpSummary[]>([]);
   const [helpsError, setHelpsError] = useState('');
+  const [daysLeft, setDaysLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      trialDaysLeft().then(setDaysLeft);
+    }
+  }, [user]);
 
   useEffect(() => {
     let active = true;
@@ -150,8 +164,8 @@ const SettingsScreen: React.FC = () => {
       resetDailyCount(calendarSelected).then(() => {
         setCalendarOpen(false);
         Alert.alert(
-          'Reset Complete',
-          'Your count for the selected date has been reset to zero.',
+          t('Reset Complete'),
+          t('Your count for the selected date has been reset to zero.'),
           undefined,
           {cancelable: true},
         );
@@ -173,8 +187,8 @@ const SettingsScreen: React.FC = () => {
       addNaamLog(selectedNaam.id, formatDateKey(logDate), count).then(() => {
         setAddLogSheetOpen(false);
         Alert.alert(
-          'Log Added',
-          'Your mantra log has been saved.',
+          t('Log Added'),
+          t('Your mantra log has been saved.'),
           undefined,
           {cancelable: true},
         );
@@ -228,7 +242,7 @@ const SettingsScreen: React.FC = () => {
   const handleLogoutConfirm = () => {
     closeLogoutModal();
     signOut();
-    showToast('Logged out successfully', 'success');
+    showToast(t('Logged out successfully'), 'success');
   };
 
   const openDeleteAccountModal = () => setDeleteAccountModalVisible(true);
@@ -238,9 +252,9 @@ const SettingsScreen: React.FC = () => {
     closeDeleteAccountModal();
     try {
       await deleteAccount();
-      showToast('Account deleted successfully', 'success');
+      showToast(t('Account deleted successfully'), 'success');
     } catch (err) {
-      showToast('Failed to delete account. Please try again.', 'error');
+      showToast(t('Failed to delete account. Please try again.'), 'error');
     }
   };
 
@@ -265,20 +279,20 @@ const SettingsScreen: React.FC = () => {
     // Basic validation
     const errors: Record<string, string> = {};
     if (!editProfileForm.name.trim() || editProfileForm.name.trim().length < 2) {
-      errors.name = 'Please enter your name (at least 2 characters).';
+      errors.name = t('Please enter your name (at least 2 characters).');
     }
     if (!editProfileForm.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editProfileForm.email.trim())) {
-      errors.email = 'Enter a valid email address.';
+      errors.email = t('Enter a valid email address.');
     }
     if (editProfileForm.phone.trim() && (
       !/^\+?[0-9()\-\s]+$/.test(editProfileForm.phone.trim()) ||
       editProfileForm.phone.replace(/\D/g, '').length < 7 ||
       editProfileForm.phone.replace(/\D/g, '').length > 15
     )) {
-      errors.phone = 'Enter a valid phone number.';
+      errors.phone = t('Enter a valid phone number.');
     }
     if (!editProfileForm.country_code.trim()) {
-      errors.country_code = 'Select a country code.';
+      errors.country_code = t('Select a country code.');
     }
 
     setEditProfileErrors(errors);
@@ -296,7 +310,7 @@ const SettingsScreen: React.FC = () => {
         country_code: editProfileForm.country_code.trim(),
       });
       closeEditProfileModal();
-      showToast('Profile updated successfully', 'success');
+      showToast(t('Profile updated successfully'), 'success');
     } catch (err) {
       // Handle field errors from API
       if (err && typeof err === 'object' && 'errors' in err) {
@@ -304,7 +318,7 @@ const SettingsScreen: React.FC = () => {
       } else if (err instanceof Error) {
         showToast(err.message, 'error');
       } else {
-        showToast('Failed to update profile. Please try again.', 'error');
+        showToast(t('Failed to update profile. Please try again.'), 'error');
       }
     } finally {
       setEditProfileLoading(false);
@@ -346,6 +360,14 @@ const SettingsScreen: React.FC = () => {
     </TouchableOpacity>
   );
 
+  const changeLanguage = (language: AppLanguage) => {
+    // The library opens readings in the same language, where it has that one.
+    if (READING_LANGUAGES.some(reading => reading.code === language)) {
+      setSetting('reading_language', language);
+    }
+    set('language', language);
+  };
+
   const renderChevron = () => (
     <InlineIcon name="keyboardArrowRight" size={22} color={colors.secondaryTextColor} />
   );
@@ -370,7 +392,7 @@ const SettingsScreen: React.FC = () => {
     <SafeAreaView style={s.safeArea} edges={['top']}>
       <View style={s.header}>
         <CustomText variant="heading" color={colors.heading} style={s.title}>
-          Settings
+          {t('Settings')}
         </CustomText>
         <Lotus width={36} />
       </View>
@@ -380,45 +402,45 @@ const SettingsScreen: React.FC = () => {
         contentContainerStyle={[s.scrollContent, {paddingBottom: tabBarSpace + 24}]}
         showsVerticalScrollIndicator={false}>
         {/* Chanting Settings */}
-        {renderSectionHeader('Chanting Settings')}
+        {renderSectionHeader(t('Chanting Settings'))}
         <View style={s.sectionCard}>
           {renderSettingRow(
-            'Mantra Preferences',
-            'Set your preferred mantra and target count',
+            t('Mantra Preferences'),
+            t('Set your preferred mantra and target count'),
             renderChevron(),
             () => navigation.navigate('NaamPreferences'),
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Mantra Logs',
-            'View and manage your chanting history',
+            t('Mantra Logs'),
+            t('View and manage your chanting history'),
             renderChevron(),
             openAddLogSheet,
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Reset Count',
-            'Set your current mantra count back to zero',
+            t('Reset Count'),
+            t('Set your current mantra count back to zero'),
               <CustomText variant="body" color={colors.primary}>
-                Reset
+                {t('Reset')}
               </CustomText>,
             openCalendar,
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Saved',
-            'Readings saved from the Sacred Library',
+            t('Saved'),
+            t('Readings saved from the Sacred Library'),
             renderChevron(),
             () => navigation.navigate('Saved'),
           )}
         </View>
 
         {/* Notification & Reminders */}
-        {renderSectionHeader('Notifications & Reminders')}
+        {renderSectionHeader(t('Notifications & Reminders'))}
         <View style={s.sectionCard}>
           {renderSettingRow(
-            'Mantra Reminders',
-            'Get reminded to complete your daily chanting',
+            t('Mantra Reminders'),
+            t('Get reminded to complete your daily chanting'),
             undefined,
             () => setRemindersSheetOpen(true),
           )}
@@ -436,22 +458,25 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Preferences */}
-        {renderSectionHeader('Preferences')}
+        {renderSectionHeader(t('Preferences'))}
         <View style={s.sectionCard}>
           {renderSettingRow(
-            'Dark Mode',
-            'Switch between dark and light theme',
-            renderSwitch('Dark Mode', isDark, setTheme),
+            t('Dark Mode'),
+            t('Switch between dark and light theme'),
+            renderSwitch(t('Dark Mode'), isDark, setTheme),
             () => setTheme(!isDark),
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Sacred Library Music',
-            'Flute music while you are in the library',
-            renderSwitch('Sacred Library Music', settings.libraryMusic, on =>
-              set('libraryMusic', on),
-            ),
-            () => set('libraryMusic', !settings.libraryMusic),
+            t('Language'),
+            t('Choose the app language'),
+            <View style={s.languageValue}>
+              <CustomText variant="body" color={colors.primary} style={s.languageName}>
+                {APP_LANGUAGES.find(({code}) => code === settings.language)?.label}
+              </CustomText>
+              {renderChevron()}
+            </View>,
+            () => setLanguageSheetOpen(true),
           )}
           {/* <View style={s.separator} />
           {renderSettingRow(
@@ -486,7 +511,7 @@ const SettingsScreen: React.FC = () => {
 
         {/* Share. "Write Your Feedback" and "Support" are hidden until they
             do more than say "coming soon". */}
-        {renderSectionHeader('Share')}
+        {renderSectionHeader(t('Share'))}
         <View style={s.sectionCard}>
           {/* {renderSettingRow(
             'Write Your Feedback',
@@ -496,8 +521,8 @@ const SettingsScreen: React.FC = () => {
           )}
           <View style={s.separator} /> */}
           {renderSettingRow(
-            'Invite Friends',
-            'Share this app with your loved ones',
+            t('Invite Friends'),
+            t('Share this app with your loved ones'),
             renderChevron(),
             handleInvite,
           )}
@@ -511,7 +536,7 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* About & Legal */}
-        {renderSectionHeader('About & Legal')}
+        {renderSectionHeader(t('About & Legal'))}
         <View style={s.sectionCard}>
           {/* {renderSettingRow(
             `About ${appName}`,
@@ -523,10 +548,10 @@ const SettingsScreen: React.FC = () => {
             <React.Fragment key={help.id}>
               {index > 0 && <View style={s.separator} />}
               {renderSettingRow(
-                help.title,
+                helpText(help, 'title'),
                 undefined,
                 renderChevron(),
-                () => navigation.navigate('Help', {helpId: help.id, title: help.title}),
+                () => navigation.navigate('Help', {helpId: help.id, title: helpText(help, 'title')}),
               )}
             </React.Fragment>
           ))}
@@ -543,38 +568,51 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Account */}
-        {renderSectionHeader('Account')}
+        {renderSectionHeader(t('Account'))}
         <View style={s.sectionCard}>
+          {user ? (
+            <>
           {renderSettingRow(
-            user?.name || 'Signed in',
+            user?.name || t('Signed in'),
             user?.email,
             renderChevron(),
             openEditProfileModal,
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Change Password',
-            'Update your account password',
+            t('Change Password'),
+            t('Update your account password'),
             renderChevron(),
             () => setChangePasswordSheetOpen(true),
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Log out',
-            'Sign out of your account',
+            t('Log out'),
+            t('Sign out of your account'),
             <CustomText variant="body" color={colors.error}>
-              Log out
+              {t('Log out')}
             </CustomText>,
             openLogoutModal,
           )}
           <View style={s.separator} />
           {renderSettingRow(
-            'Delete Account',
-            'Permanently delete your account and all data',
+            t('Delete Account'),
+            t('Permanently delete your account and all data'),
             <CustomText variant="body" color={colors.error}>
-              Delete Account
+              {t('Delete Account')}
             </CustomText>,
             openDeleteAccountModal,
+          )}
+            </>
+          ) : (
+            renderSettingRow(
+              t('Log In'),
+              daysLeft === null
+                ? undefined
+                : t('{0} days of free use left', [daysLeft]),
+              renderChevron(),
+              () => navigation.navigate('Login'),
+            )
           )}
         </View>
       </ScrollView>
@@ -599,24 +637,30 @@ const SettingsScreen: React.FC = () => {
         visible={remindersSheetOpen}
         onClose={() => setRemindersSheetOpen(false)}
       />
+      <LanguageSheet
+        visible={languageSheetOpen}
+        value={settings.language}
+        onSelect={changeLanguage}
+        onClose={() => setLanguageSheetOpen(false)}
+      />
       <InviteFriendsSheet
         visible={inviteSheetOpen}
         onClose={() => setInviteSheetOpen(false)}
       />
       <ConfirmModal
         visible={logoutModalVisible}
-        title="Log out"
-        message="You will need to sign in again to use the app."
-        confirmText="Log out"
+        title={t('Log out')}
+        message={t('You will need to sign in again to use the app.')}
+        confirmText={t('Log out')}
         onConfirm={handleLogoutConfirm}
         onCancel={closeLogoutModal}
       />
       <ConfirmModal
         visible={deleteAccountModalVisible}
-        title="Delete Account"
-        message="This will permanently delete your account and all your data. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={t('Delete Account')}
+        message={t('This will permanently delete your account and all your data. This action cannot be undone.')}
+        confirmText={t('Delete')}
+        cancelText={t('Cancel')}
         onConfirm={handleDeleteAccountConfirm}
         onCancel={closeDeleteAccountModal}
       />
@@ -633,7 +677,7 @@ const SettingsScreen: React.FC = () => {
       <ChangePasswordSheet
         visible={changePasswordSheetOpen}
         onClose={() => setChangePasswordSheetOpen(false)}
-        onSuccess={() => showToast('Password changed successfully', 'success')}
+        onSuccess={() => showToast(t('Password changed successfully'), 'success')}
       />
     </SafeAreaView>
   );
@@ -641,6 +685,14 @@ const SettingsScreen: React.FC = () => {
 
 const styles = (colors: import('../../theme/colors').ThemeColors) =>
   StyleSheet.create({
+    languageValue: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    languageName: {
+      fontFamily: Fonts.semiBold,
+    },
     safeArea: {
       flex: 1,
       backgroundColor: colors.background,
@@ -655,7 +707,8 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     },
     title: {
       fontFamily: Fonts.bold,
-      fontSize: 28,
+      fontSize: 25,
+      lineHeight: 34,
     },
     scrollView: {
       flex: 1,

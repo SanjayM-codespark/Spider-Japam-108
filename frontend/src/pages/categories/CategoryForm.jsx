@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, FormField, Input, Select, Textarea } from '../../components/ui/index.js'
 import { apiFetch, assetUrl } from '../../api.js'
+import NameTranslations from '../../components/translations/NameTranslations.jsx'
 import { ACCEPTED_IMAGE_TYPES, CATEGORY_STATUSES, MAX_IMAGE_BYTES } from './constants.js'
 
 /**
@@ -27,6 +28,7 @@ function CategoryForm({ initial = null, onSaved, onCancel, submitLabel = 'Save' 
     const [name, setName] = useState(initial?.name || '')
     const [description, setDescription] = useState(initial?.description || '')
     const icon = initial?.icon || ''
+    const [translations, setTranslations] = useState(initial?.translations || {})
     const [status, setStatus] = useState(initial?.status || 'active')
 
     const [imageUrl, setImageUrl] = useState(initial?.image_url || '')
@@ -134,6 +136,7 @@ function CategoryForm({ initial = null, onSaved, onCancel, submitLabel = 'Save' 
                     description: description.trim(),
                     icon: icon.trim(),
                     status,
+                    translations,
                 }),
             })
             const data = await response.json()
@@ -196,6 +199,8 @@ function CategoryForm({ initial = null, onSaved, onCancel, submitLabel = 'Save' 
                         rows={3}
                     />
                 </FormField>
+
+                <NameTranslations idPrefix="category-name" value={translations} onChange={setTranslations} />
 
                 <FormField
                     label="Image"

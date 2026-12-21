@@ -4,6 +4,7 @@ import {
   FlatList,
   RefreshControl,
   StyleSheet,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -12,8 +13,10 @@ import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import CustomText from '../../components/CustomText/CustomText';
 import GoldTile from '../../components/GoldTile/GoldTile';
+import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import LibrarySearchBar from '../../components/LibrarySearchBar/LibrarySearchBar';
 import {Lotus} from '../../components/GoldDecor/GoldDecor';
+import {useSettings} from '../../context/SettingsContext';
 import {useTheme} from '../../context/ThemeContext';
 import {
   LibraryCategory,
@@ -28,6 +31,8 @@ import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
 import {Fonts} from '../../theme/fonts';
 import {GoldPalette, goldPalette} from '../../theme/gold';
+import {t} from '../../i18n';
+import {displayName} from '../../services/localized';
 
 type CategoryTileProps = {
   category: LibraryCategory;
@@ -42,7 +47,7 @@ type CategoryTileProps = {
  */
 export const CategoryTile: React.FC<CategoryTileProps> = ({category, count, onPress}) => (
   <GoldTile
-    name={category.name}
+    name={displayName(category.name)}
     imageUrl={category.image_url}
     letter={categoryInitial(category)}
     subtitle={countLabel(category.name, count ?? category.content_count)}
@@ -68,6 +73,8 @@ const SacredLibraryScreen: React.FC = () => {
   const palette = goldPalette(isDark, colors);
   const s = styles(palette);
   const tabBarSpace = useTabBarSpace();
+  const {settings, set} = useSettings();
+  const musicOn = settings.libraryMusic;
 
   const [categories, setCategories] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
@@ -112,7 +119,7 @@ const SacredLibraryScreen: React.FC = () => {
       return categories;
     }
     const needle = term.toLowerCase();
-    return categories.filter(category => (category.name ?? '').toLowerCase().includes(needle));
+    return categories.filter(category => `${category.name} ${displayName(category.name)}`.toLowerCase().includes(needle));
   }, [categories, term]);
 
   const openCategory = useCallback(
@@ -145,15 +152,29 @@ const SacredLibraryScreen: React.FC = () => {
     <SafeAreaView style={s.screen} edges={['top']}>
       <View style={s.titleRow}>
         <CustomText color={palette.title} style={s.title} numberOfLines={1}>
-          Sacred Library
+          {t('Sacred Library')}
         </CustomText>
         <Lotus width={40} />
+        <TouchableOpacity
+          style={[s.musicButton, musicOn && s.musicButtonOn]}
+          onPress={() => set('libraryMusic', !musicOn)}
+          activeOpacity={0.7}
+          hitSlop={8}
+          accessibilityRole="switch"
+          accessibilityState={{checked: musicOn}}
+          accessibilityLabel={t('Sacred Library music')}>
+          <InlineIcon
+            name={musicOn ? 'musicOn' : 'musicOff'}
+            size={18}
+            color={musicOn ? '#FFF8EB' : palette.accent}
+          />
+        </TouchableOpacity>
       </View>
 
       <LibrarySearchBar
         value={search}
         onChangeText={setSearch}
-        placeholder="Search categories"
+        placeholder={t('Search categories')}
       />
 
       {error ? (
@@ -179,12 +200,12 @@ const SacredLibraryScreen: React.FC = () => {
         }
         ListHeaderComponent={
           <CustomText color={palette.text} style={s.section}>
-            {term ? 'Matching categories' : 'Categories'}
+            {term ? t('Matching categories') : t('Categories')}
           </CustomText>
         }
         ListEmptyComponent={
           <CustomText variant="body" color={palette.muted} style={s.gridEmpty}>
-            {term ? `No categories match "${term}".` : 'No categories are available yet.'}
+            {term ? t('No categories match "{0}".', [term]) : t('No categories are available yet.')}
           </CustomText>
         }
       />
@@ -208,9 +229,23 @@ const styles = (palette: GoldPalette) =>
     },
     title: {
       flexShrink: 1,
-      fontSize: 30,
-      lineHeight: 40,
+      fontSize: 25,
+      lineHeight: 34,
       fontFamily: Fonts.bold,
+    },
+    // Top right: filled while the music is on, outlined while it is off.
+    musicButton: {
+      marginLeft: 'auto',
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: palette.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    musicButtonOn: {
+      backgroundColor: palette.accent,
     },
     error: {
       marginHorizontal: 20,

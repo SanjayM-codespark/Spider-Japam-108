@@ -34,6 +34,7 @@ import {
   UserNaam,
 } from '../../services/api';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
 
 type Props = NativeStackNavigationProp<RootStackParamList, 'NaamPreferences'>;
 
@@ -200,7 +201,7 @@ const NaamPreferencesScreen: React.FC = () => {
             <CustomText
               variant="caption"
               color={isSelected ? colors.background : colors.secondaryTextColor}>
-              BEADS
+              {t('BEADS')}
             </CustomText>
           </View>
 
@@ -213,22 +214,22 @@ const NaamPreferencesScreen: React.FC = () => {
               {naam.name}
             </CustomText>
             <CustomText variant="caption" color={colors.secondaryTextColor}>
-              1 mala = {naam.bead_count} beads
+              {t('1 mala =')} {naam.bead_count} {t('beads')}
             </CustomText>
 
             {isSelected ? (
               <View style={s.selectedPill}>
                 <CustomText variant="caption" color={colors.background} style={s.pillText}>
-                  Selected
+                  {t('Selected')}
                 </CustomText>
               </View>
             ) : isAdmin ? (
               <CustomText variant="caption" color={colors.heading} style={s.tag}>
-                From admin
+                {t('From admin')}
               </CustomText>
             ) : isUserNaam ? (
               <CustomText variant="caption" color={colors.primary} style={s.tag}>
-                Your custom mantra
+                {t('Your custom mantra')}
               </CustomText>
             ) : null}
           </View>
@@ -245,7 +246,7 @@ const NaamPreferencesScreen: React.FC = () => {
                   style={({pressed}) => [s.iconButton, pressed && s.iconButtonPressed]}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit ${naam.name}`}>
+                  accessibilityLabel={t('Edit {0}', [naam.name])}>
                   <InlineIcon name="edit" size={18} color={colors.secondaryTextColor} />
                 </Pressable>
                 {isUserNaam && naam.is_default !== 1 && (
@@ -254,7 +255,7 @@ const NaamPreferencesScreen: React.FC = () => {
                     style={({pressed}) => [s.iconButton, pressed && s.iconButtonPressed]}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Set ${naam.name} as default`}>
+                    accessibilityLabel={t('Set {0} as default', [naam.name])}>
                     <InlineIcon name="star" size={18} color={colors.primary} />
                   </Pressable>
                 )}
@@ -263,7 +264,7 @@ const NaamPreferencesScreen: React.FC = () => {
                   style={({pressed}) => [s.iconButton, pressed && s.iconButtonPressed]}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={`Delete ${naam.name}`}>
+                  accessibilityLabel={t('Delete {0}', [naam.name])}>
                   <InlineIcon name="trash" size={18} color={colors.error} />
                 </Pressable>
               </View>
@@ -283,7 +284,7 @@ const NaamPreferencesScreen: React.FC = () => {
               return (
                 <View key={goal.label} style={s.goal}>
                   <CustomText variant="caption" color={colors.secondaryTextColor}>
-                    {goal.label}
+                    {t(goal.label)}
                   </CustomText>
                   <CustomText variant="body" color={colors.primaryTextColor} style={s.goalValue}>
                     {value > 0 ? `${value}m` : '-'}
@@ -306,15 +307,18 @@ const NaamPreferencesScreen: React.FC = () => {
           pushed off the right edge, where Android clips it.
         */}
         <View style={s.headerBar}>
-          <LibraryHeader title="Mantra Preferences" onBack={navigation.goBack} />
+          <LibraryHeader title={t('Mantra Preferences')} onBack={navigation.goBack} />
         </View>
-        <Pressable
-          style={({pressed}) => [s.addButton, pressed && s.addButtonPressed]}
-          onPress={handleAdd}
-          accessibilityRole="button"
-          accessibilityLabel="Add a mantra">
-          <InlineIcon name="plus" size={28} color={colors.primary} />
-        </Pressable>
+        {/* Adding a mantra needs an account. */}
+        {token ? (
+          <Pressable
+            style={({pressed}) => [s.addButton, pressed && s.addButtonPressed]}
+            onPress={handleAdd}
+            accessibilityRole="button"
+            accessibilityLabel={t('Add a mantra')}>
+            <InlineIcon name="plus" size={28} color={colors.primary} />
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView
@@ -334,14 +338,15 @@ const NaamPreferencesScreen: React.FC = () => {
               <InlineIcon name="bead" size={28} color={colors.secondaryTextColor} />
             </View>
             <CustomText variant="subheading" color={colors.primaryTextColor}>
-              No mantras yet
+              {t('No mantras yet')}
             </CustomText>
             <CustomText
               variant="body"
               color={colors.secondaryTextColor}
               style={s.emptyText}>
-              Tap the + button to add your first mantra, or pull down to sync them from
-              the admin panel.
+              {token
+                ? t('Tap the + button to add your first mantra, or pull down to sync them from the admin panel.')
+                : t('Pull down to sync mantras from the admin panel.')}
             </CustomText>
           </View>
         ) : (
@@ -373,21 +378,21 @@ const NaamPreferencesScreen: React.FC = () => {
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={cancelDelete}
-            accessibilityLabel="Close popup"
+            accessibilityLabel={t('Close popup')}
           />
           <View style={s.modalCard}>
             <View style={s.modalIcon}>
               <InlineIcon name="trash" size={20} color={colors.error} />
             </View>
             <CustomText variant="subheading" color={colors.primaryTextColor}>
-              Delete Mantra
+              {t('Delete Mantra')}
             </CustomText>
             <CustomText
               variant="body"
               color={colors.secondaryTextColor}
               style={s.modalMessage}>
-              "{deleteNaamTarget?.name}" will be removed from this phone. Your
-              chanting history for it goes with it.
+              "{deleteNaamTarget?.name}"{' '}
+              {t('will be removed from this phone. Your chanting history for it goes with it.')}
             </CustomText>
             <View style={s.modalActions}>
               <Pressable
@@ -395,7 +400,7 @@ const NaamPreferencesScreen: React.FC = () => {
                 onPress={cancelDelete}
                 accessibilityRole="button">
                 <CustomText variant="body" color={colors.primaryTextColor}>
-                  Cancel
+                  {t('Cancel')}
                 </CustomText>
               </Pressable>
               <Pressable
@@ -407,7 +412,7 @@ const NaamPreferencesScreen: React.FC = () => {
                 onPress={confirmDelete}
                 accessibilityRole="button">
                 <CustomText variant="body" color={colors.background}>
-                  Delete
+                  {t('Delete')}
                 </CustomText>
               </Pressable>
             </View>

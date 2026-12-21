@@ -16,6 +16,7 @@ import type {ThemeColors} from '../../theme/colors';
 import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 interface SelectOption {
   value: string;
@@ -36,7 +37,7 @@ export const Select: React.FC<SelectProps> = ({
   value,
   onChange,
   options,
-  placeholder = 'Select an option',
+  placeholder = t('Select an option'),
   label,
   disabled = false,
   error,
@@ -86,7 +87,7 @@ export const Select: React.FC<SelectProps> = ({
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <CustomText variant="subheading" style={styles.modalTitle}>
-                {label || 'Select'}
+                {label || t('Select')}
               </CustomText>
               <Pressable onPress={() => setShowModal(false)} hitSlop={10}>
                 <InlineIcon name="close" size={24} color={colors.secondaryTextColor} />

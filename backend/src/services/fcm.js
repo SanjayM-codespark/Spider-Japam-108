@@ -9,7 +9,8 @@ const jwt = require("jsonwebtoken");
  * Firebase console > Project settings > Service accounts. The file is a secret:
  * it lives on the server only and is never committed.
  *
- * Every phone subscribes to one topic, so the server holds no device tokens.
+ * Every phone subscribes to a shared topic and to one of its own, so the server
+ * holds no push tokens.
  */
 
 const TOPIC = "all-users";
@@ -74,7 +75,7 @@ const accessToken = async (key) => {
 /**
  * @param {{title: string, body: string, imageUrl?: string, data?: object}} message
  */
-const sendToAll = async ({ title, body, imageUrl, data = {} }) => {
+const send = async (topic, { title, body, imageUrl, data = {} }) => {
     const key = readKey();
     if (!key) {
         throw new Error("Push notifications are not set up on this server.");
@@ -91,7 +92,7 @@ const sendToAll = async ({ title, body, imageUrl, data = {} }) => {
             },
             body: JSON.stringify({
                 message: {
-                    topic: TOPIC,
+                    topic,
                     notification: { title, body, ...(imageUrl && { image: imageUrl }) },
                     // FCM only carries strings here.
                     data: Object.fromEntries(
@@ -113,4 +114,10 @@ const sendToAll = async ({ title, body, imageUrl, data = {} }) => {
     }
 };
 
-module.exports = { isConfigured, sendToAll, TOPIC };
+const sendToAll = (message) => send(TOPIC, message);
+
+/** One install, which subscribes to a topic of its own. The app builds the same name. */
+const sendToDevice = (deviceId, message) =>
+    send(`device-${deviceId.replace(/[^a-zA-Z0-9_.~-]/g, "-")}`, message);
+
+module.exports = { isConfigured, sendToAll, sendToDevice, TOPIC };

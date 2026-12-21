@@ -12,6 +12,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import AlarmPermissionGate from '../../components/AlarmPermissionModal/AlarmPermissionGate';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
+import {t} from '../../i18n';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -71,7 +72,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
             variant="body"
             color={colors.secondaryTextColor}
             style={s.subtitle}>
-            Your spiritual counting companion
+            {t('Your spiritual counting companion')}
           </CustomText>
         </View>
 
@@ -82,9 +83,9 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
                 <CustomText variant="heading">{feature.icon}</CustomText>
               </View>
               <View style={s.featureText}>
-                <CustomText variant="subheading">{feature.title}</CustomText>
+                <CustomText variant="subheading">{t(feature.title)}</CustomText>
                 <CustomText variant="body" color={colors.secondaryTextColor}>
-                  {feature.desc}
+                  {t(feature.desc)}
                 </CustomText>
               </View>
             </View>
@@ -96,7 +97,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({onGetStarted}) => {
           onPress={handleGetStarted}
           activeOpacity={0.8}>
           <CustomText variant="subheading" color={colors.background}>
-            Get Started
+            {t('Get Started')}
           </CustomText>
         </TouchableOpacity>
            </View>

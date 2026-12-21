@@ -4,10 +4,11 @@ import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-ic
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 /** The outlined pill with the flame and the streak count. */
 export const StreakPill: React.FC<{streak: number}> = ({streak}) => (
-  <View style={styles.pill} accessibilityLabel={`Streak: ${streak} days`}>
+  <View style={styles.pill} accessibilityLabel={t('Streak: {0} days', [streak])}>
     <MaterialDesignIcons name="fire" size={18} color="#E0561B" />
     <CustomText style={styles.pillText}>{streak}</CustomText>
   </View>

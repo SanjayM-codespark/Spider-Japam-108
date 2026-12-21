@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { paginateQuery } = require("../utils/pagination");
+const { cleanTranslations } = require("../utils/contentLanguages");
 const { toStoredPath, removeStoredFile } = require("../config/uploads");
 
 /**
@@ -29,7 +30,8 @@ const SUBCATEGORY_SELECT = `
            s.image_url,
            s.status,
            s.created_at,
-           s.updated_at
+           s.updated_at,
+           s.translations
     FROM subcategories s
     JOIN categories c ON c.id = s.category_id
 `;
@@ -38,6 +40,9 @@ const normaliseStatus = (value, fallback) =>
     STATUSES.includes(value) ? value : fallback;
 
 const clean = (value) => (typeof value === "string" ? value.trim() : "");
+
+/** The name in the app's other languages, as JSON. English is `name` itself. */
+const namesJson = (translations) => JSON.stringify(cleanTranslations(translations, "en", ["name"]));
 
 /** Coerces a submitted category id to a positive integer, or null. */
 const parseCategoryId = (value) => {
@@ -89,7 +94,7 @@ const replaceImage = async (id, storedPath) => {
 };
 
 async function createSubcategory(req, res) {
-    const { category_id, name, description, icon, status } = req.body || {};
+    const { category_id, name, description, icon, status, translations } = req.body || {};
 
     if (!name || !name.trim()) {
         return res.status(400).json({
@@ -113,14 +118,15 @@ async function createSubcategory(req, res) {
         }
 
         const result = await query(
-            `INSERT INTO subcategories (category_id, name, description, icon, status)
-             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            `INSERT INTO subcategories (category_id, name, description, icon, status, translations)
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
             [
                 categoryId,
                 name.trim(),
                 clean(description),
                 clean(icon),
                 normaliseStatus(status, "active"),
+                namesJson(translations),
             ]
         );
 
@@ -219,7 +225,7 @@ async function getSubcategory(req, res) {
 
 async function updateSubcategory(req, res) {
     const { id } = req.params;
-    const { category_id, name, description, icon, status } = req.body || {};
+    const { category_id, name, description, icon, status, translations } = req.body || {};
 
     if (name !== undefined && !name.trim()) {
         return res.status(400).json({
@@ -272,7 +278,8 @@ async function updateSubcategory(req, res) {
 
         await query(
             `UPDATE subcategories
-             SET category_id = $1, name = $2, description = $3, icon = $4, status = $5, updated_at = NOW()
+             SET category_id = $1, name = $2, description = $3, icon = $4, status = $5, updated_at = NOW(),
+                 translations = COALESCE($7::jsonb, translations)
              WHERE id = $6`,
             [
                 nextCategoryId === undefined ? current.category_id : nextCategoryId,
@@ -281,6 +288,7 @@ async function updateSubcategory(req, res) {
                 icon === undefined ? current.icon : clean(icon),
                 normaliseStatus(status, current.status),
                 id,
+                translations === undefined ? null : namesJson(translations),
             ]
         );
 

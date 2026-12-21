@@ -3,6 +3,7 @@ import {View, StyleSheet, Modal, TouchableOpacity, Pressable} from 'react-native
 import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 interface NoConnectionModalProps {
   visible: boolean;
@@ -34,11 +35,11 @@ const NoConnectionModal: React.FC<NoConnectionModalProps> = ({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
-          accessibilityLabel="Close popup"
+          accessibilityLabel={t('Close popup')}
         />
         <View style={s.modalContainer}>
           <CustomText variant="subheading" style={s.modalTitle}>
-            No Connection
+            {t('No Connection')}
           </CustomText>
           <CustomText
             variant="body"
@@ -52,7 +53,7 @@ const NoConnectionModal: React.FC<NoConnectionModalProps> = ({
               onPress={onClose}
               activeOpacity={0.7}>
               <CustomText variant="body" color={colors.secondaryTextColor}>
-                Close
+                {t('Close')}
               </CustomText>
             </TouchableOpacity>
             <TouchableOpacity
@@ -61,7 +62,7 @@ const NoConnectionModal: React.FC<NoConnectionModalProps> = ({
               activeOpacity={0.7}
               disabled={retrying}>
               <CustomText variant="body" color={colors.primaryTextColor}>
-                {retrying ? 'Retrying...' : 'Retry'}
+                {retrying ? t('Retrying...') : t('Retry')}
               </CustomText>
             </TouchableOpacity>
           </View>

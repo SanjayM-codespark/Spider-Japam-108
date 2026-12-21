@@ -3,6 +3,7 @@ import { Badge, Button, Card, FormField, Input, Modal, Table, Pagination } from 
 import usePagedList from '../../hooks/usePagedList.js'
 import { apiFetch } from '../../api.js'
 import UserForm from './UserForm.jsx'
+import GuestDevices from './GuestDevices.jsx'
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '-')
 
@@ -92,6 +93,18 @@ function ManageUsers({ plan = 'all', title }) {
             ),
         },
         {
+            key: 'days_used',
+            label: 'Days Used',
+            align: 'center',
+            render: (user) => user.days_used ?? '-',
+        },
+        {
+            key: 'days_left',
+            label: 'Free Days Left',
+            align: 'center',
+            render: (user) => user.days_left ?? '-',
+        },
+        {
             key: 'actions',
             label: 'Actions',
             align: 'center',
@@ -123,6 +136,7 @@ function ManageUsers({ plan = 'all', title }) {
     ]
 
     return (
+        <>
         <Card icon="fa-user-group"
             title={title}
             subtitle={`${list.total} member(s) from the database`}
@@ -263,6 +277,8 @@ function ManageUsers({ plan = 'all', title }) {
                 )}
             </Modal>
         </Card>
+        {plan === 'all' && <GuestDevices />}
+        </>
     )
 }
 

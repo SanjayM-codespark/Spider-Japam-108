@@ -28,7 +28,9 @@ export type InlineIconName =
   | 'heartOutline'
   | 'keyboardArrowRight'
   | 'plus'
-  | 'edit';
+  | 'edit'
+  | 'musicOn'
+  | 'musicOff';
 
 const GLYPH_VIEWBOX = 24;
 
@@ -192,6 +194,19 @@ const GLYPHS: Record<InlineIconName, React.ReactNode> = {
       <Path d="M10 13a5 5 0 007.1 0l2.9-2.9a5 5 0 00-7.1-7.1L11 4.9" />
       <Path d="M14 11a5 5 0 00-7.1 0L4 13.9a5 5 0 007.1 7.1L13 19.1" />
     </G>
+  ),
+  // Material "music_note" and "music_off".
+  musicOn: (
+    <Path
+      fill="currentColor"
+      d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"
+    />
+  ),
+  musicOff: (
+    <Path
+      fill="currentColor"
+      d="M4.27 3L3 4.27l9 9v.28a4 4 0 00-2-.55 4 4 0 104 4v-1.73L19.73 21 21 19.73 4.27 3zM14 7h4V3h-6v5.18l2 2V7z"
+    />
   ),
   search: (
     <G fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">

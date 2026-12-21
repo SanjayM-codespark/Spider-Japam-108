@@ -10,6 +10,7 @@ import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 interface FormFieldProps extends TextInputProps {
   label: string;
@@ -76,7 +77,7 @@ export const PasswordToggle: React.FC<{visible: boolean; onPress: () => void}> =
       onPress={onPress}
       hitSlop={10}
       accessibilityRole="button"
-      accessibilityLabel={visible ? 'Hide password' : 'Show password'}>
+      accessibilityLabel={visible ? t('Hide password') : t('Show password')}>
       <InlineIcon
         name={visible ? 'eyeOff' : 'eye'}
         size={18}

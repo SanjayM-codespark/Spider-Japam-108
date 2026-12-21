@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { paginateQuery } = require("../utils/pagination");
+const { cleanTranslations } = require("../utils/contentLanguages");
 
 // Slugs become part of a public URL (/privacy, /terms), so they are kept to
 // what is safe there: lowercase letters, digits and single dashes.
@@ -23,8 +24,12 @@ const normaliseSlug = (value) => {
     return SLUG_PATTERN.test(slug) ? slug : null;
 };
 
+/** The page in the app's other languages, as JSON. English is the row itself. */
+const pagesJson = (translations) =>
+    JSON.stringify(cleanTranslations(translations, "en", ["title", "content"]));
+
 async function createHelp(req, res) {
-    const { title, content, slug } = req.body || {};
+    const { title, content, slug, translations } = req.body || {};
 
     if (!title || !title.trim()) {
         return res.status(400).json({
@@ -50,8 +55,8 @@ async function createHelp(req, res) {
 
     try {
         const result = await query(
-            "INSERT INTO helps (title, content, slug) VALUES ($1, $2, $3) RETURNING id",
-            [title.trim(), content, cleanSlug || null]
+            "INSERT INTO helps (title, content, slug, translations) VALUES ($1, $2, $3, $4) RETURNING id",
+            [title.trim(), content, cleanSlug || null, pagesJson(translations)]
         );
 
         return res.status(201).json({
@@ -102,7 +107,7 @@ async function getHelp(req, res) {
 
     try {
         const result = await query(
-            "SELECT id, title, content, slug, created_at FROM helps WHERE id = $1",
+            "SELECT id, title, content, slug, translations, created_at FROM helps WHERE id = $1",
             [id]
         );
 
@@ -128,7 +133,7 @@ async function getHelp(req, res) {
 
 async function updateHelp(req, res) {
     const { id } = req.params;
-    const { title, content, slug } = req.body || {};
+    const { title, content, slug, translations } = req.body || {};
 
     if (!title || !title.trim()) {
         return res.status(400).json({
@@ -154,8 +159,11 @@ async function updateHelp(req, res) {
 
     try {
         const result = await query(
-            "UPDATE helps SET title = $1, content = $2, slug = $3 WHERE id = $4 RETURNING id",
-            [title.trim(), content, cleanSlug || null, id]
+            `UPDATE helps SET title = $1, content = $2, slug = $3,
+                    translations = COALESCE($5::jsonb, translations)
+             WHERE id = $4 RETURNING id`,
+            [title.trim(), content, cleanSlug || null, id,
+                translations === undefined ? null : pagesJson(translations)]
         );
 
         if (result.rowCount === 0) {

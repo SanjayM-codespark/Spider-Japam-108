@@ -9,6 +9,7 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
+import {t} from '../../i18n';
 
 interface SplashScreenProps {
   onFinish?: () => void;
@@ -74,7 +75,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({onFinish, loading}) => {
             variant="body"
             color={colors.secondaryTextColor}
             style={s.subtitle}>
-            Count your mantras with devotion
+            {t('Count your mantras with devotion')}
           </CustomText>
         </Animated.View>
         {loading ? (

@@ -30,6 +30,7 @@ const categoriesRoutes = require("./routes/categories.routes");
 const subcategoriesRoutes = require("./routes/subcategories.routes");
 const libraryPublicRoutes = require("./routes/libraryPublic.routes");
 const userAuthRoutes = require("./routes/userAuth.routes");
+const devicesRoutes = require("./routes/devices.routes");
 const adminUserMantrasRoutes = require("./routes/adminUserMantras.routes");
 const aiRoutes = require("./routes/ai.routes");
 const notificationsRoutes = require("./routes/notifications.routes");
@@ -130,6 +131,7 @@ api.use("/", libraryPublicRoutes);
 api.use("/", settingsPublicRoutes);
 // App account endpoints for the mobile app: register, login and me.
 api.use("/", userAuthRoutes);
+api.use("/", devicesRoutes);
 
 // Health / test endpoint. Also reports whether the database came up, so a
 // failing deploy can be diagnosed from the browser instead of guessing.

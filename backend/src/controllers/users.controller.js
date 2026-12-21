@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { paginateQuery } = require("../utils/pagination");
+const { DAYS_USED, DAYS_LEFT } = require("../utils/freeTrial");
 
 const USER_COLUMNS = "id, name, email, phone, premium, premium_start, premium_end, created_at, deleted_at";
 
@@ -25,8 +26,17 @@ async function listUsers(req, res) {
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
     const sql = `
         SELECT ${USER_COLUMNS},
-               (SELECT COUNT(*) FROM user_naams un WHERE un.user_id = u.id) AS mantra_count
+               (SELECT COUNT(*) FROM user_naams un WHERE un.user_id = u.id) AS mantra_count,
+               trial.days_used, trial.days_left
         FROM users u
+        LEFT JOIN LATERAL (
+            -- The account's earliest install, if it has used the app on a device.
+            SELECT ${DAYS_USED} AS days_used, ${DAYS_LEFT} AS days_left
+            FROM app_devices d CROSS JOIN settings s
+            WHERE d.user_id = u.id AND s.id = 1
+            ORDER BY d.installed_at
+            LIMIT 1
+        ) trial ON true
         ${where}
         ORDER BY u.id
     `;

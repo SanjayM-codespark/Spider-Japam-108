@@ -8,6 +8,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {APP_VERSION, FALLBACK_APP_NAME} from '../../config/appLinks';
 import {fetchAppSettings} from '../../services/api';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'About'>;
 
@@ -54,7 +55,7 @@ const AboutScreen: React.FC<Props> = ({navigation}) => {
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
-      <LibraryHeader title={`About ${appName}`} onBack={navigation.goBack} />
+      <LibraryHeader title={t('About {0}', [appName])} onBack={navigation.goBack} />
 
       <ScrollView
         style={s.scrollView}
@@ -74,7 +75,7 @@ const AboutScreen: React.FC<Props> = ({navigation}) => {
             variant="body"
             color={colors.secondaryTextColor}
             style={s.version}>
-            Version {APP_VERSION}
+            {t('Version')} {APP_VERSION}
           </CustomText>
         )}
 
@@ -82,8 +83,7 @@ const AboutScreen: React.FC<Props> = ({navigation}) => {
           variant="body"
           color={colors.primaryTextColor}
           style={s.body}>
-          {appName} is a mantra jap counter for keeping a daily chanting practice. Count
-          your mantras, follow your streak, and read the Sacred Library.
+          {appName} {t('is a mantra jap counter for keeping a daily chanting practice. Count your mantras, follow your streak, and read the Sacred Library.')}
         </CustomText>
       </ScrollView>
     </SafeAreaView>

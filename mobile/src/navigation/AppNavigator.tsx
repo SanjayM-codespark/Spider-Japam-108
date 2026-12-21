@@ -1,8 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {StatusBar} from 'react-native';
+import {AppState, StatusBar} from 'react-native';
 import {
   NavigationContainer,
   createNavigationContainerRef,
+  InitialState,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {RootStackParamList} from './types';
@@ -21,7 +22,7 @@ import {
   HelpScreen,
 } from '../screens';
 import BottomTabNavigator from './BottomTabNavigator';
-import {SettingsProvider} from '../context/SettingsContext';
+import {SettingsProvider, useSettings} from '../context/SettingsContext';
 import {ThemeProvider, useTheme} from '../context/ThemeContext';
 import useLibraryMusic from '../hooks/useLibraryMusic';
 import usePushNotifications from '../hooks/usePushNotifications';
@@ -31,6 +32,9 @@ import {ToastProvider} from '../context/ToastContext';
 import ServerGate from '../components/ServerGate/ServerGate';
 import AlarmPermissionGate from '../components/AlarmPermissionModal/AlarmPermissionGate';
 import {syncReminderNotifications} from '../services/notifications';
+import {syncTrial, trialDaysLeft} from '../services/trial';
+import TrialReminder from '../components/TrialReminder/TrialReminder';
+import {getSetting, setSetting} from '../database/database';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -47,24 +51,38 @@ const ThemedStatusBar: React.FC = () => {
   return <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />;
 };
 
-// Routes on the restored session: an account that is still signed in goes
-// straight to Home, everyone else starts at the welcome screen. The token comes
-// from the auth context's ready promise because the state update it follows may
-// not have rendered yet.
+const WELCOMED_KEY = 'welcomed';
+
+// Screens a guest whose free days are over may still be on.
+const SIGNED_OUT_SCREENS = ['Splash', 'Login', 'Register', 'ForgotPassword', 'Help'];
+
+// Routes on the restored session: an account goes straight to Home, and so does
+// a guest with free days left, after the welcome screen the first time. Login is
+// asked for once they are over. The token comes from the auth context's ready
+// promise because the state update it follows may not have rendered yet.
 function SplashWrapper({navigation}: any) {
   const {ready} = useAuth();
   const onFinish = async () => {
     const token = await ready;
-    navigation.replace(token ? 'Home' : 'Welcome');
+    if (token) {
+      navigation.replace('Home');
+      return;
+    }
+    await syncTrial();
+    if ((await trialDaysLeft()) === 0) {
+      navigation.replace('Login');
+      return;
+    }
+    navigation.replace((await getSetting(WELCOMED_KEY)) ? 'Home' : 'Welcome');
   };
   return <SplashScreen onFinish={onFinish} />;
 }
 
-// Onboarding ends at the login screen; the account screens take over from there
-// and route to Home once the user is signed in.
+// Onboarding goes straight into the app; no account is needed to start.
 function WelcomeWrapper({navigation}: any) {
   const onGetStarted = () => {
-    navigation.replace('Login');
+    setSetting(WELCOMED_KEY, '1').catch(() => {});
+    navigation.replace('Home');
   };
   return <WelcomeScreen onGetStarted={onGetStarted} />;
 }
@@ -82,19 +100,33 @@ function HomeWrapper() {
     <>
       <BottomTabNavigator />
       <AlarmPermissionGate onGranted={onGranted} />
+      <TrialReminder />
     </>
   );
 }
 
-// Renders the navigator and reacts to a sign-out by returning everyone to the
-// welcome screen, so no screen has to know where "logged out" belongs.
+// Renders the navigator and reacts to a sign-out, so no screen has to know where
+// "logged out" belongs.
 const RootNavigator: React.FC = () => {
-  const {token} = useAuth();
+  const {token, restoring} = useAuth();
   const hadToken = useRef(false);
   const [screen, setScreen] = useState<string>();
   const readScreen = () => setScreen(navigationRef.getCurrentRoute()?.name);
+  // A new language remounts the navigator so every screen redraws; the last
+  // navigation state puts the user back where they were.
+  const {settings} = useSettings();
+  const lastState = useRef<InitialState | undefined>(undefined);
+  const lastLanguage = useRef(settings.language);
   useLibraryMusic(screen);
   usePushNotifications(navigationRef, screen, token);
+
+  // Reminders already scheduled still carry the old language's words.
+  useEffect(() => {
+    if (lastLanguage.current !== settings.language) {
+      lastLanguage.current = settings.language;
+      syncReminderNotifications().catch(() => {});
+    }
+  }, [settings.language]);
 
   useEffect(() => {
     if (token) {
@@ -105,19 +137,57 @@ const RootNavigator: React.FC = () => {
     // where there was never a session.
     if (hadToken.current) {
       hadToken.current = false;
-      if (navigationRef.isReady()) {
-        navigationRef.reset({index: 0, routes: [{name: 'Welcome'}]});
-      }
+      // Back to using the app as a guest, or to logging in if that has ended.
+      trialDaysLeft().then(days => {
+        if (navigationRef.isReady()) {
+          navigationRef.reset({index: 0, routes: [{name: days > 0 ? 'Home' : 'Login'}]});
+        }
+      });
     }
   }, [token]);
+
+  // Links the device to the account that signs in.
+  useEffect(() => {
+    if (token) {
+      syncTrial(token);
+    }
+  }, [token]);
+
+  // The free days can run out, or be changed by the admin, while the app is
+  // open or in the background.
+  const [wakes, setWakes] = useState(0);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        syncTrial().then(() => setWakes(count => count + 1));
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (restoring || token || !screen || SIGNED_OUT_SCREENS.includes(screen)) {
+      return;
+    }
+    trialDaysLeft().then(days => {
+      if (days === 0 && navigationRef.isReady()) {
+        navigationRef.reset({index: 0, routes: [{name: 'Login'}]});
+      }
+    });
+  }, [restoring, token, screen, wakes]);
 
   return (
     <>
       <ThemedStatusBar />
       <NavigationContainer
+        key={settings.language}
         ref={navigationRef}
+        initialState={lastState.current}
         onReady={readScreen}
-        onStateChange={readScreen}>
+        onStateChange={state => {
+          lastState.current = state;
+          readScreen();
+        }}>
         <Stack.Navigator
           initialRouteName="Splash"
           screenOptions={{

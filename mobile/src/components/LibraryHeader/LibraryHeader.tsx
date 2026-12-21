@@ -7,6 +7,7 @@ import MarqueeText from '../MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
 import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 type Props = {
   /** Shown next to the back arrow, e.g. the category or content name. */
@@ -33,7 +34,7 @@ const LibraryHeader: React.FC<Props> = ({title, onBack, reading}) => {
         style={styles.back}
         hitSlop={12}
         accessibilityRole="button"
-        accessibilityLabel="Go back">
+        accessibilityLabel={t('Go back')}>
         <MaterialDesignIcons name="chevron-left" size={32} color={palette.icon} />
       </Pressable>
       {reading ? (
@@ -46,7 +47,14 @@ const LibraryHeader: React.FC<Props> = ({title, onBack, reading}) => {
         </MarqueeText>
       ) : (
         <>
-          <CustomText color={palette.title} numberOfLines={1} style={styles.title}>
+          <CustomText
+            color={palette.title}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            // Android drops the last word of an Indic title sized to its
+            // text, so those take the whole row.
+            style={[styles.title, /[\u0900-\u0D7F]/.test(title) && styles.wide]}>
             {title}
           </CustomText>
           <Lotus width={34} />
@@ -72,6 +80,9 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bold,
     fontSize: 25,
     lineHeight: 34,
+  },
+  wide: {
+    flex: 1,
   },
   readingTitle: {
     fontSize: 20,
