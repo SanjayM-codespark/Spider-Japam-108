@@ -113,7 +113,7 @@ function ManageUserMantras() {
     ]
 
     return (
-        <Card
+        <Card icon="fa-hands-praying"
             title="Manage User Mantras"
             subtitle={`${list.total} custom mantra(s) created by users`}
             actions={

@@ -6,7 +6,7 @@ function AddCategory() {
     const navigate = useNavigate()
 
     return (
-        <Card title="Add Category" subtitle="Group Sacred Library content under a named category">
+        <Card icon="fa-shapes" title="Add Category" subtitle="Group Sacred Library content under a named category">
             <CategoryForm
                 submitLabel="Save"
                 onSaved={() => navigate('/admin/manage-category')}

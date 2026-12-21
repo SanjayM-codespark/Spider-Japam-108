@@ -1,4 +1,5 @@
 import Spinner from './Spinner.jsx'
+import { iconForLabel } from './buttonIcons.js'
 
 function Button({
   children,
@@ -9,12 +10,15 @@ function Button({
   disabled = false,
   className = '',
   type = 'button',
+  icon,
   ...rest
 }) {
   const classes = `ui-btn ui-btn--${variant} ui-btn--${size}${loading ? ' ui-btn--loading' : ''}${className ? ` ${className}` : ''}`
+  const iconName = icon ?? iconForLabel(children)
   const content = (
     <>
       {loading && <Spinner size="sm" />}
+      {!loading && iconName && <i className={`fas ${iconName} ui-btn__icon`} aria-hidden="true" />}
       {children}
     </>
   )

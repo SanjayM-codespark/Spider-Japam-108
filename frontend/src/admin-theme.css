@@ -1,0 +1,267 @@
+/*
+ * The admin panel's look: the maroon, gold and cream of the mobile app.
+ * Scoped to the dashboard and the login page, so the public pages are untouched.
+ */
+
+.demo-layout,
+.login {
+  --accent: #a30f12;
+  --accent-dark: #6f080b;
+  --accent-bg: rgba(163, 15, 18, 0.07);
+  --accent-border: rgba(163, 15, 18, 0.35);
+  --gold: #d4a24c;
+  --gold-text: #8a5a12;
+  --gold-bg: rgba(212, 162, 76, 0.16);
+  --bg: #fffdf8;
+  --page: #fbf4e6;
+  --border: #f0dfbc;
+  --code-bg: #fffaf0;
+  --social-bg: #fdf3df;
+  --text: #7a6254;
+  --text-h: #34120d;
+  --shadow: 0 1px 2px rgba(111, 8, 11, 0.05), 0 8px 24px rgba(111, 8, 11, 0.07);
+  color-scheme: light;
+  color: var(--text);
+  background: var(--page);
+  font-size: 15px;
+}
+
+/* ---- Sidebar ---- */
+.demo-layout .ui-sidebar {
+  width: 260px;
+  overflow-y: auto;
+  border-right: none;
+  background: linear-gradient(175deg, #8c0d10 0%, #5a0608 55%, #3d0405 100%);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 248, 235, 0.25) transparent;
+}
+.demo-layout .ui-sidebar__brand {
+  justify-content: center;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: #fff8eb;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.demo-layout .ui-sidebar__links { gap: 4px; }
+.demo-layout .ui-sidebar__link,
+.demo-layout .ui-sidebar__sublink {
+  color: rgba(255, 248, 235, 0.82);
+  border-radius: 12px;
+  font-weight: 500;
+}
+.demo-layout .ui-sidebar__link { padding: 8px 10px; }
+.demo-layout .ui-sidebar__link:hover,
+.demo-layout .ui-sidebar__sublink:hover {
+  color: #fff;
+  background: rgba(255, 248, 235, 0.1);
+}
+.demo-layout .ui-sidebar__link--active {
+  color: #fff;
+  background: rgba(255, 248, 235, 0.14);
+}
+.demo-layout .ui-sidebar__sublink--active {
+  color: #4a0507;
+  background: linear-gradient(90deg, #f6d58e, #e9b958);
+  font-weight: 700;
+}
+.demo-layout .ui-sidebar__sublink--active:hover {
+  color: #4a0507;
+  background: #f6d58e;
+}
+.demo-layout .ui-sidebar__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 248, 235, 0.11);
+  color: #f6d58e;
+  font-size: 14px;
+}
+.demo-layout .ui-sidebar__sublink .ui-sidebar__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.demo-layout .ui-sidebar__link--active > .ui-sidebar__icon,
+.demo-layout .ui-sidebar__link--active .ui-sidebar__link-main .ui-sidebar__icon {
+  background: linear-gradient(135deg, #f6d58e, #d4a24c);
+  color: #4a0507;
+}
+.demo-layout .ui-sidebar__sublink--active .ui-sidebar__icon {
+  background: rgba(74, 5, 7, 0.12);
+  color: #4a0507;
+}
+.demo-layout .ui-sidebar__chevron { color: rgba(255, 248, 235, 0.55); }
+.demo-layout .ui-sidebar__submenu {
+  margin-left: 14px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(246, 213, 142, 0.25);
+}
+
+/* ---- Header ---- */
+.demo-layout .demo__header {
+  padding: 14px 28px;
+  background: rgba(255, 253, 248, 0.92);
+  backdrop-filter: blur(8px);
+}
+.demo-layout .demo__title {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.demo__title-icon,
+.ui-card__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  box-shadow: 0 6px 14px rgba(163, 15, 18, 0.25);
+  font-size: 16px;
+}
+.demo-layout .demo__avatar {
+  background: linear-gradient(135deg, #f6d58e, #d4a24c);
+  color: #4a0507;
+}
+
+/* ---- Dashboard ---- */
+.demo-layout .demo__welcome {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 32px;
+  border: none;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #a30f12, #5a0608);
+  box-shadow: 0 12px 30px rgba(111, 8, 11, 0.25);
+}
+.demo-layout .demo__welcome-title,
+.demo-layout .demo__welcome-text { color: #fff8eb; }
+.demo__welcome-mark {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 84px;
+  color: rgba(246, 213, 142, 0.22);
+}
+.demo-layout .ui-stat {
+  padding: 20px;
+  border-radius: 18px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.demo-layout .ui-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(111, 8, 11, 0.12);
+}
+.demo-layout .ui-stat__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+.demo__stats > :nth-child(1) .ui-stat__icon { background: var(--accent-bg); color: var(--accent); }
+.demo__stats > :nth-child(2) .ui-stat__icon { background: rgba(100, 116, 139, 0.14); color: #52607a; }
+.demo__stats > :nth-child(3) .ui-stat__icon { background: var(--gold-bg); color: var(--gold-text); }
+.demo__stats > :nth-child(4) .ui-stat__icon { background: rgba(16, 140, 100, 0.13); color: #0f7a58; }
+.demo__quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.demo__quick button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.demo__quick button:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+.demo__quick i:first-child { color: var(--accent); font-size: 20px; width: 24px; }
+.demo__quick i:last-child { margin-left: auto; font-size: 12px; opacity: 0.45; }
+
+/* ---- Cards, tables, forms ---- */
+.demo-layout .ui-card { border-radius: 18px; }
+.demo-layout .ui-card__header {
+  justify-content: flex-start;
+  padding: 18px 22px;
+  background: linear-gradient(90deg, var(--social-bg), var(--bg));
+}
+.demo-layout .ui-card__actions { margin-left: auto; }
+.demo-layout .ui-card__body { padding: 22px; }
+.demo-layout .ui-table-wrap { border-radius: 14px; background: var(--bg); }
+.demo-layout .ui-table__th { color: var(--gold-text); }
+.demo-layout .ui-table tbody tr:nth-child(even) .ui-table__td { background: var(--code-bg); }
+.demo-layout .ui-table tbody tr:hover .ui-table__td { background: var(--social-bg); }
+.demo-layout .ui-input,
+.demo-layout .ui-textarea,
+.demo-layout .ui-select {
+  background-color: #fff;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.demo-layout input[type='file'] {
+  padding: 8px;
+  border: 1px dashed var(--gold);
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* ---- Buttons ---- */
+.demo-layout .ui-btn,
+.login .ui-btn { border-radius: 10px; }
+.demo-layout .ui-btn--primary,
+.login .ui-btn--primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+}
+.demo-layout .ui-btn--secondary { background: #fff; }
+.demo-layout .ui-btn--danger {
+  --btn-bg: #fff;
+  --btn-fg: #c01c1c;
+  --btn-border: rgba(192, 28, 28, 0.35);
+}
+.demo-layout .ui-btn--danger:hover:not(:disabled) {
+  background: #c01c1c;
+  color: #fff;
+}
+.ui-btn__icon { font-size: 0.9em; }
+
+.demo-layout .ui-modal { border-radius: 18px; }
+
+/* ---- Login ---- */
+.login {
+  background: radial-gradient(circle at top, #a30f12, #3d0405 70%);
+}
+.login .login__card {
+  border-radius: 22px;
+  border-color: var(--gold);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 720px) {
+  .demo-layout .ui-sidebar { width: 68px; }
+  .demo-layout .ui-sidebar__brand { padding: 4px; }
+  .demo__welcome-mark { display: none; }
+}
+
+/* A flex cell ignores colSpan, which squeezed "No records" into one column. */
+.demo-layout .ui-table__state { display: table-cell; }
+.demo-layout .ui-table__state .ui-spinner { margin-right: 8px; vertical-align: middle; }

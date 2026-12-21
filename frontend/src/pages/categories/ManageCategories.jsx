@@ -143,7 +143,7 @@ function ManageCategories() {
     ]
 
     return (
-        <Card
+        <Card icon="fa-shapes"
             title="Manage Category"
             subtitle={`${list.total} category(ies)`}
             actions={

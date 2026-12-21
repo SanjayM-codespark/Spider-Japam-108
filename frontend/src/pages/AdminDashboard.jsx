@@ -31,6 +31,7 @@ import AddSubcategory from './subcategories/AddSubcategory.jsx'
 import ManageSubcategories from './subcategories/ManageSubcategories.jsx'
 import logo from '../assets/japam108_logo.png'
 import '../App.css'
+import '../admin-theme.css'
 
 const roleOptions = [
     { value: 'admin', label: 'Admin' },
@@ -76,16 +77,16 @@ const PAGE_TITLES = {
 }
 
 const SIDEBAR_LINKS = (active) => [
-    { key: 'dashboard', label: 'Dashboard', icon: 'fa-gauge-high', active: active === 'dashboard' },
+    { key: 'dashboard', label: 'Dashboard', icon: 'fa-house-chimney', active: active === 'dashboard' },
     {
         key: 'users',
         label: 'Users',
-        icon: 'fa-users',
+        icon: 'fa-user-group',
         active: USER_KEYS.includes(active),
         subLinks: [
-            { key: 'all', label: 'Active Users', icon: 'fa-list', active: active === 'all' },
-            { key: 'deleted', label: 'Deleted Users', icon: 'fa-trash', active: active === 'deleted' },
-            { key: 'user-mantras', label: 'User Mantras', icon: 'fa-prayer-beads', active: active === 'user-mantras' },
+            { key: 'all', label: 'Active Users', icon: 'fa-user-check', active: active === 'all' },
+            { key: 'deleted', label: 'Deleted Users', icon: 'fa-user-xmark', active: active === 'deleted' },
+            { key: 'user-mantras', label: 'User Mantras', icon: 'fa-hands-praying', active: active === 'user-mantras' },
         ],
     },
     // Hidden for now: Subscription section.
@@ -109,19 +110,19 @@ const SIDEBAR_LINKS = (active) => [
     {
         key: 'help',
         label: 'Helps',
-        icon: 'fa-circle-question',
+        icon: 'fa-life-ring',
         active: HELP_KEYS.includes(active),
         subLinks: [
             {
                 key: 'add-help',
                 label: 'Add Helps',
-                icon: 'fa-plus',
+                icon: 'fa-circle-plus',
                 active: active === 'add-help',
             },
             {
                 key: 'manage-help',
                 label: 'Helps',
-                icon: 'fa-list',
+                icon: 'fa-comments',
                 active: active === 'manage-help',
             },
         ],
@@ -130,56 +131,56 @@ const SIDEBAR_LINKS = (active) => [
     {
         key: 'notifications',
         label: 'Push Notifications',
-        icon: 'fa-bell',
+        icon: 'fa-bullhorn',
         active: active === 'notifications',
     },
     {
         key: 'sacred-library',
         label: 'Sacred Library',
-        icon: 'fa-book-open',
+        icon: 'fa-om',
         active: LIBRARY_KEYS.includes(active),
         subLinks: [
             {
                 key: 'add-content',
                 label: 'Add Content',
-                icon: 'fa-plus',
+                icon: 'fa-pen-nib',
                 active: active === 'add-content',
             },
             {
                 key: 'manage-content',
                 label: 'Manage Content',
-                icon: 'fa-list-check',
+                icon: 'fa-book-bookmark',
                 active: active === 'manage-content',
             },
             // A group of its own, so this is the third level of the sidebar.
             {
                 key: 'category',
                 label: 'Category',
-                icon: 'fa-layer-group',
+                icon: 'fa-shapes',
                 active: CATEGORY_KEYS.includes(active),
                 subLinks: [
                     {
                         key: 'add-category',
                         label: 'Add Category',
-                        icon: 'fa-plus',
+                        icon: 'fa-folder-plus',
                         active: active === 'add-category',
                     },
                     {
                         key: 'manage-category',
                         label: 'Manage Category',
-                        icon: 'fa-list',
+                        icon: 'fa-folder-open',
                         active: active === 'manage-category',
                     },
                     {
                         key: 'add-subcategory',
                         label: 'Add Subcategory',
-                        icon: 'fa-plus',
+                        icon: 'fa-square-plus',
                         active: active === 'add-subcategory',
                     },
                     {
                         key: 'manage-subcategory',
                         label: 'Manage Subcategory',
-                        icon: 'fa-list',
+                        icon: 'fa-folder-tree',
                         active: active === 'manage-subcategory',
                     },
                 ],
@@ -189,7 +190,7 @@ const SIDEBAR_LINKS = (active) => [
     {
         key: 'settings',
         label: 'Settings',
-        icon: 'fa-gear',
+        icon: 'fa-screwdriver-wrench',
         active: SETTINGS_KEYS.includes(active),
         subLinks: [
             {
@@ -215,6 +216,10 @@ function AdminDashboard() {
     const { section } = useParams()
     const activeLink = section || 'dashboard'
     const pageTitle = PAGE_TITLES[activeLink] || 'Dashboard'
+    // The sidebar entry for this page lends the header its icon.
+    const flatten = (links) => links.flatMap((link) => [link, ...flatten(link.subLinks ?? [])])
+    const pageIcon = flatten(SIDEBAR_LINKS(activeLink)).find((link) => link.key === activeLink)?.icon
+        ?? 'fa-house-chimney'
     usePageTitle(pageTitle)
     const { app_name: appName } = useSettings()
     const [profile, setProfile] = useState({ name: '', email: '', role: 'member' })
@@ -330,7 +335,10 @@ function AdminDashboard() {
                                 <path d="M3 6h18M3 12h18M3 18h18" />
                             </svg>
                         </Button>
-                            <h1 className="demo__title">{pageTitle}</h1>
+                        <span className="demo__title-icon">
+                            <i className={`fas ${pageIcon}`} aria-hidden="true" />
+                        </span>
+                        <h1 className="demo__title">{pageTitle}</h1>
                     </div>
 
                     <div className="demo__profile">
@@ -390,16 +398,31 @@ function AdminDashboard() {
                     {activeLink === 'dashboard' && (
                         <>
                             <div className="demo__welcome">
+                                <i className="fas fa-om demo__welcome-mark" aria-hidden="true" />
                                 <h2 className="demo__welcome-title">Welcome back, {adminName}!</h2>
                                 <p className="demo__welcome-text">
                                     Here is an overview of your {appName} admin panel.
                                 </p>
                             </div>
                             <div className="demo__stats">
-                                <StatCard label="Total Users" value={counts.users?.total ?? '—'} />
-                                <StatCard label="Deleted" value={counts.users?.deleted ?? '—'} />
-                                <StatCard label="Content" value={counts.contents ?? '—'} />
-                                <StatCard label="Categories" value={counts.categories ?? '—'} />
+                                <StatCard icon={<i className="fas fa-user-group" />} label="Total Users" value={counts.users?.total ?? '—'} />
+                                <StatCard icon={<i className="fas fa-user-xmark" />} label="Deleted" value={counts.users?.deleted ?? '—'} />
+                                <StatCard icon={<i className="fas fa-book-bookmark" />} label="Content" value={counts.contents ?? '—'} />
+                                <StatCard icon={<i className="fas fa-shapes" />} label="Categories" value={counts.categories ?? '—'} />
+                            </div>
+                            <div className="demo__quick">
+                                {[
+                                    ['add-content', 'fa-pen-nib', 'Add content'],
+                                    ['add-category', 'fa-folder-plus', 'Add category'],
+                                    ['notifications', 'fa-bullhorn', 'Send notification'],
+                                    ['all', 'fa-user-group', 'View users'],
+                                ].map(([key, icon, label]) => (
+                                    <button type="button" key={key} onClick={() => handleNav(key)}>
+                                        <i className={`fas ${icon}`} aria-hidden="true" />
+                                        {label}
+                                        <i className="fas fa-arrow-right" aria-hidden="true" />
+                                    </button>
+                                ))}
                             </div>
                         </>
                     )}
