@@ -41,6 +41,7 @@ import MantraLyrics from '../../components/MantraLyrics/MantraLyrics';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import BrandHeader, {StreakPill} from '../../components/BrandHeader/BrandHeader';
 import {Lotus, TempleSkyline} from '../../components/GoldDecor/GoldDecor';
+import {t} from '../../i18n';
 
 const INTERVAL_OPTIONS = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const DEFAULT_AUTO_TRACK_INTERVAL = 3;
@@ -109,7 +110,7 @@ const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 const formatLogDate = (date: Date) => {
   const dd = String(date.getDate()).padStart(2, '0');
-  return `${dd} ${MONTH_SHORT[date.getMonth()]} ${date.getFullYear()}`;
+  return `${dd} ${t(MONTH_SHORT[date.getMonth()])} ${date.getFullYear()}`;
 };
 
 // const GLYPH_ESCAPES: Record<string, string> = {
@@ -521,7 +522,7 @@ const CounterScreen: React.FC = () => {
     <>
       <Pressable key="hide_naam" style={styles.menuRow} onPress={toggleHideNaam}>
         <CustomText variant="body" style={styles.menuLabel}>
-          {settings.hideNaam ? 'Show mantra' : 'Hide mantra'}
+          {settings.hideNaam ? t('Show mantra') : t('Hide mantra')}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
@@ -529,7 +530,7 @@ const CounterScreen: React.FC = () => {
       {!timerActive && (
         <Pressable key="timer" style={styles.menuRow} onPress={startTimer}>
           <CustomText variant="body" style={styles.menuLabel}>
-            Start timer
+            {t('Start timer')}
           </CustomText>
           <IconChar name="keyboardArrowRight" color="#9CA3AF" />
         </Pressable>
@@ -537,21 +538,21 @@ const CounterScreen: React.FC = () => {
 
       <Pressable key="background" style={styles.menuRow} onPress={handleBackground}>
         <CustomText variant="body" style={styles.menuLabel}>
-          {settings.backgroundImage ? 'Remove background' : 'Add background'}
+          {settings.backgroundImage ? t('Remove background') : t('Add background')}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
 
       <Pressable key="play_music" style={styles.menuRow} onPress={toggleMusic}>
         <CustomText variant="body" style={styles.menuLabel}>
-          {settings.playMusic ? 'Stop music' : 'Play music'}
+          {settings.playMusic ? t('Stop music') : t('Play music')}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
 
       <Pressable key="blockout" style={styles.menuRow} onPress={toggleBlockout}>
         <CustomText variant="body" style={styles.menuLabel}>
-          {settings.blockout ? 'Exit blockout' : 'Blockout mode'}
+          {settings.blockout ? t('Exit blockout') : t('Blockout mode')}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
@@ -564,7 +565,7 @@ const CounterScreen: React.FC = () => {
           setThemeModalOpen(true);
         }}>
         <CustomText variant="body" style={styles.menuLabel}>
-          Change theme
+          {t('Change theme')}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
@@ -574,7 +575,7 @@ const CounterScreen: React.FC = () => {
         style={styles.menuRow}
         onPress={() => setAutoTrackSheetOpen(true)}>
         <CustomText variant="body" style={styles.menuLabel}>
-          Auto track
+          {t('Auto track')}
         </CustomText>
         <IconChar name="keyboardArrowRight" color="#9CA3AF" />
       </Pressable>
@@ -588,7 +589,7 @@ const CounterScreen: React.FC = () => {
             enterImmersive();
           }}>
           <CustomText variant="body" style={styles.menuLabel}>
-            Immersive mode
+            {t('Immersive mode')}
           </CustomText>
           <IconChar name="keyboardArrowRight" color="#9CA3AF" />
         </Pressable>
@@ -600,7 +601,7 @@ const CounterScreen: React.FC = () => {
           style={styles.menuRow}
           onPress={openAddLogSheet}>
           <CustomText variant="body" style={styles.menuLabel}>
-            Add mantra logs
+            {t('Add mantra logs')}
           </CustomText>
           <IconChar name="keyboardArrowRight" color="#9CA3AF" />
         </Pressable>
@@ -612,7 +613,7 @@ const CounterScreen: React.FC = () => {
           style={styles.menuRow}
           onPress={openCalendar}>
           <CustomText variant="body" style={styles.menuLabel}>
-            Reset count
+            {t('Reset count')}
           </CustomText>
           <IconChar name="keyboardArrowRight" color="#9CA3AF" />
         </Pressable>
@@ -649,7 +650,7 @@ const CounterScreen: React.FC = () => {
                 openMenu();
               }
             }}
-            accessibilityLabel="Counter options"
+            accessibilityLabel={t('Counter options')}
             hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}>
             <MaterialDesignIcons name="dots-horizontal" size={28} color={Colors.primaryTextColor} />
           </TouchableOpacity>
@@ -660,7 +661,7 @@ const CounterScreen: React.FC = () => {
         <View style={[styles.autoTrackStopOverlay, {top: topBarHeight}]}>
           <View style={styles.autoTrackBanner}>
             <CustomText variant="caption" style={styles.autoTrackBannerText}>
-              Auto track active · every {autoTrackInterval}s
+              {t('Auto track active · every')} {autoTrackInterval}s
             </CustomText>
             <TouchableOpacity
               onPress={stopAutoTrack}
@@ -734,7 +735,7 @@ const CounterScreen: React.FC = () => {
           {settings.playMusic && (
             <View style={styles.musicBanner}>
               <CustomText variant="caption" style={styles.musicBannerText}>
-                meditation audio playing
+                {t('meditation audio playing')}
               </CustomText>
               <TouchableOpacity
                 onPress={() => setSetting('playMusic', false)}
@@ -791,7 +792,7 @@ const CounterScreen: React.FC = () => {
             variant="body"
             color={Colors.primaryTextColor}
             style={styles.totals}>
-            Malas : {selectedMalas} | All mantras : {totalAll}
+            {t('Malas :')} {selectedMalas} {t('| All mantras :')} {totalAll}
           </CustomText>
         </View>
       </ImageBackground>
@@ -847,18 +848,18 @@ const CounterScreen: React.FC = () => {
             style={[styles.sheet, {paddingBottom: 36 + insets.bottom}]}
             onPress={e => e.stopPropagation()}>
             <CustomText variant="subheading" style={styles.sheetTitle}>
-              Auto track
+              {t('Auto track')}
             </CustomText>
 
             <CustomText variant="caption" color={Colors.secondaryTextColor}>
-              Increment interval
+              {t('Increment interval')}
             </CustomText>
 
             <Pressable
               style={styles.intervalRow}
               onPress={() => setIntervalPickerOpen(prev => !prev)}>
               <CustomText variant="body" style={styles.sheetLabel}>
-                {autoTrackInterval} second{autoTrackInterval === 1 ? '' : 's'}
+                {autoTrackInterval} {t(autoTrackInterval === 1 ? 'second' : 'seconds')}
               </CustomText>
               <IconChar
                 name={intervalPickerOpen ? 'up' : 'down'}
@@ -887,7 +888,7 @@ const CounterScreen: React.FC = () => {
                           ? '#FFFFFF'
                           : Colors.primaryTextColor
                       }>
-                      {option} second{option === 1 ? '' : 's'}
+                      {option} {t(option === 1 ? 'second' : 'seconds')}
                     </CustomText>
                   </Pressable>
                 ))}
@@ -898,7 +899,7 @@ const CounterScreen: React.FC = () => {
               variant="caption"
               color={Colors.secondaryTextColor}
               style={styles.sheetNote}>
-              Use the stop button in the top banner to stop auto track.
+              {t('Use the stop button in the top banner to stop auto track.')}
             </CustomText>
 
             <TouchableOpacity
@@ -906,7 +907,7 @@ const CounterScreen: React.FC = () => {
               onPress={startAutoTrack}
               activeOpacity={0.8}>
               <CustomText variant="subheading" color="#FFFFFF" style={styles.sheetButtonText}>
-                Start auto track
+                {t('Start auto track')}
               </CustomText>
             </TouchableOpacity>
           </Pressable>
@@ -923,7 +924,7 @@ const CounterScreen: React.FC = () => {
           onPress={() => setThemeModalOpen(false)}>
           <Pressable style={styles.themeCard} onPress={e => e.stopPropagation()}>
             <CustomText variant="subheading" style={styles.themeTitle}>
-              Choose theme
+              {t('Choose theme')}
             </CustomText>
 
             <View style={styles.themeGrid}>
@@ -937,7 +938,7 @@ const CounterScreen: React.FC = () => {
                       theme.color.toLowerCase());
                 return (
                   <TouchableOpacity
-                    key={theme.name}
+                    key={t(theme.name)}
                     style={styles.themeItem}
                     onPress={() => setSetting('themeColor', theme.color)}
                     activeOpacity={0.7}>
@@ -958,7 +959,7 @@ const CounterScreen: React.FC = () => {
                       )}
                     </View>
                     <CustomText variant="caption" style={styles.themeName}>
-                      {theme.name}
+                      {t(theme.name)}
                     </CustomText>
                   </TouchableOpacity>
                 );
@@ -970,7 +971,7 @@ const CounterScreen: React.FC = () => {
               onPress={() => setThemeModalOpen(false)}
               activeOpacity={0.8}>
               <CustomText variant="subheading" style={styles.themeCloseText}>
-                Close
+                {t('Close')}
               </CustomText>
             </TouchableOpacity>
           </Pressable>
@@ -1038,7 +1039,7 @@ export const CalendarSheet: React.FC<{
           style={[styles.sheet, {paddingBottom: 36 + insets.bottom}]}
           onPress={e => e.stopPropagation()}>
           <CustomText variant="subheading" style={styles.sheetTitle}>
-            Reset count by date
+            {t('Reset count by date')}
           </CustomText>
 
           <View style={styles.calendarHeader}>
@@ -1049,7 +1050,7 @@ export const CalendarSheet: React.FC<{
               <IconChar name="chevronLeft" color={Colors.primaryTextColor} style={{fontSize: 24, lineHeight: 28}} />
             </TouchableOpacity>
             <CustomText variant="body" style={styles.calendarMonthLabel}>
-              {MONTH_NAMES[monthIndex]} {year}
+              {t(MONTH_NAMES[monthIndex])} {year}
             </CustomText>
             <TouchableOpacity
               style={styles.calendarNav}
@@ -1063,7 +1064,7 @@ export const CalendarSheet: React.FC<{
             {WEEK_HEADERS.map(h => (
               <View key={h} style={styles.calendarDayCell}>
                 <CustomText variant="caption" color={Colors.secondaryTextColor}>
-                  {h}
+                  {t(h)}
                 </CustomText>
               </View>
             ))}
@@ -1117,7 +1118,7 @@ export const CalendarSheet: React.FC<{
             disabled={!selected}
             activeOpacity={0.8}>
             <CustomText variant="subheading" color="#FFFFFF" style={styles.sheetButtonText}>
-              {resetConfirm ? 'Tap again to confirm' : 'Reset selected date'}
+              {resetConfirm ? t('Tap again to confirm') : t('Reset selected date')}
             </CustomText>
           </TouchableOpacity>
         </Pressable>
@@ -1182,7 +1183,7 @@ export const AddLogSheet: React.FC<{
             onPress={e => e.stopPropagation()}>
           <View style={styles.logSheetHeader}>
             <CustomText variant="subheading" style={styles.logSheetHeaderTitle}>
-              Add Mantra Logs
+              {t('Add Mantra Logs')}
             </CustomText>
             <TouchableOpacity
               onPress={onClose}
@@ -1195,7 +1196,7 @@ export const AddLogSheet: React.FC<{
             variant="caption"
             color={Colors.secondaryTextColor}
             style={styles.logSheetNote}>
-            Adds to existing count if it already exists
+            {t('Adds to existing count if it already exists')}
           </CustomText>
 
           <View style={styles.logRow}>
@@ -1217,7 +1218,7 @@ export const AddLogSheet: React.FC<{
               <CustomText style={styles.logCountPrefix}>#</CustomText>
               <TextInput
                 style={styles.logCountInput}
-                placeholder="enter count"
+                placeholder={t('enter count')}
                 placeholderTextColor={Colors.secondaryTextColor}
                 keyboardType="number-pad"
                 value={countText}
@@ -1232,7 +1233,7 @@ export const AddLogSheet: React.FC<{
             disabled={!validCount}
             activeOpacity={0.8}>
             <CustomText variant="subheading" color="#FFFFFF" style={styles.sheetButtonText}>
-              Add Log
+              {t('Add Log')}
             </CustomText>
           </TouchableOpacity>
         </Pressable>
@@ -1253,7 +1254,7 @@ export const AddLogSheet: React.FC<{
                 <IconChar name="chevronLeft" color={Colors.primaryTextColor} style={{fontSize: 24, lineHeight: 28}} />
               </TouchableOpacity>
               <CustomText variant="body" style={styles.calendarMonthLabel}>
-                {MONTH_NAMES[pickerMonthIndex]} {pickerYear}
+                {t(MONTH_NAMES[pickerMonthIndex])} {pickerYear}
               </CustomText>
               <TouchableOpacity
                 style={styles.calendarNav}
@@ -1267,7 +1268,7 @@ export const AddLogSheet: React.FC<{
               {WEEK_HEADERS.map(h => (
                 <View key={h} style={styles.calendarDayCell}>
                   <CustomText variant="caption" color={Colors.secondaryTextColor}>
-                    {h}
+                    {t(h)}
                   </CustomText>
                 </View>
               ))}

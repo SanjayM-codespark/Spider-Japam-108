@@ -9,11 +9,14 @@
  * a separate router behind the admin guard and are deliberately not reachable
  * from the phone.
  */import {apiRequest, ApiError} from './api';
+import {t} from '../i18n';
+import type {Translations} from './localized';
 
 /** One help page, without its body. This is what the Settings list needs. */
 export interface HelpSummary {
   id: number;
   title: string;
+  translations?: Translations;
 }
 
 /**
@@ -41,7 +44,7 @@ export const fetchHelps = async (): Promise<HelpSummary[]> => {
   }>('/helps');
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'The server rejected the request.');
+    throw new ApiError('server', data.message || t('The server rejected the request.'));
   }
 
   return data.helps ?? [];
@@ -56,7 +59,7 @@ export const fetchHelp = async (id: number): Promise<Help> => {
   }>(`/helps/${encodeURIComponent(String(id))}`);
 
   if (!data.success || !data.help) {
-    throw new ApiError('server', data.message || 'This page could not be opened.');
+    throw new ApiError('server', data.message || t('This page could not be opened.'));
   }
 
   return data.help;

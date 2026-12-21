@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {getSetting, setSetting} from '../database/database';
 import {playAmbientTone, stopAmbientTone} from '../services/sound';
+import {AppLanguage, isAppLanguage, setCurrentLanguage} from '../i18n';
 
 export interface Settings {
   hideNaam: boolean;
@@ -17,6 +18,8 @@ export interface Settings {
   blockout: boolean;
   backgroundImage: string | null;
   themeColor: string | null;
+  /** The language of the app's own text. */
+  language: AppLanguage;
 }
 
 export type SettingsKey = keyof Settings;
@@ -28,6 +31,7 @@ const DEFAULT_SETTINGS: Settings = {
   blockout: false,
   backgroundImage: null,
   themeColor: null,
+  language: 'en',
 };
 
 const SETTING_KEYS: Record<SettingsKey, string> = {
@@ -37,6 +41,7 @@ const SETTING_KEYS: Record<SettingsKey, string> = {
   blockout: 'blockout',
   backgroundImage: 'background_image',
   themeColor: 'theme_color',
+  language: 'app_language',
 };
 
 interface SettingsContextValue {
@@ -61,6 +66,9 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
         if (key === 'backgroundImage' || key === 'themeColor') {
           return value ? value : null;
         }
+        if (key === 'language') {
+          return isAppLanguage(value) ? value : 'en';
+        }
         // On until it is switched off, so nothing saved means on.
         if (key === 'libraryMusic') {
           return value !== '0';
@@ -74,6 +82,7 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
           read('backgroundImage'),
           read('themeColor'),
           read('libraryMusic'),
+          read('language'),
         ]);
       setSettings({
         hideNaam: values[0] as boolean,
@@ -82,6 +91,7 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
         backgroundImage: values[3] as string | null,
         themeColor: values[4] as string | null,
         libraryMusic: values[5] as boolean,
+        language: values[6] as AppLanguage,
       });
     };
     load();
@@ -104,6 +114,9 @@ export const SettingsProvider: React.FC<{children: ReactNode}> = ({children}) =>
       stopAmbientTone();
     }
   }, [settings.playMusic]);
+
+  // Before the children draw, so every t() below reads the new language.
+  setCurrentLanguage(settings.language);
 
   return (
     <SettingsContext.Provider value={{settings, set}}>

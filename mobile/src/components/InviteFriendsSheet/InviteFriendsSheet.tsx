@@ -19,6 +19,7 @@ import {
   getInvitePayload,
   shareInvite,
 } from '../../services/invite';
+import {t} from '../../i18n';
 
 /** Reasons a friend ends up downloading the app, shown as a short checklist. */
 const PERKS = [
@@ -78,8 +79,8 @@ export const InviteFriendsSheet: React.FC<{
     copyInviteLink(payload);
     onClose();
     Alert.alert(
-      'Link copied',
-      'Paste it in any chat to invite a friend.',
+      t('Link copied'),
+      t('Paste it in any chat to invite a friend.'),
       undefined,
       {cancelable: true},
     );
@@ -95,7 +96,7 @@ export const InviteFriendsSheet: React.FC<{
           onPress={e => e.stopPropagation()}>
           <View style={s.headerRow}>
             <CustomText variant="subheading" color={colors.primaryTextColor} style={s.title}>
-              Invite Friends
+              {t('Invite Friends')}
             </CustomText>
             <TouchableOpacity
               onPress={onClose}
@@ -105,7 +106,7 @@ export const InviteFriendsSheet: React.FC<{
           </View>
 
           <CustomText variant="body" color={colors.secondaryTextColor} style={s.subtitle}>
-            Share Japam108 with your family and friends.
+            {t('Share Japam108 with your family and friends.')}
           </CustomText>
 
           <View style={s.perkBox}>
@@ -113,7 +114,7 @@ export const InviteFriendsSheet: React.FC<{
               <View key={perk} style={s.perkRow}>
                 <InlineIcon name="check" color={colors.primary} size={16} />
                 <CustomText variant="body" color={colors.primaryTextColor} style={s.perkText}>
-                  {perk}
+                  {t(perk)}
                 </CustomText>
               </View>
             ))}
@@ -128,7 +129,7 @@ export const InviteFriendsSheet: React.FC<{
           {payload && (
             <View style={s.linkBox}>
               <CustomText variant="caption" color={colors.secondaryTextColor} style={s.linkLabel}>
-                YOUR INVITE LINK
+                {t('YOUR INVITE LINK')}
               </CustomText>
               <CustomText
                 variant="body"
@@ -139,7 +140,7 @@ export const InviteFriendsSheet: React.FC<{
               </CustomText>
               {payload.usedFallback && (
                 <CustomText variant="caption" color={colors.warning} style={s.linkWarning}>
-                  Using the default link. Set the store link in the admin panel to replace it.
+                  {t('Using the default link. Set the store link in the admin panel to replace it.')}
                 </CustomText>
               )}
             </View>
@@ -152,7 +153,7 @@ export const InviteFriendsSheet: React.FC<{
             activeOpacity={0.8}>
             <InlineIcon name="share" color="#FFFFFF" size={18} />
             <CustomText variant="subheading" color="#FFFFFF" style={s.primaryButtonText}>
-              Share Invite
+              {t('Share Invite')}
             </CustomText>
           </TouchableOpacity>
 
@@ -163,7 +164,7 @@ export const InviteFriendsSheet: React.FC<{
             activeOpacity={0.8}>
             <InlineIcon name="link" color={colors.primary} size={18} />
             <CustomText variant="subheading" color={colors.primary} style={s.secondaryButtonText}>
-              Copy Link
+              {t('Copy Link')}
             </CustomText>
           </TouchableOpacity>
         </Pressable>

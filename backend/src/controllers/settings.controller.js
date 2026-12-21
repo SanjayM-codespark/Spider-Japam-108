@@ -48,6 +48,7 @@ async function getSettings(req, res) {
                 playstore_link: row.playstore_link || "",
                 app_store_link: row.app_store_link || "",
                 updated_at: row.updated_at || null,
+                free_trial_days: row.free_trial_days ?? 90,
                 razorpay: {
                     mode: MODES.includes(row.razorpay_mode) ? row.razorpay_mode : "test",
                     live: {
@@ -121,6 +122,14 @@ async function updateSettings(req, res) {
             }
         }
 
+        const free_trial_days = Number(text(body.free_trial_days, row.free_trial_days ?? 90) || NaN);
+        if (!Number.isInteger(free_trial_days) || free_trial_days < 0 || free_trial_days > 3650) {
+            return res.status(400).json({
+                success: false,
+                message: "Free days must be a whole number from 0 to 3650.",
+            });
+        }
+
         const razorpay_mode = MODES.includes(body.razorpay_mode)
             ? body.razorpay_mode
             : MODES.includes(row.razorpay_mode)
@@ -129,6 +138,7 @@ async function updateSettings(req, res) {
 
         const values = {
             app_name,
+            free_trial_days,
             playstore_link: text(body.playstore_link, row.playstore_link),
             app_store_link: text(body.app_store_link, row.app_store_link),
             razorpay_live_key: text(body.razorpay_live_key, row.razorpay_live_key),

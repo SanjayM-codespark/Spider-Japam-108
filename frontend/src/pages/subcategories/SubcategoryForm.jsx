@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, FormField, Input, Select, Textarea } from '../../components/ui/index.js'
 import { apiFetch, assetUrl } from '../../api.js'
+import NameTranslations from '../../components/translations/NameTranslations.jsx'
 import { ACCEPTED_IMAGE_TYPES, SUBCATEGORY_STATUSES, MAX_IMAGE_BYTES } from './constants.js'
 import useCategories from '../categories/useCategories.js'
 
@@ -16,6 +17,7 @@ function SubcategoryForm({ initial = null, onSaved, onCancel, submitLabel = 'Sav
     const [name, setName] = useState(initial?.name || '')
     const [description, setDescription] = useState(initial?.description || '')
     const [status, setStatus] = useState(initial?.status || 'active')
+    const [translations, setTranslations] = useState(initial?.translations || {})
 
     const [imageUrl, setImageUrl] = useState(initial?.image_url || '')
     const [pickedFile, setPickedFile] = useState(null)
@@ -119,6 +121,7 @@ function SubcategoryForm({ initial = null, onSaved, onCancel, submitLabel = 'Sav
                     name: name.trim(),
                     description: description.trim(),
                     status,
+                    translations,
                 }),
             })
             const data = await response.json()
@@ -189,6 +192,8 @@ function SubcategoryForm({ initial = null, onSaved, onCancel, submitLabel = 'Sav
                         rows={3}
                     />
                 </FormField>
+
+                <NameTranslations idPrefix="subcategory-name" value={translations} onChange={setTranslations} />
 
                 <FormField
                     label="Image"

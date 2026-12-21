@@ -130,6 +130,9 @@ const styles = (palette: GoldPalette) =>
       lineHeight: 17,
       fontFamily: Fonts.medium,
       textAlign: 'center',
+      // Sized to its content, Android drops the last word of an Indic count:
+      // it measures with Montserrat and draws with the system font.
+      alignSelf: 'stretch',
     },
   });
 

@@ -12,6 +12,7 @@ import {
   FALLBACK_PLAY_STORE_LINK,
 } from '../config/appLinks';
 import {fetchAppSettings} from './api';
+import {t} from '../i18n';
 
 /** What the Invite sheet renders: the app name, the link and the full message. */
 export interface InvitePayload {
@@ -41,9 +42,9 @@ export const storeLinkForPlatform = (
  */
 export const buildInviteMessage = (appName: string, installLink: string): string =>
   [
-    `I'm counting my mantra with ${appName}. It makes my daily practice simple, and my streak actually sticks.`,
+    t("I'm counting my mantra with {0}. It makes my daily practice simple, and my streak actually sticks.", [appName]),
     '',
-    `Grab it here: ${installLink}`,
+    t('Grab it here: {0}', [installLink]),
   ].join('\n');
 
 /** True when the link is still one of the placeholders from appLinks.ts. */
@@ -101,9 +102,9 @@ export const shareInvite = async (payload: InvitePayload): Promise<boolean> => {
     const result = await Share.share(
       {
         message: payload.message,
-        title: `Invite a friend to ${payload.appName}`,
+        title: t('Invite a friend to {0}', [payload.appName]),
       },
-      {subject: `Join me on ${payload.appName}`},
+      {subject: t('Join me on {0}', [payload.appName])},
     );
     return result.action === Share.sharedAction;
   } catch {

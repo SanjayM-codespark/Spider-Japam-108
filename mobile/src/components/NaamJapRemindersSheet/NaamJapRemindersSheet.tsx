@@ -25,6 +25,7 @@ import {
   ensureNotificationPermission,
   syncReminderNotifications,
 } from '../../services/notifications';
+import {t} from '../../i18n';
 
 const MAX_REMINDERS = 20;
 
@@ -83,7 +84,7 @@ const TimePickerModal: React.FC<{
             variant="subheading"
             color={Colors.primaryTextColor}
             style={styles.pickerTitle}>
-            Select Time
+            {t('Select Time')}
           </CustomText>
 
           <View style={styles.timeInputRow}>
@@ -164,7 +165,7 @@ const TimePickerModal: React.FC<{
 
           <TouchableOpacity style={styles.pickerConfirm} onPress={confirm} activeOpacity={0.8}>
             <CustomText variant="subheading" color="#FFFFFF" style={styles.pickerConfirmText}>
-              Set Reminder
+              {t('Set Reminder')}
             </CustomText>
           </TouchableOpacity>
         </Pressable>
@@ -206,8 +207,8 @@ export const NaamJapRemindersSheet: React.FC<{
             return syncReminderNotifications();
           }
           Alert.alert(
-            'Notifications disabled',
-            'Permission was not granted. Enable notifications for Japam108 in your device settings to receive reminder alerts.',
+            t('Notifications disabled'),
+            t('Permission was not granted. Enable notifications for Japam108 in your device settings to receive reminder alerts.'),
             undefined,
             {cancelable: true},
           );
@@ -241,7 +242,7 @@ export const NaamJapRemindersSheet: React.FC<{
             onPress={e => e.stopPropagation()}>
             <View style={styles.headerRow}>
               <CustomText variant="subheading" color={Colors.primaryTextColor} style={styles.title}>
-                Mantra Reminders
+                {t('Mantra Reminders')}
               </CustomText>
               <TouchableOpacity
                 onPress={onClose}
@@ -251,11 +252,11 @@ export const NaamJapRemindersSheet: React.FC<{
             </View>
 
             <CustomText variant="caption" color={Colors.secondaryTextColor} style={styles.subtitle}>
-              Set daily reminders for your mantra practice
+              {t('Set daily reminders for your mantra practice')}
             </CustomText>
 
             <CustomText variant="caption" color={Colors.secondaryTextColor} style={styles.infoText}>
-              Android system permits scheduling multiple local notifications. To keep your schedule optimal, you can set up to {MAX_REMINDERS} custom reminders.
+              {t('Android system permits scheduling multiple local notifications. To keep your schedule optimal, you can set up to {0} custom reminders.', [MAX_REMINDERS])}
             </CustomText>
 
             <View style={styles.divider} />
@@ -290,7 +291,7 @@ export const NaamJapRemindersSheet: React.FC<{
             ) : loaded ? (
               <View style={styles.emptyBox}>
                 <CustomText variant="body" color={Colors.secondaryTextColor}>
-                  No reminders yet. Tap "Add Reminder" to schedule one.
+                  {t('No reminders yet. Tap "Add Reminder" to schedule one.')}
                 </CustomText>
               </View>
             ) : null}
@@ -302,7 +303,7 @@ export const NaamJapRemindersSheet: React.FC<{
               activeOpacity={0.8}>
               <InlineIcon name="clock" color="#FFFFFF" size={20} />
               <CustomText variant="subheading" color="#FFFFFF" style={styles.addButtonText}>
-                Add Reminder
+                {t('Add Reminder')}
               </CustomText>
             </TouchableOpacity>
           </Pressable>

@@ -9,6 +9,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {errorMessage} from '../../services/api';
 import {Help, fetchHelp} from '../../services/help';
 import {RootStackParamList} from '../../navigation/types';
+import {helpText} from '../../services/localized';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Help'>;
 
@@ -58,7 +59,7 @@ const HelpScreen: React.FC<Props> = ({navigation, route}) => {
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
-      <LibraryHeader title={help?.title || title} onBack={navigation.goBack} />
+      <LibraryHeader title={help ? helpText(help, 'title') : title} onBack={navigation.goBack} />
 
       {loading ? (
         <View style={s.center}>
@@ -76,7 +77,7 @@ const HelpScreen: React.FC<Props> = ({navigation, route}) => {
           ) : (
             // The admin stores rich text, so it is rendered as markup rather
             // than printed as a plain string with the tags visible.
-            <HtmlContent html={help?.content || ''} />
+            <HtmlContent html={help && helpText(help, 'content') || ''} />
           )}
         </ScrollView>
       )}

@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from 'react';
+import React, {useEffect, useCallback, useState} from 'react';
 import {ActivityIndicator, FlatList, Pressable, StyleSheet, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useFocusEffect} from '@react-navigation/native';
@@ -14,6 +14,9 @@ import {
   toggleFavoriteContent,
 } from '../../database/database';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
+import {fetchLibraryContents} from '../../services/library';
+import {titleOf} from '../../services/localized';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Saved'>;
 
@@ -29,6 +32,16 @@ const SavedScreen: React.FC<Props> = ({navigation}) => {
 
   const [saved, setSaved] = useState<FavoriteContent[]>([]);
   const [loading, setLoading] = useState(true);
+  // The phone keeps the English title; the server has the other languages.
+  const [titles, setTitles] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    fetchLibraryContents()
+      .then(contents =>
+        setTitles(Object.fromEntries(contents.map(c => [c.id, titleOf(c)]))),
+      )
+      .catch(() => {});
+  }, []);
 
   const reload = useCallback(() => {
     getFavoriteContents()
@@ -52,15 +65,17 @@ const SavedScreen: React.FC<Props> = ({navigation}) => {
     [reload],
   );
 
-  const renderRow = ({item}: {item: FavoriteContent}) => (
+  const renderRow = ({item}: {item: FavoriteContent}) => {
+    const title = titles[item.contentId] ?? item.title;
+    return (
     <View style={s.card}>
       <Pressable
         onPress={() => navigation.navigate('Content', {contentId: item.contentId})}
         style={({pressed}) => [s.rowBody, pressed && s.pressed]}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${item.title}`}>
+        accessibilityLabel={t('Open {0}', [title])}>
         <MarqueeText variant="subheading" color={colors.primaryTextColor}>
-          {item.title}
+          {title}
         </MarqueeText>
       </Pressable>
 
@@ -69,15 +84,16 @@ const SavedScreen: React.FC<Props> = ({navigation}) => {
         hitSlop={12}
         style={s.heart}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${item.title} from saved`}>
+        accessibilityLabel={t('Remove {0} from saved', [title])}>
         <InlineIcon name="heart" size={20} color={colors.error} />
       </Pressable>
     </View>
   );
+  };
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <LibraryHeader title="Saved" onBack={navigation.goBack} />
+      <LibraryHeader title={t('Saved')} onBack={navigation.goBack} />
 
       {loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={s.spinner} />
@@ -90,8 +106,7 @@ const SavedScreen: React.FC<Props> = ({navigation}) => {
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <CustomText variant="body" color={colors.secondaryTextColor} style={s.empty}>
-              Nothing saved yet. Tap Save on a reading in the Sacred Library to
-              keep it here.
+              {t('Nothing saved yet. Tap Save on a reading in the Sacred Library to keep it here.')}
             </CustomText>
           }
         />

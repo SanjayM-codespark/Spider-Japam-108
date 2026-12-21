@@ -4,6 +4,7 @@ import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
 import {ThemeColors} from '../../theme/colors';
+import {t} from '../../i18n';
 
 interface AlarmPermissionModalProps {
   visible: boolean;
@@ -26,13 +27,13 @@ const AlarmPermissionModal: React.FC<AlarmPermissionModalProps> = ({
       <View style={s.modalOverlay}>
         <View style={s.modalContainer}>
           <CustomText variant='subheading' style={s.modalTitle}>
-            Enable alarm delivery
+            {t('Enable alarm delivery')}
           </CustomText>
           <CustomText
             variant='body'
             color={colors.secondaryTextColor}
             style={s.modalMessage}>
-            Japam108 needs 'Alarms & reminders' to deliver your chanting reminders on time. Tap Open Settings, turn it on, then come back to the app.
+            {t("Japam108 needs 'Alarms & reminders' to deliver your chanting reminders on time. Tap Open Settings, turn it on, then come back to the app.")}
           </CustomText>
           <TouchableOpacity
             style={s.button}
@@ -40,7 +41,7 @@ const AlarmPermissionModal: React.FC<AlarmPermissionModalProps> = ({
             activeOpacity={0.7}
             accessibilityRole="button">
             <CustomText variant='body' color={colors.background}>
-              Open Settings
+              {t('Open Settings')}
             </CustomText>
           </TouchableOpacity>
         </View>

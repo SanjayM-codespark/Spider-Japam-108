@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   View,
   StyleSheet,
@@ -20,8 +20,11 @@ import {useAuth} from '../../context/AuthContext';
 import {errorMessage} from '../../services/api';
 import {authFieldErrors} from '../../services/auth';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
 
 type Props = NativeStackNavigationProp<RootStackParamList, 'Login'>;
+
+import {trialDaysLeft} from '../../services/trial';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,16 +41,23 @@ const LoginScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // With the free days over there is nowhere to go back to.
+  const canGoBack = navigation.canGoBack();
+  const [trialOver, setTrialOver] = useState(false);
+  useEffect(() => {
+    trialDaysLeft().then(days => setTrialOver(days === 0));
+  }, []);
+
   const handleSubmit = async () => {
     setError(null);
 
     // Validated here first so the common mistakes never reach the network.
     const nextErrors: Record<string, string> = {};
     if (!EMAIL_PATTERN.test(email.trim())) {
-      nextErrors.email = 'Enter a valid email address.';
+      nextErrors.email = t('Enter a valid email address.');
     }
     if (!password) {
-      nextErrors.password = 'Enter your password.';
+      nextErrors.password = t('Enter your password.');
     }
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -74,24 +84,34 @@ const LoginScreen: React.FC = () => {
         <ScrollView
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled">
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={12}
-            style={s.back}
-            accessibilityRole="button"
-            accessibilityLabel="Go back">
-            <InlineIcon name="chevronLeft" size={22} color={colors.primaryTextColor} />
-          </Pressable>
+          {canGoBack ? (
+            <Pressable
+              onPress={() => navigation.goBack()}
+              hitSlop={12}
+              style={s.back}
+              accessibilityRole="button"
+              accessibilityLabel={t('Go back')}>
+              <InlineIcon name="chevronLeft" size={22} color={colors.primaryTextColor} />
+            </Pressable>
+          ) : (
+            <View style={s.back} />
+          )}
 
           <CustomText variant="heading" style={s.title}>
-            Welcome back
+            {t('Welcome back')}
           </CustomText>
           <CustomText
             variant="body"
             color={colors.secondaryTextColor}
             style={s.subtitle}>
-            Sign in to continue your jap
+            {t('Sign in to continue your jap')}
           </CustomText>
+
+          {trialOver ? (
+            <CustomText variant="body" color={colors.primary} style={s.subtitle}>
+              {t('Your free period has ended. Log in or create an account to continue.')}
+            </CustomText>
+          ) : null}
 
           {error ? (
             <View style={s.banner}>
@@ -102,7 +122,7 @@ const LoginScreen: React.FC = () => {
           ) : null}
 
           <FormField
-            label="Email"
+            label={t('Email')}
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
@@ -116,10 +136,10 @@ const LoginScreen: React.FC = () => {
           />
 
           <FormField
-            label="Password"
+            label={t('Password')}
             value={password}
             onChangeText={setPassword}
-            placeholder="Your password"
+            placeholder={t('Your password')}
             error={fieldErrors.password}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
@@ -144,7 +164,7 @@ const LoginScreen: React.FC = () => {
               <ActivityIndicator color={colors.background} />
             ) : (
               <CustomText variant="subheading" color={colors.background}>
-                Log In
+                {t('Log In')}
               </CustomText>
             )}
           </TouchableOpacity>
@@ -155,20 +175,20 @@ const LoginScreen: React.FC = () => {
             accessibilityRole="button"
             hitSlop={8}>
             <CustomText variant="body" color={colors.primary} style={s.forgotPasswordText}>
-              Forgot password?
+              {t('Forgot password?')}
             </CustomText>
           </Pressable>
 
           <View style={s.footer}>
             <CustomText variant="body" color={colors.secondaryTextColor}>
-              New to Japam108?{' '}
+              {t('New to Japam108?')}{' '}
             </CustomText>
             <Pressable
               onPress={() => navigation.navigate('Register')}
               hitSlop={8}
               accessibilityRole="button">
               <CustomText variant="body" color={colors.primary} style={s.footerLink}>
-                Create account
+                {t('Create account')}
               </CustomText>
             </Pressable>
           </View>

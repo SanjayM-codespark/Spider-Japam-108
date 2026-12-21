@@ -1,5 +1,6 @@
 package com.spidernaamjap
 
+import android.provider.Settings
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -18,6 +19,14 @@ class AppUpdateModule(context: ReactApplicationContext) : ReactContextBaseJavaMo
   private val manager by lazy { AppUpdateManagerFactory.create(reactApplicationContext) }
 
   override fun getName() = "AppUpdate"
+
+  /** Android's id for this app on this device; it survives a reinstall. */
+  @ReactMethod
+  fun deviceId(promise: Promise) {
+    promise.resolve(
+        Settings.Secure.getString(
+            reactApplicationContext.contentResolver, Settings.Secure.ANDROID_ID))
+  }
 
   /** Resolves "none", "available" or "inProgress" (started but not finished). */
   @ReactMethod

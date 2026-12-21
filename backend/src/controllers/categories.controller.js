@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { paginateQuery } = require("../utils/pagination");
+const { cleanTranslations } = require("../utils/contentLanguages");
 const { toStoredPath, removeStoredFile } = require("../config/uploads");
 
 /**
@@ -19,12 +20,15 @@ const { toStoredPath, removeStoredFile } = require("../config/uploads");
 const STATUSES = ["active", "inactive"];
 
 const CATEGORY_FIELDS =
-    "id, name, description, icon, image_url, status, created_at, updated_at";
+    "id, name, description, icon, image_url, status, created_at, updated_at, translations";
 
 const normaliseStatus = (value, fallback) =>
     STATUSES.includes(value) ? value : fallback;
 
 const clean = (value) => (typeof value === "string" ? value.trim() : "");
+
+/** The name in the app's other languages, as JSON. English is `name` itself. */
+const namesJson = (translations) => JSON.stringify(cleanTranslations(translations, "en", ["name"]));
 
 /**
  * Points a row at a newly uploaded file and removes whatever it replaced.
@@ -56,7 +60,7 @@ const replaceImage = async (id, storedPath) => {
 
 
 async function createCategory(req, res) {
-    const { name, description, icon, status } = req.body || {};
+    const { name, description, icon, status, translations } = req.body || {};
 
     if (!name || !name.trim()) {
         return res.status(400).json({
@@ -67,13 +71,14 @@ async function createCategory(req, res) {
 
     try {
         const result = await query(
-            `INSERT INTO categories (name, description, icon, status)
-             VALUES ($1, $2, $3, $4) RETURNING id`,
+            `INSERT INTO categories (name, description, icon, status, translations)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
             [
                 name.trim(),
                 clean(description),
                 clean(icon),
                 normaliseStatus(status, "active"),
+                namesJson(translations),
             ]
         );
 
@@ -170,7 +175,7 @@ async function getCategory(req, res) {
 
 async function updateCategory(req, res) {
     const { id } = req.params;
-    const { name, description, icon, status } = req.body || {};
+    const { name, description, icon, status, translations } = req.body || {};
 
     if (name !== undefined && !name.trim()) {
         return res.status(400).json({
@@ -205,7 +210,8 @@ async function updateCategory(req, res) {
 
         await query(
             `UPDATE categories
-             SET name = $1, description = $2, icon = $3, status = $4, updated_at = NOW()
+             SET name = $1, description = $2, icon = $3, status = $4, updated_at = NOW(),
+                 translations = COALESCE($6::jsonb, translations)
              WHERE id = $5`,
             [
                 name === undefined ? current.name : name.trim(),
@@ -213,6 +219,7 @@ async function updateCategory(req, res) {
                 icon === undefined ? current.icon : clean(icon),
                 normaliseStatus(status, current.status),
                 id,
+                translations === undefined ? null : namesJson(translations),
             ]
         );
 

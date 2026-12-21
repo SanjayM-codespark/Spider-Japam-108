@@ -93,7 +93,8 @@ export const setActiveUser = async (userId: number | null): Promise<void> => {
   await database.execute(
     "INSERT INTO settings (key, value) VALUES ('legacy_counts_adopted', '1')",
   );
-  for (const table of ['count_daily', 'sessions', 'naam_progress']) {
+  // Mantras added before logging in belong to this account too.
+  for (const table of ['count_daily', 'sessions', 'naam_progress', 'naam']) {
     await database.execute(`UPDATE ${table} SET user_id = ? WHERE user_id = 0`, [
       activeUserId,
     ]);
@@ -371,8 +372,9 @@ export const getAllNaams = async (): Promise<Naam[]> => {
   // Naams from the admin panel first (in backend order), then the ones the
   // user added on this device.
   const result = await database.execute(
-    `${NAAM_SELECT} ORDER BY (n.remote_id IS NULL), COALESCE(n.remote_id, n.id) ASC`,
-    [activeUserId],
+    `${NAAM_SELECT} WHERE n.user_id IS NULL OR n.user_id = ?
+     ORDER BY (n.remote_id IS NULL), COALESCE(n.remote_id, n.id) ASC`,
+    [activeUserId, activeUserId],
   );
   return (result.rows as Naam[]) || [];
 };
@@ -564,8 +566,8 @@ export const getUserNaams = async (): Promise<Naam[]> => {
   const database = await getDatabase();
   // User naams have user_id set and remote_id null (they're not admin naams)
   const result = await database.execute(
-    `${NAAM_SELECT} WHERE n.user_id IS NOT NULL ORDER BY n.is_default DESC, n.created_at ASC`,
-    [activeUserId],
+    `${NAAM_SELECT} WHERE n.user_id = ? ORDER BY n.is_default DESC, n.created_at ASC`,
+    [activeUserId, activeUserId],
   );
   return (result.rows as Naam[]) || [];
 };
@@ -626,8 +628,8 @@ export const markUserNaamSynced = async (id: number, remoteId: number): Promise<
 export const getUnsyncedUserNaams = async (): Promise<Naam[]> => {
   const database = await getDatabase();
   const result = await database.execute(
-    `${NAAM_SELECT} WHERE n.user_id IS NOT NULL AND n.synced = 0`,
-    [activeUserId],
+    `${NAAM_SELECT} WHERE n.user_id = ? AND n.synced = 0`,
+    [activeUserId, activeUserId],
   );
   return (result.rows as Naam[]) || [];
 };
@@ -718,8 +720,8 @@ export const syncUserNaamsFromServer = async (userId: number, remoteNaams: {
 export const getSelectedNaam = async (): Promise<Naam | null> => {
   const database = await getDatabase();
   const result = await database.execute(
-    `${NAAM_SELECT} WHERE n.is_selected = 1 LIMIT 1`,
-    [activeUserId],
+    `${NAAM_SELECT} WHERE n.is_selected = 1 AND (n.user_id IS NULL OR n.user_id = ?) LIMIT 1`,
+    [activeUserId, activeUserId],
   );
   const rows = result.rows as Naam[];
   if (rows && rows.length > 0) {

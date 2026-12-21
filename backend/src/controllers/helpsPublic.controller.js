@@ -26,7 +26,10 @@ const isPositiveInt = (value) => /^\d+$/.test(String(value));
 const listHelps = async (req, res) => {
     try {
         const result = await query(
-            "SELECT id, title FROM helps ORDER BY id DESC"
+            `SELECT id, title,
+                    (SELECT coalesce(jsonb_object_agg(key, jsonb_build_object('title', value->>'title')), '{}'::jsonb)
+                     FROM jsonb_each(translations)) AS translations
+             FROM helps ORDER BY id DESC`
         );
 
         return res.json({ success: true, count: result.rows.length, helps: result.rows });
@@ -54,7 +57,7 @@ const getHelp = async (req, res) => {
 
     try {
         const result = await query(
-            "SELECT id, title, content, created_at FROM helps WHERE id = $1",
+            "SELECT id, title, content, translations, created_at FROM helps WHERE id = $1",
             [Number(id)]
         );
 

@@ -3,6 +3,7 @@ import {TouchableOpacity, StyleSheet, ViewStyle} from 'react-native';
 import HapticFeedback from 'react-native-haptic-feedback';
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
+import {t} from '../../i18n';
 
 interface ResetButtonProps {
   onPress: () => void;
@@ -26,7 +27,7 @@ const ResetButton: React.FC<ResetButtonProps> = ({onPress, style}) => {
       onPress={handlePress}
       activeOpacity={0.8}>
       <CustomText variant="body" color={Colors.error}>
-        Reset
+        {t('Reset')}
       </CustomText>
     </TouchableOpacity>
   );

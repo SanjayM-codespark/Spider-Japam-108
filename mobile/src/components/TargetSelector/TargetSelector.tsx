@@ -2,6 +2,7 @@ import React from 'react';
 import {View, TouchableOpacity, StyleSheet, ViewStyle} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
+import {t} from '../../i18n';
 
 interface TargetSelectorProps {
   targets: number[];
@@ -22,7 +23,7 @@ const TargetSelector: React.FC<TargetSelectorProps> = ({
         variant="caption"
         color={Colors.secondaryTextColor}
         style={styles.label}>
-        Select Target
+        {t('Select Target')}
       </CustomText>
       <View style={styles.options}>
         {targets.map(target => (

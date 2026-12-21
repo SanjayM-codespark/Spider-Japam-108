@@ -16,6 +16,7 @@ import CustomText from '../CustomText/CustomText';
 import InlineIcon from '../InlineIcon/InlineIcon';
 import {countryList, Country} from './countryList';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 interface CountryCodePickerProps {
   value: string;
@@ -30,7 +31,7 @@ interface CountryCodePickerProps {
 export const CountryCodePicker: React.FC<CountryCodePickerProps> = ({
   value,
   onChange,
-  label = 'Country Code',
+  label = t('Country Code'),
   _error,
   disabled = false,
   bare = false,
@@ -102,7 +103,7 @@ export const CountryCodePicker: React.FC<CountryCodePickerProps> = ({
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <CustomText variant="subheading" style={styles.modalTitle}>
-                Select Country Code
+                {t('Select Country Code')}
               </CustomText>
               <Pressable onPress={closeModal} hitSlop={10}>
                 <InlineIcon
@@ -121,7 +122,7 @@ export const CountryCodePicker: React.FC<CountryCodePickerProps> = ({
                   color={colors.secondaryTextColor}
                 />
                 <TextInput
-                  placeholder="Search country..."
+                  placeholder={t('Search country...')}
                   value={search}
                   onChangeText={setSearch}
                   style={styles.searchInputText}

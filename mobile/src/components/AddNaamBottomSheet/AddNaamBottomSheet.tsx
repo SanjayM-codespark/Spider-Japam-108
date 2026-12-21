@@ -16,6 +16,7 @@ import {Fonts} from '../../theme/fonts';
 import {useAuth} from '../../context/AuthContext';
 import {Naam, addUserNaam, updateUserNaam, markUserNaamSynced} from '../../database/database';
 import {createUserNaam, updateUserNaam as updateUserNaamApi} from '../../services/api';
+import {t} from '../../i18n';
 
 const BEAD_OPTIONS = [108, 1008, 10008];
 
@@ -65,10 +66,6 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
     if (!naam.trim()) {
       return;
     }
-    if (!user) {
-      return;
-    }
-
     const beadCountNum = parseInt(beadCount, 10) || 108;
     const dailyGoalNum = dailyGoal.trim() === '' ? 0 : parseInt(dailyGoal, 10) || 0;
     const weeklyGoalNum = weeklyGoal.trim() === '' ? 0 : parseInt(weeklyGoal, 10) || 0;
@@ -106,7 +103,8 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
     } else {
       // Create locally first to get local ID
       const localId = await addUserNaam(
-        user.id,
+        // 0 while nobody is logged in.
+        user?.id ?? 0,
         naam.trim(),
         mantra.trim(),
         beadCountNum,
@@ -191,7 +189,7 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
       <View style={s.sheet}>
         <View style={s.header}>
           <CustomText variant="subheading" color={colors.primaryTextColor} style={s.title}>
-            {editingNaam ? 'Edit Mantra' : 'Add New Mantra'}
+            {editingNaam ? t('Edit Mantra') : t('Add New Mantra')}
           </CustomText>
           <TouchableOpacity
             style={s.closeButton}
@@ -209,18 +207,18 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag">
-          {renderInput('Title', naam, setNaam, 'Enter title', {
+          {renderInput('Title', naam, setNaam, t('Enter title'), {
             editable: editingNaam?.is_default !== 1,
           })}
 
-          {renderInput('Content', mantra, setMantra, 'Enter mantra text', {
+          {renderInput('Content', mantra, setMantra, t('Enter mantra text'), {
             multiline: true,
             rows: 4,
           })}
 
           <View style={s.inputGroup}>
             <CustomText variant="caption" color={colors.secondaryTextColor} style={s.inputLabel}>
-              Mala Bead Count
+              {t('Mala Bead Count')}
             </CustomText>
             <TextInput
               style={s.input}
@@ -256,7 +254,7 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
 
           <View style={s.goalsSection}>
             <CustomText variant="subheading" color={colors.primary} style={s.goalsTitle}>
-              Goals (in number of Malas)
+              {t('Goals (in number of Malas)')}
             </CustomText>
 
             <View style={s.goalsGrid}>
@@ -299,7 +297,7 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
           activeOpacity={0.8}
           disabled={!naam.trim()}>
           <CustomText variant="subheading" color={colors.background}>
-            {editingNaam ? 'Update Mantra' : 'Add Mantra'}
+            {editingNaam ? t('Update Mantra') : t('Add Mantra')}
           </CustomText>
         </TouchableOpacity>
       </View>

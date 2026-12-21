@@ -5,6 +5,7 @@ import useCategories from '../categories/useCategories.js'
 import useSubcategories from '../subcategories/useSubcategories.js'
 import GenerateContent from './GenerateContent.jsx'
 import { CONTENT_STATUSES, DEFAULT_CONTENT_STATUS, BEAD_COUNTS, DEFAULT_BEAD_COUNT, LANGUAGES } from './constants.js'
+import { APP_LANGUAGES } from '../../components/translations/languages.js'
 
 /**
  * Create or edit one Sacred Library entry.
@@ -53,6 +54,7 @@ function ContentForm({
     const [texts, setTexts] = useState(() => ({
         ...initial?.translations,
         [initial?.language || 'en']: {
+            ...initial?.translations?.[initial?.language || 'en'],
             title: initial?.title || '',
             content: initial?.content || '',
             meaning: initial?.meaning || '',
@@ -64,7 +66,8 @@ function ContentForm({
     const otherLanguages = LANGUAGES.filter((option) => option.value !== language)
 
     const setText = (code, field, value) => {
-        setMainLanguage((current) => current || code)
+        // A new entry is saved under the language its text was first typed in.
+        if (!['deity', 'short_description', 'source'].includes(field)) setMainLanguage((current) => current || code)
         setTexts((current) => ({
             ...current,
             [code]: { ...current[code], [field]: value },
@@ -310,7 +313,7 @@ function ContentForm({
                     label="Language"
                     required
                     id="content-language"
-                    hint="Choose a language to see and edit its title, content and meaning."
+                    hint="Choose a language to see and edit its title, content and meaning. Malayalam and Telugu title and content are filled in automatically when left blank."
                 >
                     <Select
                         id="content-language"
@@ -399,6 +402,40 @@ function ContentForm({
                         </FormField>
                     </details>
                 ))}
+
+                <details className="ui-field--wide">
+                    <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                        Deity, short description and source in other languages
+                    </summary>
+                    <div className="demo__gap" />
+                    <p>A blank box shows what is in the main field in the app.</p>
+                    {APP_LANGUAGES.map(({ value: code, label }) => (
+                        <div key={code}>
+                            <FormField label={`Deity in ${label}`} id={`content-deity-${code}`}>
+                                <Input
+                                    id={`content-deity-${code}`}
+                                    value={texts[code]?.deity || ''}
+                                    onChange={(e) => setText(code, 'deity', e.target.value)}
+                                />
+                            </FormField>
+                            <FormField label={`Short description in ${label}`} id={`content-description-${code}`}>
+                                <Textarea
+                                    id={`content-description-${code}`}
+                                    value={texts[code]?.short_description || ''}
+                                    onChange={(e) => setText(code, 'short_description', e.target.value)}
+                                    rows={2}
+                                />
+                            </FormField>
+                            <FormField label={`Source in ${label}`} id={`content-source-${code}`}>
+                                <Input
+                                    id={`content-source-${code}`}
+                                    value={texts[code]?.source || ''}
+                                    onChange={(e) => setText(code, 'source', e.target.value)}
+                                />
+                            </FormField>
+                        </div>
+                    ))}
+                </details>
 
                 <FormField label="Source" id="content-source">
                     <Input

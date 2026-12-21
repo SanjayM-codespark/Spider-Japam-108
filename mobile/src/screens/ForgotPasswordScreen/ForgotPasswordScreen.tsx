@@ -18,6 +18,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
 import {errorMessage, forgotPassword} from '../../services/api';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
 
 type Props = NativeStackNavigationProp<RootStackParamList, 'ForgotPassword'>;
 
@@ -40,7 +41,7 @@ const ForgotPasswordScreen: React.FC = () => {
 
     const nextErrors: Record<string, string> = {};
     if (!EMAIL_PATTERN.test(email.trim())) {
-      nextErrors.email = 'Enter a valid email address.';
+      nextErrors.email = t('Enter a valid email address.');
     }
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -72,18 +73,18 @@ const ForgotPasswordScreen: React.FC = () => {
             hitSlop={12}
             style={s.back}
             accessibilityRole="button"
-            accessibilityLabel="Go back">
+            accessibilityLabel={t('Go back')}>
             <InlineIcon name="chevronLeft" size={22} color={colors.primaryTextColor} />
           </Pressable>
 
           <CustomText variant="heading" style={s.title}>
-            Forgot Password
+            {t('Forgot Password')}
           </CustomText>
           <CustomText
             variant="body"
             color={colors.secondaryTextColor}
             style={s.subtitle}>
-            Enter your email and we'll send you a link to reset your password.
+            {t("Enter your email and we'll send you a link to reset your password.")}
           </CustomText>
 
           {error ? (
@@ -103,7 +104,7 @@ const ForgotPasswordScreen: React.FC = () => {
           ) : null}
 
           <FormField
-            label="Email"
+            label={t('Email')}
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
@@ -126,21 +127,21 @@ const ForgotPasswordScreen: React.FC = () => {
               <ActivityIndicator color={colors.background} />
             ) : (
               <CustomText variant="subheading" color={colors.background}>
-                Send Reset Link
+                {t('Send Reset Link')}
               </CustomText>
             )}
           </TouchableOpacity>
 
           <View style={s.footer}>
             <CustomText variant="body" color={colors.secondaryTextColor}>
-              Remember your password?{' '}
+              {t('Remember your password?')}{' '}
             </CustomText>
             <Pressable
               onPress={() => navigation.navigate('Login')}
               hitSlop={8}
               accessibilityRole="button">
               <CustomText variant="body" color={colors.primary} style={s.footerLink}>
-                Back to Login
+                {t('Back to Login')}
               </CustomText>
             </Pressable>
           </View>

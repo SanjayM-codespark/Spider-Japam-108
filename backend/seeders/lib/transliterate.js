@@ -106,7 +106,10 @@ const TAMIL_SIGNS = {
 
 const isTamil = (char) => char >= "஀" && char <= "௿";
 
-const tamilToDevanagari = (text) => {
+// Used for Malayalam and Telugu, which write the short e and o that Hindi does not.
+const SHORT_VOWELS = { "எ": "ऎ", "ஒ": "ऒ", "ெ": "ॆ", "ொ": "ॊ" };
+
+const tamilToDevanagari = (text, { shortVowels = false } = {}) => {
     const chars = [...text.normalize("NFC")];
     let out = "";
     for (let i = 0; i < chars.length; i += 1) {
@@ -140,7 +143,7 @@ const tamilToDevanagari = (text) => {
             if (virama && !doubled && !afterNasal) sound = char === "ச" ? "च" : hard;
             out += sound;
         } else {
-            out += TAMIL_CONSONANTS[char] || TAMIL_VOWELS[char] || TAMIL_SIGNS[char] || char;
+            out += (shortVowels && SHORT_VOWELS[char]) || TAMIL_CONSONANTS[char] || TAMIL_VOWELS[char] || TAMIL_SIGNS[char] || char;
         }
     }
     // ஓம் is written with its own sign in Devanagari.
@@ -250,4 +253,50 @@ const toOtherScripts = (text, from, options) => {
     return all;
 };
 
-module.exports = { detectLanguage, toOtherScripts };
+// ---------------------------------------------------------------------------
+// Devanagari -> Malayalam and Telugu
+// ---------------------------------------------------------------------------
+
+// The Indic blocks of Unicode are laid out alike, so a letter is found at the
+// same place in each. These are the offsets from Devanagari.
+const BLOCK = { te: 0x300, ml: 0x400 };
+
+/** Letters the other script has no equivalent for, or writes another way. */
+const SUBSTITUTES = { "ऩ": "न", "ॅ": "े", "ॉ": "ो", "ऍ": "ए", "ऑ": "ओ" };
+
+// A Malayalam consonant that ends a word has its own closed form.
+const CHILLU = { "ന": "ൻ", "ര": "ർ", "ല": "ൽ", "ള": "ൾ", "ണ": "ൺ" };
+
+/** Devanagari text written in Malayalam ("ml") or Telugu ("te") letters. */
+const fromDevanagariTo = (text, to) => {
+    let out = "";
+    for (const raw of (text || "").normalize("NFC").replace(/़/g, "")) {
+        const char = SUBSTITUTES[raw] || raw;
+        const code = char.codePointAt(0);
+        if (char === "ॐ") out += to === "te" ? "ఓం" : "ഓം";
+        else if (char === "।" || char === "॥") out += ".";
+        else if (code >= 0x0966 && code <= 0x096f) out += String(code - 0x0966);
+        // Telugu's own ఴ is missing from most fonts.
+        else if (char === "ऴ" && to === "te") out += "ళ";
+        else if (code >= 0x0901 && code <= 0x0963) out += String.fromCodePoint(code + BLOCK[to]);
+        else out += char;
+    }
+    if (to === "ml") {
+        out = out.replace(/([നരലളണ])്(?![ഀ-ൿ‌‍])/g, (_, letter) => CHILLU[letter]);
+    }
+    return out;
+};
+
+/**
+ * A reading's title or text in Malayalam and Telugu letters, as {ml, te}.
+ * `tamil` is given for a reading written in Tamil, `devanagari` otherwise.
+ */
+const toSouthernScripts = ({ tamil, devanagari }) => {
+    const source = tamil ? tamilToDevanagari(tamil, { shortVowels: true }) : devanagari || "";
+    let ml = fromDevanagariTo(source, "ml");
+    // Malayalam spells Tamil's ற்ற and ன்ற its own way.
+    if (tamil) ml = ml.replace(/ട്ര/g, "റ്റ").replace(/ന്ദ്ര/g, "ന്റ");
+    return { ml, te: fromDevanagariTo(source, "te") };
+};
+
+module.exports = { detectLanguage, toOtherScripts, toSouthernScripts };

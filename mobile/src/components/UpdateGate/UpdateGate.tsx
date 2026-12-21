@@ -5,6 +5,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {checkForUpdate, openStorePage} from '../../services/appUpdate';
 import {Fonts} from '../../theme/fonts';
 import {ThemeColors} from '../../theme/colors';
+import {t} from '../../i18n';
 
 /**
  * Forces an update when Google Play has a newer version.
@@ -44,14 +45,13 @@ const UpdateGate: React.FC = () => {
       <View style={s.overlay}>
         <View style={s.box}>
           <CustomText variant="subheading" style={s.title}>
-            Update required
+            {t('Update required')}
           </CustomText>
           <CustomText
             variant="body"
             color={colors.secondaryTextColor}
             style={s.message}>
-            A new version of Japam108 is available. Please update to keep using
-            the app.
+            {t('A new version of Japam108 is available. Please update to keep using the app.')}
           </CustomText>
           <TouchableOpacity
             style={s.button}
@@ -61,7 +61,7 @@ const UpdateGate: React.FC = () => {
             activeOpacity={0.7}
             accessibilityRole="button">
             <CustomText variant="body" color={colors.background}>
-              Update
+              {t('Update')}
             </CustomText>
           </TouchableOpacity>
         </View>

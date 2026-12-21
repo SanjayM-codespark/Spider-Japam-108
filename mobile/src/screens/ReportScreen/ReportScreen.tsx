@@ -15,6 +15,7 @@ import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
 import CustomText from '../../components/CustomText/CustomText';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import {useTheme} from '../../context/ThemeContext';
+import GuestReports from '../../components/GuestReports/GuestReports';
 import {useAuth} from '../../context/AuthContext';
 import {Fonts} from '../../theme/fonts';
 import {Lotus, TempleSkyline} from '../../components/GoldDecor/GoldDecor';
@@ -26,6 +27,7 @@ import {
   formatDateKey,
   Naam,
 } from '../../database/database';
+import {t} from '../../i18n';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -121,11 +123,11 @@ const ReportScreen: React.FC = () => {
     }, [loadData]),
   );
 
-  const allLabel = activeToggle === 'timer' ? 'All sessions' : 'All mantras';
+  const allLabel = activeToggle === 'timer' ? t('All sessions') : t('All mantras');
   const dropdownLabel =
     selectedNaamId === null
       ? allLabel
-      : naams.find(naam => naam.id === selectedNaamId)?.name ?? 'All mantras';
+      : naams.find(naam => naam.id === selectedNaamId)?.name ?? t('All mantras');
 
   const handleDropdownSelect = (naamId: number | null) => {
     setSelectedNaamId(naamId);
@@ -160,7 +162,7 @@ const ReportScreen: React.FC = () => {
       return {
         items,
         dateText: `${dLabel(start)} – ${dLabel(windowEnd)}`,
-        avgLabel: 'Day',
+        avgLabel: t('Day'),
         avgValue:
           items.reduce((sum, item) => sum + item.value, 0) / days,
         total: items.reduce((sum, item) => sum + item.value, 0),
@@ -178,7 +180,7 @@ const ReportScreen: React.FC = () => {
       return {
         items,
         dateText: `${dLabel(start)} – ${dLabel(windowEnd)}`,
-        avgLabel: 'Day',
+        avgLabel: t('Day'),
         avgValue:
           items.reduce((sum, item) => sum + item.value, 0) / days,
         total: items.reduce((sum, item) => sum + item.value, 0),
@@ -192,7 +194,7 @@ const ReportScreen: React.FC = () => {
       const month = (monthStart - (months - 1 - i) + 12) % 12;
       const year = yearStart - (monthStart - month < 0 ? 1 : 0);
       const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
-      const monthNames = MONTH_NAMES[month];
+      const monthNames = t(MONTH_NAMES[month]);
       const source = isTimer ? sessionTotals : dailyCounts;
       const sum = Object.entries(source)
         .filter(([date]) => date.startsWith(monthKey))
@@ -201,8 +203,8 @@ const ReportScreen: React.FC = () => {
     }
     return {
       items,
-      dateText: `${MONTH_NAMES[monthStart]} ${yearStart - 11} – ${MONTH_NAMES[monthStart]} ${yearStart}`,
-      avgLabel: 'Month',
+      dateText: `${t(MONTH_NAMES[monthStart])} ${yearStart - 11} – ${t(MONTH_NAMES[monthStart])} ${yearStart}`,
+      avgLabel: t('Month'),
       avgValue:
         items.reduce((sum, item) => sum + item.value, 0) / months,
       total: items.reduce((sum, item) => sum + item.value, 0),
@@ -247,7 +249,7 @@ const ReportScreen: React.FC = () => {
     }
     const parts = dateKey.split('-');
     if (parts.length === 3) {
-      return {top: parts[2].replace(/^0/, ''), bottom: DAY_NAMES[new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay()]};
+      return {top: parts[2].replace(/^0/, ''), bottom: t(DAY_NAMES[new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay()])};
     }
     return {top: dateKey, bottom: ''};
   };
@@ -265,8 +267,8 @@ const ReportScreen: React.FC = () => {
     const malas = selectedNaamId
       ? Math.floor(value / (naams.find(n => n.id === selectedNaamId)?.bead_count ?? 108))
       : Math.floor(value / 108);
-    const malasText = malas > 0 ? ` (${malas} Malas)` : '';
-    return `${label.top}${label.bottom ? ' ' + label.bottom : ''} — ${value} beads${malasText}`;
+    const malasText = malas > 0 ? ` (${t('{0} Malas', [malas])})` : '';
+    return `${label.top}${label.bottom ? ' ' + label.bottom : ''} — ${t('{0} beads', [value])}${malasText}`;
   })();
 
   const isTimer = activeToggle === 'timer';
@@ -307,7 +309,9 @@ const ReportScreen: React.FC = () => {
   const renderStat = (label: string, value: string | number, icon: React.ReactNode) => (
     <View style={s.statCard}>
       <View style={s.statText}>
-        <CustomText style={s.statLabel}>{label}</CustomText>
+        <CustomText numberOfLines={2} adjustsFontSizeToFit style={s.statLabel}>
+          {label}
+        </CustomText>
         <CustomText numberOfLines={1} adjustsFontSizeToFit style={s.statValue}>
           {value}
         </CustomText>
@@ -326,11 +330,11 @@ const ReportScreen: React.FC = () => {
 
       <View style={s.header}>
         <CustomText numberOfLines={1} adjustsFontSizeToFit style={s.title}>
-          {isTimer ? 'Meditation Stats' : 'Mantra Stats'}
+          {isTimer ? t('Meditation Stats') : t('Mantra Stats')}
         </CustomText>
         <View style={s.toggleContainer}>
-          {renderToggle('naam', 'Mantra')}
-          {renderToggle('timer', 'Timer')}
+          {renderToggle('naam', t('Mantra'))}
+          {renderToggle('timer', t('Timer'))}
         </View>
       </View>
 
@@ -342,9 +346,11 @@ const ReportScreen: React.FC = () => {
             onPress={() => handleTab(tab)}
             activeOpacity={0.7}>
             <CustomText
+              numberOfLines={1}
+              adjustsFontSizeToFit
               color={activeTab === tab ? colors.primary : colors.primaryTextColor}
               style={[s.tabText, activeTab === tab && s.tabTextActive]}>
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              {t(tab.charAt(0).toUpperCase() + tab.slice(1))}
             </CustomText>
           </TouchableOpacity>
         ))}
@@ -359,7 +365,7 @@ const ReportScreen: React.FC = () => {
             <TouchableOpacity
               onPress={shiftBack}
               hitSlop={s.hitSlop}
-              accessibilityLabel="Earlier"
+              accessibilityLabel={t('Earlier')}
               activeOpacity={0.7}>
               <MaterialDesignIcons name="chevron-left" size={28} color={colors.primaryTextColor} />
             </TouchableOpacity>
@@ -370,7 +376,7 @@ const ReportScreen: React.FC = () => {
               <TouchableOpacity
                 onPress={shiftForward}
                 hitSlop={s.hitSlop}
-                accessibilityLabel="Later"
+                accessibilityLabel={t('Later')}
                 activeOpacity={0.7}>
                 <MaterialDesignIcons name="chevron-right" size={28} color={colors.primaryTextColor} />
               </TouchableOpacity>
@@ -392,12 +398,12 @@ const ReportScreen: React.FC = () => {
 
         <View style={s.statsRow}>
           {renderStat(
-            isTimer ? 'Total Time' : 'Total Count',
+            isTimer ? t('Total Time') : t('Total Count'),
             isTimer ? formatDuration(windowData.total) : windowData.total,
             isTimer ? statIcon('timer-outline') : <Lotus width={40} />,
           )}
           {renderStat(
-            `Avg/${windowData.avgLabel}`,
+            t('Avg/{0}', [windowData.avgLabel]),
             isTimer ? formatDuration(windowData.avgValue) : Math.round(windowData.avgValue),
             statIcon(isTimer ? 'calendar-month-outline' : 'chart-bar'),
           )}
@@ -425,7 +431,7 @@ const ReportScreen: React.FC = () => {
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setDropdownMenu(null)}
-          accessibilityLabel="Close list"
+          accessibilityLabel={t('Close list')}
         />
         <View style={[s.dropdownMenu, {top: menuTop, maxHeight: menuMaxHeight}]}>
           <ScrollView bounces={false}>
@@ -458,7 +464,7 @@ const ReportScreen: React.FC = () => {
 };
 
 const dLabel = (d: Date) =>
-  `${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
+  `${d.getDate()} ${t(MONTH_NAMES[d.getMonth()])}`;
 
 const styles = (colors: import('../../theme/colors').ThemeColors) =>
   StyleSheet.create({
@@ -595,4 +601,10 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     hitSlop: {top: 10, bottom: 10, left: 10, right: 10},
   });
 
-export default ReportScreen;
+/** Reports are for accounts; a guest is asked to log in. */
+const Reports: React.FC = () => {
+  const {user} = useAuth();
+  return user ? <ReportScreen /> : <GuestReports />;
+};
+
+export default Reports;

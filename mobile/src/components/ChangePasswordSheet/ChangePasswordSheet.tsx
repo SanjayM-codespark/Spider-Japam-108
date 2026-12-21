@@ -16,6 +16,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {useAuth} from '../../context/AuthContext';
 import {Fonts} from '../../theme/fonts';
 import {authFieldErrors} from '../../services/auth';
+import {t} from '../../i18n';
 
 interface ChangePasswordSheetProps {
   visible: boolean;
@@ -60,19 +61,19 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
     const nextErrors: Record<string, string> = {};
 
     if (!currentPassword) {
-      nextErrors.currentPassword = 'Enter your current password.';
+      nextErrors.currentPassword = t('Enter your current password.');
     }
     if (!newPassword) {
-      nextErrors.newPassword = 'Enter a new password.';
+      nextErrors.newPassword = t('Enter a new password.');
     } else if (newPassword.length < 6) {
-      nextErrors.newPassword = 'Password must be at least 6 characters.';
+      nextErrors.newPassword = t('Password must be at least 6 characters.');
     } else if (newPassword === currentPassword) {
-      nextErrors.newPassword = 'New password must be different from your current password.';
+      nextErrors.newPassword = t('New password must be different from your current password.');
     }
     if (!confirmPassword) {
-      nextErrors.confirmPassword = 'Re-enter your new password.';
+      nextErrors.confirmPassword = t('Re-enter your new password.');
     } else if (confirmPassword !== newPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match.';
+      nextErrors.confirmPassword = t('Passwords do not match.');
     }
 
     setErrors(nextErrors);
@@ -92,7 +93,7 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
       } else if (err instanceof Error) {
         setErrors({general: err.message});
       } else {
-        setErrors({general: 'Failed to change password. Please try again.'});
+        setErrors({general: t('Failed to change password. Please try again.')});
       }
     } finally {
       setLoading(false);
@@ -113,7 +114,7 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
           <View style={s.sheet}>
             <View style={s.header}>
               <CustomText variant="subheading" color={colors.primaryTextColor} style={s.title}>
-                Change Password
+                {t('Change Password')}
               </CustomText>
               <TouchableOpacity
                 style={s.closeButton}
@@ -131,13 +132,13 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled">
               <FormField
-                label="Current Password"
+                label={t('Current Password')}
                 value={currentPassword}
                 onChangeText={val => {
                   setCurrentPassword(val);
                   setErrors(prev => ({...prev, currentPassword: '', general: ''}));
                 }}
-                placeholder="Enter current password"
+                placeholder={t('Enter current password')}
                 secureTextEntry={!showCurrent}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -151,13 +152,13 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
               />
 
               <FormField
-                label="New Password"
+                label={t('New Password')}
                 value={newPassword}
                 onChangeText={val => {
                   setNewPassword(val);
                   setErrors(prev => ({...prev, newPassword: '', general: ''}));
                 }}
-                placeholder="Enter new password"
+                placeholder={t('Enter new password')}
                 secureTextEntry={!showNew}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -171,13 +172,13 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
               />
 
               <FormField
-                label="Confirm New Password"
+                label={t('Confirm New Password')}
                 value={confirmPassword}
                 onChangeText={val => {
                   setConfirmPassword(val);
                   setErrors(prev => ({...prev, confirmPassword: '', general: ''}));
                 }}
-                placeholder="Re-enter new password"
+                placeholder={t('Re-enter new password')}
                 secureTextEntry={!showConfirm}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -207,7 +208,7 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
                   <ActivityIndicator color={colors.background} />
                 ) : (
                   <CustomText variant="subheading" color={colors.background}>
-                    Change Password
+                    {t('Change Password')}
                   </CustomText>
                 )}
               </TouchableOpacity>

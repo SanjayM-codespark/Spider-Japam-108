@@ -19,6 +19,8 @@ import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
 import {LibraryContent, fetchLibraryContents} from '../../services/library';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
+import {displayName} from '../../services/localized';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Subcategory'>;
 
@@ -135,15 +137,15 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
 
   const emptyMessage = useMemo(() => {
     if (search.trim()) {
-      return `Nothing in ${subcategoryName} matches "${search.trim()}".`;
+      return t('Nothing in {0} matches "{1}".', [displayName(subcategoryName), search.trim()]);
     }
-    return `${subcategoryName} has nothing published yet.`;
+    return t('{0} has nothing published yet.', [displayName(subcategoryName)]);
   }, [subcategoryName, search]);
 
   if (loading) {
     return (
       <SafeAreaView style={s.screen} edges={['top']}>
-        <LibraryHeader title={subcategoryName} onBack={navigation.goBack} />
+        <LibraryHeader title={displayName(subcategoryName)} onBack={navigation.goBack} />
         <ActivityIndicator size="large" color={colors.primary} style={s.spinner} />
       </SafeAreaView>
     );
@@ -151,12 +153,12 @@ const SubcategoryScreen: React.FC<Props> = ({navigation, route}) => {
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <LibraryHeader title={subcategoryName} onBack={navigation.goBack} />
+      <LibraryHeader title={displayName(subcategoryName)} onBack={navigation.goBack} />
 
       <LibrarySearchBar
         value={search}
         onChangeText={setSearch}
-        placeholder={`Search ${subcategoryName}`}
+        placeholder={t('Search {0}', [displayName(subcategoryName)])}
       />
 
       {error ? (

@@ -33,6 +33,7 @@ import {
 import {recordContentView} from '../../services/contentViews';
 import {Fonts} from '../../theme/fonts';
 import {RootStackParamList} from '../../navigation/types';
+import {t, tIn, currentLanguage} from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Content'>;
 
@@ -138,8 +139,9 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
     const restore = async () => {
       try {
         const saved = await getSetting(LANGUAGE_SETTING);
-        if (active && saved) {
-          setChosen(saved as ReadingLanguage);
+        // Until a language is picked here, read in the app's own.
+        if (active) {
+          setChosen((saved || currentLanguage()) as ReadingLanguage);
         }
       } catch {
         // The reading simply opens in its own language.
@@ -241,7 +243,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
         prefill: {
           contentId: content.id,
           // A reading with no title still needs something to label the mala.
-          name: text(reading.title) || text(content.deity) || 'Mantra',
+          name: text(reading.title) || text(reading.deity) || tIn(chosen ?? currentLanguage(), 'Mantra'),
           // The script, not the transliteration or the meaning: this is the
           // text the counter shows while the beads are being counted.
           mantra: text(reading.content),
@@ -256,7 +258,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   if (loading) {
     return (
       <SafeAreaView style={s.screen} edges={['top']}>
-        <LibraryHeader title="Reading" onBack={navigation.goBack} />
+        <LibraryHeader title={t('Reading')} onBack={navigation.goBack} />
         <ActivityIndicator size="large" color={colors.primary} style={s.spinner} />
       </SafeAreaView>
     );
@@ -265,17 +267,20 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   if (!content) {
     return (
       <SafeAreaView style={s.screen} edges={['top']}>
-        <LibraryHeader title="Reading" onBack={navigation.goBack} />
+        <LibraryHeader title={t('Reading')} onBack={navigation.goBack} />
         <CustomText variant="body" color={colors.error} style={s.error}>
-          {error || 'This reading could not be opened.'}
+          {error || t('This reading could not be opened.')}
         </CustomText>
       </SafeAreaView>
     );
   }
 
-  const reading = inLanguage(content, chosen);
   const languages = readingLanguages(content);
-  const shown = chosen && languages.includes(chosen) ? chosen : content.language;
+  const shown =
+    chosen && languages.includes(chosen) ? chosen : content.language ?? 'en';
+  const reading = inLanguage(content, shown);
+  // This page is worded in the language being read, not the app's.
+  const tr = (english: string) => tIn(shown, english);
   const body = text(reading.content);
   // Save is the main action unless the reading can also be counted.
   const canCount = content.category_name === 'Mantras';
@@ -307,6 +312,8 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
                 accessibilityLabel={label}>
                 <CustomText
                   variant="body"
+                  numberOfLines={1}
+                  style={s.languageName}
                   color={shown === code ? '#FFFFFF' : colors.primaryTextColor}>
                   {label}
                 </CustomText>
@@ -354,15 +361,15 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
           </CustomText>
         )}
 
-        {text(content.deity) ? (
+        {text(reading.deity) ? (
           <>
             <View style={s.divider} />
             <View style={s.deityBlock}>
               <CustomText variant="subheading" color={colors.primary}>
-                Deity
+                {tr('Deity')}
               </CustomText>
               <CustomText variant="body" color={colors.secondaryTextColor}>
-                {text(content.deity)}
+                {text(reading.deity)}
               </CustomText>
             </View>
           </>
@@ -373,7 +380,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
             <View style={s.divider} />
             <View style={s.meaningBlock}>
               <CustomText variant="subheading" color={colors.primary}>
-                Meaning
+                {tr('Meaning')}
               </CustomText>
               {meaningParagraphs.map((paragraph, index) => (
                 <CustomText
@@ -388,11 +395,11 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
           </>
         ) : null}
 
-        {text(content.source) ? (
+        {text(reading.source) ? (
           <>
             <View style={s.divider} />
             <CustomText variant="caption" color={colors.secondaryTextColor} style={s.source}>
-              Source: {text(content.source)}
+              {tr('Source:')} {text(reading.source)}
             </CustomText>
           </>
         ) : null}
@@ -417,10 +424,10 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
               onPress={onStartNaamJap}
               style={({pressed}) => [s.primary, pressed && s.pressed]}
               accessibilityRole="button"
-              accessibilityLabel="Start Counting">
+              accessibilityLabel={tr('Start Counting')}>
               <InlineIcon name="play" size={18} color="#FFFFFF" />
               <CustomText variant="subheading" color="#FFFFFF" numberOfLines={1} style={s.startText}>
-                Start Counting
+                {tr('Start Counting')}
               </CustomText>
             </Pressable>
           )}
@@ -429,14 +436,14 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
             onPress={onToggleFavorite}
             style={({pressed}) => [s.save, !canCount && s.saveFilled, pressed && s.pressed]}
             accessibilityRole="button"
-            accessibilityLabel={isFavorite ? 'Remove from saved' : 'Save this reading'}>
+            accessibilityLabel={isFavorite ? tr('Remove from saved') : tr('Save this reading')}>
             <InlineIcon
               name={isFavorite ? 'heart' : 'heartOutline'}
               size={22}
               color={saveColor}
             />
             <CustomText variant="subheading" color={saveColor} style={s.saveText}>
-              {isFavorite ? 'Saved' : 'Save'}
+              {isFavorite ? tr('Saved') : tr('Save')}
             </CustomText>
           </Pressable>
         </View>
@@ -457,18 +464,26 @@ const styles = (colors: import('../../theme/colors').ThemeColors) =>
     },
     languages: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 8,
       paddingHorizontal: 16,
       paddingBottom: 10,
     },
     language: {
-      flex: 1,
+      // Five languages: three to a row, the last two sharing theirs.
+      flexGrow: 1,
+      flexBasis: '30%',
       alignItems: 'center',
       paddingVertical: 8,
       borderRadius: 18,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
+    },
+    // Stretched: sized to its content, Android can cut off Indic text.
+    languageName: {
+      alignSelf: 'stretch',
+      textAlign: 'center',
     },
     languageOn: {
       backgroundColor: colors.primary,

@@ -7,6 +7,8 @@
  */
 import {apiRequest, ApiError} from './api';
 import type {ReadingLanguage, Translation} from './readingLanguage';
+import {t} from '../i18n';
+import {rememberName, Translations} from './localized';
 
 /** One subcategory in a category. */
 export interface LibrarySubcategory {
@@ -16,6 +18,10 @@ export interface LibrarySubcategory {
   description: string | null;
   icon: string | null;
   image_url: string | null;
+  translations?: Translations;
+  /** The category it sits in. Older servers do not send these two. */
+  category_name?: string;
+  category_translations?: Translations;
 }
 
 /** One category tile, as shown in the grid on the library screen. */
@@ -25,6 +31,7 @@ export interface LibraryCategory {
   description: string | null;
   icon: string | null;
   image_url: string | null;
+  translations?: Translations;
   /** Published entries in the category. Older servers do not send it. */
   content_count?: number;
 }
@@ -44,6 +51,8 @@ export interface LibraryContent {
    */
   language?: ReadingLanguage;
   translations?: Partial<Record<ReadingLanguage, Translation>>;
+  category_translations?: Translations;
+  subcategory_translations?: Translations;
   category_id: number;
   category_name: string;
   category_icon: string | null;
@@ -67,6 +76,15 @@ export interface Library {
   /** The reading of the day, or null when nothing is published yet. */
   daily: LibraryContent | null;
 }
+
+/** Keeps the translated names a response carried, for the screen titles. */
+const rememberNames = (contents: LibraryContent[]): LibraryContent[] => {
+  contents.forEach(content => {
+    rememberName(content.category_name, content.category_translations);
+    rememberName(content.subcategory_name, content.subcategory_translations);
+  });
+  return contents;
+};
 
 /** Turns a blank optional field into an empty string, so `|| fallback` is safe. */
 const text = (value: string | null | undefined): string => (value ?? '').trim();
@@ -94,7 +112,7 @@ export const countLabel = (categoryName: string, count: number | undefined): str
     return '';
   }
   const word = ENTRY_NAMES[text(categoryName).toLowerCase()] ?? 'Items';
-  return `${count} ${count === 1 ? word.replace(/s$/, '') : word}`;
+  return `${count} ${t(count === 1 ? word.replace(/s$/, '') : word)}`;
 };
 
 /** How many entries fall under each category or subcategory id. */
@@ -148,10 +166,12 @@ export const fetchLibrary = async (): Promise<Library> => {
   }>('/library');
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'The server rejected the request.');
+    throw new ApiError('server', data.message || t('The server rejected the request.'));
   }
 
-  return {categories: data.categories ?? [], daily: data.daily ?? null};
+  const categories = data.categories ?? [];
+  categories.forEach(category => rememberName(category.name, category.translations));
+  return {categories, daily: data.daily ?? null};
 };
 
 /**
@@ -171,10 +191,10 @@ export const fetchLibraryContents = async (params: {
   }>(`/library/contents${query(params)}`);
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'The server rejected the request.');
+    throw new ApiError('server', data.message || t('The server rejected the request.'));
   }
 
-  return data.contents ?? [];
+  return rememberNames(data.contents ?? []);
 };
 
 /**
@@ -190,10 +210,10 @@ export const fetchLibraryContent = async (id: number): Promise<LibraryContent> =
   }>(`/library/contents/${encodeURIComponent(String(id))}`);
 
   if (!data.success || !data.content) {
-    throw new ApiError('server', data.message || 'This content could not be opened.');
+    throw new ApiError('server', data.message || t('This content could not be opened.'));
   }
 
-  return data.content;
+  return rememberNames([data.content])[0];
 };
 
 /**
@@ -208,8 +228,13 @@ export const fetchLibrarySubcategories = async (categoryId: number): Promise<Lib
   }>(`/library/subcategories?category_id=${encodeURIComponent(String(categoryId))}`);
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'The server rejected the request.');
+    throw new ApiError('server', data.message || t('The server rejected the request.'));
   }
 
-  return data.subcategories ?? [];
+  const subcategories = data.subcategories ?? [];
+  subcategories.forEach(sub => {
+    rememberName(sub.name, sub.translations);
+    rememberName(sub.category_name, sub.category_translations);
+  });
+  return subcategories;
 };

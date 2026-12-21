@@ -6,6 +6,7 @@ import {useTheme} from '../../context/ThemeContext';
 import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import type {TabParamList} from '../../navigation/types';
+import {t} from '../../i18n';
 
 type IconName = React.ComponentProps<typeof MaterialDesignIcons>['name'];
 
@@ -88,7 +89,7 @@ const AppTabBar: React.FC<Props> = ({active, onSelect, backgroundColor}) => {
             onPress={() => onSelect(tab.name)}
             accessibilityRole="tab"
             accessibilityState={{selected: focused}}
-            accessibilityLabel={tab.label}>
+            accessibilityLabel={t(tab.label)}>
             <MaterialDesignIcons
               name={focused ? tab.active : tab.inactive}
               size={28}
@@ -96,8 +97,10 @@ const AppTabBar: React.FC<Props> = ({active, onSelect, backgroundColor}) => {
             />
             <Text
               style={[styles.label, {color}, focused && styles.labelActive]}
-              numberOfLines={1}>
-              {tab.label}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}>
+              {t(tab.label)}
             </Text>
           </Pressable>
         );

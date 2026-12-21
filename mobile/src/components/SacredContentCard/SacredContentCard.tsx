@@ -7,6 +7,8 @@ import {useTheme} from '../../context/ThemeContext';
 import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {LibraryContent} from '../../services/library';
+import {t} from '../../i18n';
+import {titleOf, noteOf} from '../../services/localized';
 
 type Props = {
   content: LibraryContent;
@@ -32,18 +34,18 @@ const SacredContentCard: React.FC<Props> = ({
   const {colors, isDark} = useTheme();
   const palette = goldPalette(isDark, colors);
   const s = styles(palette);
-  const deity = line(content.deity);
-  const description = line(content.short_description);
+  const deity = line(noteOf(content, 'deity'));
+  const description = line(noteOf(content, 'short_description'));
 
   return (
     <Pressable
       onPress={onPress}
       style={({pressed}) => [s.card, pressed && s.cardPressed]}
       accessibilityRole="button"
-      accessibilityLabel={content.title}>
+      accessibilityLabel={titleOf(content)}>
       <View style={s.body}>
         <MarqueeText variant="subheading" color={palette.text} style={s.title}>
-          {content.title}
+          {titleOf(content)}
         </MarqueeText>
         {deity ? (
           <CustomText
@@ -66,7 +68,7 @@ const SacredContentCard: React.FC<Props> = ({
         hitSlop={12}
         style={s.heart}
         accessibilityRole="button"
-        accessibilityLabel={isFavorite ? 'Remove from saved' : 'Save this reading'}>
+        accessibilityLabel={isFavorite ? t('Remove from saved') : t('Save this reading')}>
         <InlineIcon
           name={isFavorite ? 'heart' : 'heartOutline'}
           size={22}

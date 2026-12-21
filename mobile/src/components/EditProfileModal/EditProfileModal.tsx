@@ -21,6 +21,7 @@ import FormField from '../FormField/FormField';
 import {CountryCodePicker} from '../CountryCodePicker/CountryCodePicker';
 import {UpdateProfileInput} from '../../services/auth';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 interface EditProfileModalProps {
   visible: boolean;
@@ -124,7 +125,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           style={[s.modalContainer, {transform: [{translateY: shift}]}]}>
           <View style={s.modalHeader}>
             <CustomText variant="subheading" style={s.modalTitle}>
-              Edit Profile
+              {t('Edit Profile')}
             </CustomText>
             <Pressable onPress={onClose} hitSlop={10}>
               <InlineIcon
@@ -141,10 +142,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled">
             <FormField
-              label="Full Name"
+              label={t('Full Name')}
               value={formData.name}
               onChangeText={val => onFieldChange({...formData, name: val})}
-              placeholder="Your name"
+              placeholder={t('Your name')}
               error={errors.name}
               autoCapitalize="words"
               autoComplete="name"
@@ -153,7 +154,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             />
 
             <FormField
-              label="Email"
+              label={t('Email')}
               value={formData.email}
               onChangeText={val => onFieldChange({...formData, email: val})}
               placeholder="you@example.com"
@@ -167,10 +168,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             />
 
             <FormField
-              label="Phone Number"
+              label={t('Phone Number')}
               value={formData.phone}
               onChangeText={val => onFieldChange({...formData, phone: val})}
-              placeholder="Your phone number"
+              placeholder={t('Your phone number')}
               error={errors.phone}
               keyboardType="phone-pad"
               autoComplete="tel"
@@ -183,7 +184,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   onChange={code =>
                     onFieldChange({...formData, country_code: code})
                   }
-                  label="Country Code"
+                  label={t('Country Code')}
                   bare
                 />
               }
@@ -208,7 +209,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 onPress={onClose}
                 disabled={loading}>
                 <CustomText variant="body" color={colors.secondaryTextColor}>
-                  Cancel
+                  {t('Cancel')}
                 </CustomText>
               </Pressable>
               <Pressable
@@ -221,7 +222,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 onPress={onSave}
                 disabled={loading}>
                 <CustomText variant="body" color={colors.background}>
-                  {loading ? 'Saving...' : 'Save'}
+                  {loading ? t('Saving...') : t('Save')}
                 </CustomText>
               </Pressable>
             </View>

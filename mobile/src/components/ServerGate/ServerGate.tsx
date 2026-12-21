@@ -19,6 +19,7 @@ import {
   ServerState,
 } from '../../services/serverStatus';
 import SplashScreen from '../../screens/SplashScreen/SplashScreen';
+import {t} from '../../i18n';
 
 /** How often the server is tried again while the error screen is up. */
 const RETRY_EVERY_MS = 10000;
@@ -104,11 +105,10 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
   const errorScreen = (
     <View style={s.screen}>
       <CustomText variant="subheading" color={colors.primaryTextColor} style={s.title}>
-        Server not connected
+        {t('Server not connected')}
       </CustomText>
       <CustomText color={colors.secondaryTextColor} style={s.message}>
-        We cannot connect to the server right now. Check your internet
-        connection and try again.
+        {t('We cannot connect to the server right now. Check your internet connection and try again.')}
       </CustomText>
       <Pressable
         onPress={check}
@@ -116,7 +116,7 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
         style={[s.button, retrying && s.buttonBusy]}
         accessibilityRole="button">
         <CustomText color="#FFFFFF" style={s.buttonText}>
-          {retrying ? 'Retrying...' : 'Retry'}
+          {retrying ? t('Retrying...') : t('Retry')}
         </CustomText>
       </Pressable>
     </View>
@@ -141,7 +141,7 @@ const ServerGate: React.FC<{children: React.ReactNode}> = ({children}) => {
           <View style={s.loadingCard}>
             <ActivityIndicator size="large" color={colors.primary} />
             <CustomText color={colors.primaryTextColor} style={s.message}>
-              Loading...
+              {t('Loading...')}
             </CustomText>
           </View>
         </View>

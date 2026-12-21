@@ -23,6 +23,7 @@ import {useKeyboardLift} from '../../hooks/useKeyboardLift';
 import {errorMessage} from '../../services/api';
 import {authFieldErrors} from '../../services/auth';
 import {RootStackParamList} from '../../navigation/types';
+import {t} from '../../i18n';
 
 type Props = NativeStackNavigationProp<RootStackParamList, 'Register'>;
 
@@ -55,17 +56,17 @@ const RegisterScreen: React.FC = () => {
   const validate = (): Record<string, string> => {
     const errors: Record<string, string> = {};
     if (name.trim().length < 2) {
-      errors.name = 'Please enter your name.';
+      errors.name = t('Please enter your name.');
     }
     if (!EMAIL_PATTERN.test(email.trim())) {
-      errors.email = 'Enter a valid email address.';
+      errors.email = t('Enter a valid email address.');
     }
     const digits = digitCount(phone);
     if (!PHONE_PATTERN.test(phone.trim()) || digits < 7 || digits > 15) {
-      errors.phone = 'Enter a valid phone number.';
+      errors.phone = t('Enter a valid phone number.');
     }
     if (password.length < 6) {
-      errors.password = 'Use at least 6 characters.';
+      errors.password = t('Use at least 6 characters.');
     }
     return errors;
   };
@@ -110,18 +111,18 @@ const RegisterScreen: React.FC = () => {
               hitSlop={12}
               style={s.back}
               accessibilityRole="button"
-              accessibilityLabel="Go back">
+              accessibilityLabel={t('Go back')}>
               <InlineIcon name="chevronLeft" size={22} color={colors.primaryTextColor} />
             </Pressable>
 
             <CustomText variant="heading" style={s.title}>
-              Create your account
+              {t('Create your account')}
             </CustomText>
             <CustomText
               variant="body"
               color={colors.secondaryTextColor}
               style={s.subtitle}>
-              A few details and you are ready to begin
+              {t('A few details and you are ready to begin')}
             </CustomText>
 
             {error ? (
@@ -133,10 +134,10 @@ const RegisterScreen: React.FC = () => {
             ) : null}
 
             <FormField
-              label="Full name"
+              label={t('Full name')}
               value={name}
               onChangeText={setName}
-              placeholder="Your name"
+              placeholder={t('Your name')}
               error={fieldErrors.name}
               autoCapitalize="words"
               autoComplete="name"
@@ -145,7 +146,7 @@ const RegisterScreen: React.FC = () => {
             />
 
             <FormField
-              label="Email"
+              label={t('Email')}
               value={email}
               onChangeText={setEmail}
               placeholder="you@example.com"
@@ -160,10 +161,10 @@ const RegisterScreen: React.FC = () => {
 
             <View ref={phoneField} collapsable={false}>
               <FormField
-                label="Phone number"
+                label={t('Phone number')}
                 value={phone}
                 onChangeText={setPhone}
-                placeholder="Your phone number"
+                placeholder={t('Your phone number')}
                 error={fieldErrors.phone}
                 keyboardType="phone-pad"
                 autoComplete="tel"
@@ -175,7 +176,7 @@ const RegisterScreen: React.FC = () => {
       <CountryCodePicker
         value={countryCode}
         onChange={setCountryCode}
-        label="Country Code"
+        label={t('Country Code')}
         bare
       />
     }
@@ -184,10 +185,10 @@ const RegisterScreen: React.FC = () => {
 
             <View ref={passwordField} collapsable={false}>
               <FormField
-                label="Password"
+                label={t('Password')}
                 value={password}
                 onChangeText={setPassword}
-                placeholder="At least 6 characters"
+                placeholder={t('At least 6 characters')}
                 error={fieldErrors.password}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
@@ -214,21 +215,21 @@ const RegisterScreen: React.FC = () => {
                 <ActivityIndicator color={colors.background} />
               ) : (
                 <CustomText variant="subheading" color={colors.background}>
-                  Create Account
+                  {t('Create Account')}
                 </CustomText>
               )}
             </TouchableOpacity>
 
             <View style={s.footer}>
               <CustomText variant="body" color={colors.secondaryTextColor}>
-                Already have an account?{' '}
+                {t('Already have an account?')}{' '}
               </CustomText>
               <Pressable
                 onPress={() => navigation.navigate('Login')}
                 hitSlop={8}
                 accessibilityRole="button">
                 <CustomText variant="body" color={colors.primary} style={s.footerLink}>
-                  Log in
+                  {t('Log in')}
                 </CustomText>
               </Pressable>
             </View>

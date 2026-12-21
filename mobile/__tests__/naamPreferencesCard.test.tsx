@@ -26,7 +26,14 @@ jest.mock('../src/database/database', () => ({
   setSetting: jest.fn(async () => undefined),
 }));
 
+let mockToken: string | null = 'token';
+jest.mock('../src/context/AuthContext', () => ({
+  useAuth: () => ({token: mockToken}),
+}));
+
 jest.mock('../src/services/api', () => ({
+  // Fails, so the list the test set up is the one that stays.
+  syncUserNaams: jest.fn(async () => ({success: false})),
   ApiError: class ApiError extends Error {},
   syncNaamsFromBackend: jest.fn(async () => ({success: true, naams: []})),
 }));
@@ -183,6 +190,13 @@ describe('NaamPreferencesScreen card', () => {
     // The screen is pushed on the stack with the native header hidden, so
     // without this the only way out was the Android back gesture.
     expect(labelled(renderer, 'Go back')).toHaveLength(1);
+  });
+
+  it('has no add button until someone logs in', async () => {
+    mockToken = null;
+    const renderer = await render([naam()]);
+    expect(labelled(renderer, 'Add a mantra')).toHaveLength(0);
+    mockToken = 'token';
   });
 
   it('keeps the add button inside the top bar', async () => {

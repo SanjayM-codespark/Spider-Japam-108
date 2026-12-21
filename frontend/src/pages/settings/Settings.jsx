@@ -15,6 +15,7 @@ const EMPTY_ENVIRONMENTS = Object.fromEntries(
 
 function Settings({ section = 'general' }) {
     const [appName, setAppName] = useState('')
+    const [freeTrialDays, setFreeTrialDays] = useState('90')
     const [playstoreLink, setPlaystoreLink] = useState('')
     const [appStoreLink, setAppStoreLink] = useState('')
     const [appEnv, setAppEnv] = useState('development')
@@ -41,6 +42,7 @@ function Settings({ section = 'general' }) {
 
     const applySettings = (settings) => {
         setAppName(settings.app_name || '')
+        setFreeTrialDays(String(settings.free_trial_days ?? 90))
         setPlaystoreLink(settings.playstore_link || '')
         setAppStoreLink(settings.app_store_link || '')
         setAppEnv(settings.app_env === 'production' ? 'production' : 'development')
@@ -116,6 +118,11 @@ function Settings({ section = 'general' }) {
             return
         }
 
+        if (!/^\d+$/.test(freeTrialDays.trim()) || Number(freeTrialDays) > 3650) {
+            setError('Free days must be a whole number from 0 to 3650.')
+            return
+        }
+
         setError('')
         setMessage('')
         setSaving(true)
@@ -125,6 +132,7 @@ function Settings({ section = 'general' }) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     app_name: appName.trim(),
+                    free_trial_days: freeTrialDays.trim(),
                     playstore_link: playstoreLink.trim(),
                     app_store_link: appStoreLink.trim(),
                     app_env: appEnv,
@@ -189,6 +197,22 @@ function Settings({ section = 'general' }) {
                                     placeholder="e.g. Japam108"
                                 />
                             </FormField>
+
+                            <div className="demo__gap" />
+                            <FormField label="Free days without login" required id="settings-trial-days">
+                                <Input
+                                    id="settings-trial-days"
+                                    type="number"
+                                    min="0"
+                                    max="3650"
+                                    value={freeTrialDays}
+                                    onChange={(e) => setFreeTrialDays(e.target.value)}
+                                />
+                            </FormField>
+                            <p className="demo__subtitle">
+                                Counted from when the app is first installed. After this the app asks
+                                the user to log in. 0 asks for login straight away.
+                            </p>
 
                             <div className="demo__gap" />
                             <FormField label="Google Play link" id="settings-playstore">

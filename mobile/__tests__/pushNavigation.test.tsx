@@ -10,7 +10,7 @@ const Probe = ({screen, token}: {screen?: string; token: string | null}) => {
   return null;
 };
 
-test('opens the tapped page only after sign in', async () => {
+test('opens the tapped page once inside the app', async () => {
   openFromNotification({categoryId: '3', categoryName: 'Bhakti'});
 
   let tree!: ReactTestRenderer.ReactTestRenderer;

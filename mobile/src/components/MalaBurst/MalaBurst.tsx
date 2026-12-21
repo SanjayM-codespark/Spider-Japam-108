@@ -4,6 +4,7 @@ import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-ic
 import CustomText from '../CustomText/CustomText';
 import {Colors} from '../../theme/colors';
 import {Fonts} from '../../theme/fonts';
+import {t} from '../../i18n';
 
 /** How long the whole celebration lasts. */
 export const BURST_MS = 2400;
@@ -121,7 +122,7 @@ const MalaBurst: React.FC<Props> = ({ring, malas, onDone}) => {
         ]}>
         <MaterialDesignIcons name="check-circle" size={20} color="#FFD98A" />
         <CustomText color="#FFFFFF" numberOfLines={1} style={styles.bannerText}>
-          {`Mala ${malas} complete`}
+          {t('Mala {0} complete', [malas])}
         </CustomText>
       </Animated.View>
     </View>

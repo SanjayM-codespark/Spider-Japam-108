@@ -12,4 +12,7 @@ router.put("/users/:id", requireAuth, usersController.updateUser);
 router.delete("/users/:id", requireAuth, usersController.deleteUser);
 router.put("/users/:id/restore", requireAuth, usersController.restoreUser);
 
+router.get("/devices", requireAuth, require("../controllers/devices.controller").listGuestDevices);
+router.post("/devices/:id/remind", requireAuth, require("../controllers/devices.controller").remindDevice);
+
 module.exports = router;

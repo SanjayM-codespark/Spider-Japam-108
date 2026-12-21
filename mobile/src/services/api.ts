@@ -12,6 +12,7 @@ import {
   SERVER_NOT_CONNECTED_MESSAGE,
   waitForDatabase,
 } from './serverStatus';
+import {t} from '../i18n';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -75,9 +76,9 @@ const serverFailureMessage = (status: number, serverMessage?: string | null): st
   // 502-504 mean the server or its database is down. The text sent with them
   // is meant for whoever runs the server, not for the app's user.
   if (status >= 502 && status <= 504) {
-    return SERVER_NOT_CONNECTED_MESSAGE;
+    return t(SERVER_NOT_CONNECTED_MESSAGE);
   }
-  return serverMessage || SERVER_UNREACHABLE_MESSAGE;
+  return serverMessage || t(SERVER_UNREACHABLE_MESSAGE);
 };
 
 /**
@@ -94,7 +95,7 @@ export const errorMessage = (err: unknown): string => {
   if (err instanceof Error && err.message) {
     return err.message;
   }
-  return 'Something went wrong.';
+  return t('Something went wrong.');
 };
 
 /**
@@ -181,10 +182,10 @@ export const apiRequest = async <T>(
     reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
-      ? new ApiError('timeout', 'The server took too long to respond.')
+      ? new ApiError('timeout', t('The server took too long to respond.'))
       : new ApiError(
           'offline',
-          'Server not connected. Check the internet connection and try again.',
+          t('Server not connected. Check the internet connection and try again.'),
         );
     throw failure;
   }
@@ -205,7 +206,7 @@ export const apiRequest = async <T>(
     const data = (await response.json()) as T;
     return data;
   } catch {
-    throw new ApiError('parse', 'The server sent a response the app could not read.');
+    throw new ApiError('parse', t('The server sent a response the app could not read.'));
   }
 };
 
@@ -243,10 +244,10 @@ export const apiPost = async <T>(
     reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
-      ? new ApiError('timeout', 'The server took too long to respond.')
+      ? new ApiError('timeout', t('The server took too long to respond.'))
       : new ApiError(
           'offline',
-          'Server not connected. Check the internet connection and try again.',
+          t('Server not connected. Check the internet connection and try again.'),
         );
     throw failure;
   }
@@ -271,7 +272,7 @@ export const apiPost = async <T>(
 
 
   if (data === null) {
-    throw new ApiError('parse', 'The server sent a response the app could not read.');
+    throw new ApiError('parse', t('The server sent a response the app could not read.'));
   }
 
   return data;
@@ -298,10 +299,10 @@ export const apiDelete = async <T>(
     reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
-      ? new ApiError('timeout', 'The server took too long to respond.')
+      ? new ApiError('timeout', t('The server took too long to respond.'))
       : new ApiError(
           'offline',
-          'Server not connected. Check the internet connection and try again.',
+          t('Server not connected. Check the internet connection and try again.'),
         );
     throw failure;
   }
@@ -324,7 +325,7 @@ export const apiDelete = async <T>(
 
 
   if (data === null) {
-    throw new ApiError('parse', 'The server sent a response the app could not read.');
+    throw new ApiError('parse', t('The server sent a response the app could not read.'));
   }
 
   return data;
@@ -354,10 +355,10 @@ export const apiPut = async <T>(
     reportServerFailure();
     const aborted = err instanceof Error && err.name === 'AbortError';
     const failure = aborted
-      ? new ApiError('timeout', 'The server took too long to respond.')
+      ? new ApiError('timeout', t('The server took too long to respond.'))
       : new ApiError(
           'offline',
-          'Server not connected. Check the internet connection and try again.',
+          t('Server not connected. Check the internet connection and try again.'),
         );
     throw failure;
   }
@@ -380,7 +381,7 @@ export const apiPut = async <T>(
 
 
   if (data === null) {
-    throw new ApiError('parse', 'The server sent a response the app could not read.');
+    throw new ApiError('parse', t('The server sent a response the app could not read.'));
   }
 
   return data;
@@ -402,7 +403,7 @@ export const fetchAppSettings = async (): Promise<BackendAppSettings> => {
   }>('/settings');
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'The server rejected the request.');
+    throw new ApiError('server', data.message || t('The server rejected the request.'));
   }
 
   return {
@@ -431,7 +432,7 @@ export const fetchNaamsFromBackend = async (): Promise<BackendNaamContent[]> => 
   }>('/library/contents', undefined, LIBRARY_TIMEOUT_MS);
 
   if (!data.success) {
-    throw new ApiError('server', data.message || 'The server rejected the request.');
+    throw new ApiError('server', data.message || t('The server rejected the request.'));
   }
 
   return data.contents ?? [];
@@ -503,7 +504,7 @@ export const syncNaamsFromBackend = async (): Promise<NaamSyncResult> => {
   } catch (err) {
     return {
       success: false,
-      message: err instanceof ApiError ? err.message : 'Something went wrong.',
+      message: err instanceof ApiError ? err.message : t('Something went wrong.'),
       kind: err instanceof ApiError ? err.kind : 'unknown',
     };
   }
@@ -656,7 +657,7 @@ export const syncUserNaams = async (token: string): Promise<UserNaamSyncResult> 
   } catch (err) {
     return {
       success: false,
-      message: err instanceof ApiError ? err.message : 'Something went wrong.',
+      message: err instanceof ApiError ? err.message : t('Something went wrong.'),
       kind: err instanceof ApiError ? err.kind : 'unknown',
     };
   }

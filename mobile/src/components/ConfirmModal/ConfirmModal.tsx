@@ -4,6 +4,7 @@ import CustomText from '../CustomText/CustomText';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
 import {ThemeColors} from '../../theme/colors';
+import {t} from '../../i18n';
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -22,7 +23,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   title,
   message,
   confirmText,
-  cancelText = 'Cancel',
+  cancelText = t('Cancel'),
   onConfirm,
   onCancel,
   destructive = false,
@@ -43,7 +44,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
           style={StyleSheet.absoluteFill}
           onPress={onCancel}
           disabled={loading}
-          accessibilityLabel="Close popup"
+          accessibilityLabel={t('Close popup')}
         />
         <View style={s.modalContainer}>
           <CustomText variant="subheading" style={s.modalTitle}>

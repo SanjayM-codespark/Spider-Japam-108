@@ -7,6 +7,7 @@ import notifee, {
   TriggerType,
 } from '@notifee/react-native';
 import {getNaamJapReminders} from '../database/database';
+import {t} from '../i18n';
 
 const CHANNEL_ID = 'naam-jap-reminders';
 const CHANNEL_NAME = 'Mantra Jap Reminders';
@@ -82,8 +83,10 @@ export const syncReminderNotifications = async (): Promise<void> => {
       await notifee.createTriggerNotification(
         {
           id: `naam-jap-reminder-${reminder.id}`,
-          title: 'Mantra Reminder',
-          body: `Time to complete your daily chanting at ${formatReminderTime(reminder.time)}.`,
+          title: t('Mantra Reminder'),
+          body: t('Time to complete your daily chanting at {0}.', [
+            formatReminderTime(reminder.time),
+          ]),
           android: {
             channelId: CHANNEL_ID,
             pressAction: {id: 'default'},

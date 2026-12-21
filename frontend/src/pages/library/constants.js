@@ -22,4 +22,6 @@ export const LANGUAGES = [
     { value: 'en', label: 'English' },
     { value: 'ta', label: 'Tamil' },
     { value: 'hi', label: 'Hindi' },
+    { value: 'ml', label: 'Malayalam' },
+    { value: 'te', label: 'Telugu' },
 ]

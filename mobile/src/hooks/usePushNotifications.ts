@@ -7,12 +7,12 @@ import {ensureNotificationPermission} from '../services/notifications';
 import {onPendingTarget, startPush, takePendingTarget} from '../services/push';
 import {RootStackParamList} from '../navigation/types';
 
-// Nothing is opened over these: the person is not signed in and settled yet.
+// Nothing is opened over these: the person is not settled in the app yet.
 const ENTRY_SCREENS = ['Splash', 'Welcome', 'Login', 'Register', 'ForgotPassword'];
 
 /**
- * Receives push notifications and, once signed in, opens the page a tapped one
- * points at.
+ * Receives push notifications and, once inside the app (with or without an
+ * account), opens the page a tapped one points at.
  */
 const usePushNotifications = (
   navigation: NavigationContainerRefWithCurrent<RootStackParamList>,
@@ -31,13 +31,13 @@ const usePushNotifications = (
   }, []);
 
   useEffect(() => {
-    if (token) {
+    if (token || screen === 'Counter') {
       ensureNotificationPermission().catch(() => {});
     }
-  }, [token]);
+  }, [token, screen]);
 
   useEffect(() => {
-    if (!token || !screen || ENTRY_SCREENS.includes(screen)) {
+    if (!screen || ENTRY_SCREENS.includes(screen)) {
       return;
     }
     const target = takePendingTarget();
