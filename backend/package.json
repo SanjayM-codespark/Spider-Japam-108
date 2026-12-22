@@ -11,7 +11,9 @@
     "seed": "node scripts/seed.js",
     "seed:sacred-library": "node scripts/seed-sacred-library.js",
     "seed:languages": "node scripts/seed-languages.js",
-    "apply:subcategory-images": "node scripts/apply-subcategory-images.js"
+    "apply:subcategory-images": "node scripts/apply-subcategory-images.js",
+    "build:bhajans": "node scripts/build-bhajans-data.js",
+    "seed:bhajans": "node scripts/seed-bhajans.js"
   },
   "keywords": [],
   "author": "",
