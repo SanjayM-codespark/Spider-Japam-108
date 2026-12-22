@@ -26,6 +26,7 @@
 		B933986B71EC423E87D83914 /* Montserrat-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 47EA019FA1304BF1A988F5C8 /* Montserrat-Italic.ttf */; };
 		C81C11A635662BF8F745CB22 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = D9E3ED6D139972F70CE7AE39 /* FirebaseCore */; };
 		E4BAFA644836438AA92BD8AB /* japam108_logo_clear.png in Resources */ = {isa = PBXBuildFile; fileRef = 9BD22C5811594ED8A66ECA3D /* japam108_logo_clear.png */; };
+		F5FF7B42ECF5A26913805C1C /* AppUpdate.m in Sources */ = {isa = PBXBuildFile; fileRef = C922B11953C518F620653CB3 /* AppUpdate.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -49,6 +50,7 @@
 		ABE937A9146E4175AE531362 /* tap.wav */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = tap.wav; path = ../src/assets/tap.wav; sourceTree = "<group>"; };
 		C5578E27A103ACA108139544 /* Pods-Japam108.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Japam108.release.xcconfig"; path = "Target Support Files/Pods-Japam108/Pods-Japam108.release.xcconfig"; sourceTree = "<group>"; };
 		C78D8B0C27AF4C80961A10C1 /* Montserrat-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Montserrat-Bold.ttf"; path = "../src/assets/fonts/Montserrat-Bold.ttf"; sourceTree = "<group>"; };
+		C922B11953C518F620653CB3 /* AppUpdate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = AppUpdate.m; path = Japam108/AppUpdate.m; sourceTree = "<group>"; };
 		D2AB368FF0A5F7303AAD8D27 /* Pods_Japam108.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Japam108.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7F788089CC7409580F253D7 /* Montserrat-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Montserrat-Medium.ttf"; path = "../src/assets/fonts/Montserrat-Medium.ttf"; sourceTree = "<group>"; };
 		E497DE6A8758413290FED020 /* meditation.mp3 */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = meditation.mp3; path = ../src/assets/meditation.mp3; sourceTree = "<group>"; };
@@ -77,6 +79,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
+				C922B11953C518F620653CB3 /* AppUpdate.m */,
 			);
 			name = Japam108;
 			sourceTree = "<group>";
@@ -385,6 +388,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
+				F5FF7B42ECF5A26913805C1C /* AppUpdate.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -398,7 +402,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 9VCJV7F4MC;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Japam108/Info.plist;
@@ -409,7 +413,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 4.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -437,7 +441,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 9VCJV7F4MC;
 				INFOPLIST_FILE = Japam108/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Japam108;
@@ -447,7 +451,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 4.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",

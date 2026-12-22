@@ -8,10 +8,10 @@ import {ThemeColors} from '../../theme/colors';
 import {t} from '../../i18n';
 
 /**
- * Forces an update when Google Play has a newer version.
+ * Forces an update when the App Store or Google Play has a newer version.
  *
  * Only this dialog is shown, and it cannot be dismissed. Update opens the app's
- * Play Store page, where the new version is installed.
+ * store page, where the new version is installed.
  */
 const UpdateGate: React.FC = () => {
   const {colors} = useTheme();
@@ -22,7 +22,7 @@ const UpdateGate: React.FC = () => {
     try {
       setRequired((await checkForUpdate()) !== 'none');
     } catch {
-      // Play could not say, so whatever was last known still stands.
+      // The store could not say, so whatever was last known still stands.
     }
   }, []);
 
