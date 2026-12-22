@@ -1,4 +1,5 @@
 import React, {useState, useCallback, useRef} from 'react';
+import {naamName} from '../../services/localized';
 import {
   View,
   StyleSheet,
@@ -127,7 +128,10 @@ const ReportScreen: React.FC = () => {
   const dropdownLabel =
     selectedNaamId === null
       ? allLabel
-      : naams.find(naam => naam.id === selectedNaamId)?.name ?? t('All mantras');
+      : (() => {
+          const found = naams.find(naam => naam.id === selectedNaamId);
+          return found ? naamName(found) : undefined;
+        })() ?? t('All mantras');
 
   const handleDropdownSelect = (naamId: number | null) => {
     setSelectedNaamId(naamId);
@@ -448,7 +452,7 @@ const ReportScreen: React.FC = () => {
                   <CustomText
                     color={selected ? colors.primary : colors.primaryTextColor}
                     style={[s.optionText, selected && s.optionTextSelected]}>
-                    {option.name}
+                    {'mantra' in option ? naamName(option) : option.name}
                   </CustomText>
                   {selected ? (
                     <MaterialDesignIcons name="check" size={18} color={colors.primary} />

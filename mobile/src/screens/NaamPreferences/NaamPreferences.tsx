@@ -1,4 +1,6 @@
 import React, {useState, useCallback} from 'react';
+import {naamName} from '../../services/localized';
+import {fillNaamTranslations} from '../../services/naamTranslations';
 import {
   View,
   StyleSheet,
@@ -56,6 +58,17 @@ const NaamPreferencesScreen: React.FC = () => {
     // Show only admin naams (those with remote_id, synced from Sacred Library)
     const adminNaams = data.filter(naam => naam.remote_id !== null);
     setNaams(adminNaams);
+
+    // Naams without translations get theirs in the background, then the list
+    // is read again, so it is never held up by the server.
+    fillNaamTranslations()
+      .then(async changed => {
+        if (changed) {
+          const fresh = await getAllNaams();
+          setNaams(fresh.filter(naam => naam.remote_id !== null));
+        }
+      })
+      .catch(() => {});
   };
 
   // Naams come from the backend (the admin panel). On success the list that is
@@ -187,7 +200,7 @@ const NaamPreferencesScreen: React.FC = () => {
         ]}
         accessibilityRole="radio"
         accessibilityState={{selected: isSelected}}
-        accessibilityLabel={naam.name}>
+        accessibilityLabel={naamName(naam)}>
         <View style={s.cardTop}>
           {/* The badge carries the bead count, which is the number a practitioner
               actually chooses a mala by, so it leads the card. */}
@@ -211,7 +224,7 @@ const NaamPreferencesScreen: React.FC = () => {
               color={colors.primaryTextColor}
               numberOfLines={1}
               style={s.name}>
-              {naam.name}
+              {naamName(naam)}
             </CustomText>
             <CustomText variant="caption" color={colors.secondaryTextColor}>
               {t('1 mala =')} {naam.bead_count} {t('beads')}
@@ -246,7 +259,7 @@ const NaamPreferencesScreen: React.FC = () => {
                   style={({pressed}) => [s.iconButton, pressed && s.iconButtonPressed]}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={t('Edit {0}', [naam.name])}>
+                  accessibilityLabel={t('Edit {0}', [naamName(naam)])}>
                   <InlineIcon name="edit" size={18} color={colors.secondaryTextColor} />
                 </Pressable>
                 {isUserNaam && naam.is_default !== 1 && (
@@ -255,7 +268,7 @@ const NaamPreferencesScreen: React.FC = () => {
                     style={({pressed}) => [s.iconButton, pressed && s.iconButtonPressed]}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={t('Set {0} as default', [naam.name])}>
+                    accessibilityLabel={t('Set {0} as default', [naamName(naam)])}>
                     <InlineIcon name="star" size={18} color={colors.primary} />
                   </Pressable>
                 )}
@@ -264,7 +277,7 @@ const NaamPreferencesScreen: React.FC = () => {
                   style={({pressed}) => [s.iconButton, pressed && s.iconButtonPressed]}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={t('Delete {0}', [naam.name])}>
+                  accessibilityLabel={t('Delete {0}', [naamName(naam)])}>
                   <InlineIcon name="trash" size={18} color={colors.error} />
                 </Pressable>
               </View>
@@ -391,7 +404,7 @@ const NaamPreferencesScreen: React.FC = () => {
               variant="body"
               color={colors.secondaryTextColor}
               style={s.modalMessage}>
-              "{deleteNaamTarget?.name}"{' '}
+              "{deleteNaamTarget ? naamName(deleteNaamTarget) : ''}"{' '}
               {t('will be removed from this phone. Your chanting history for it goes with it.')}
             </CustomText>
             <View style={s.modalActions}>

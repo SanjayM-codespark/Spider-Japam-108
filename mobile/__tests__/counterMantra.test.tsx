@@ -22,6 +22,8 @@ import {TabParamList} from '../src/navigation/types';
 jest.mock('../src/database/database', () => ({
   getSelectedNaam: jest.fn(async () => null),
   getAllNaams: jest.fn(async () => []),
+  getNaamsNeedingTranslations: jest.fn(async () => []),
+  setNaamTranslations: jest.fn(async () => undefined),
   saveNaamCount: jest.fn(async () => undefined),
   recordSession: jest.fn(async () => undefined),
   resetDailyCount: jest.fn(async () => undefined),

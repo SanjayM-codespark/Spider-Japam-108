@@ -23,6 +23,7 @@ import {
 } from '../../database/database';
 import {errorMessage} from '../../services/api';
 import {onServerRecovered} from '../../services/serverStatus';
+import {buildNaamTranslations} from '../../services/naamTranslations';
 import {LibraryContent, contentInitial, fetchLibraryContent} from '../../services/library';
 import {
   READING_LANGUAGES,
@@ -250,6 +251,8 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
           // A reading with no bead count of its own still needs a target, and
           // 108 is what the counter already falls back to.
           beadCount: beads > 0 ? beads : 108,
+          // So the counter can show it in the app's language afterwards.
+          translations: buildNaamTranslations(content),
         },
       },
     });

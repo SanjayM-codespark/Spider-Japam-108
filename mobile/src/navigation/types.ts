@@ -44,6 +44,8 @@ export type CounterPrefill = {
   name: string;
   mantra: string;
   beadCount: number;
+  /** The name and script in every language, as JSON. */
+  translations?: string;
 };
 
 export type TabParamList = {

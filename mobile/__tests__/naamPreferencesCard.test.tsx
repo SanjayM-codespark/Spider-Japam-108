@@ -20,6 +20,8 @@ import LibraryHeader from '../src/components/LibraryHeader/LibraryHeader';
 
 jest.mock('../src/database/database', () => ({
   getAllNaams: jest.fn(async () => []),
+  getNaamsNeedingTranslations: jest.fn(async () => []),
+  setNaamTranslations: jest.fn(async () => undefined),
   selectNaam: jest.fn(async () => undefined),
   deleteNaam: jest.fn(async () => undefined),
   getSetting: jest.fn(async () => '1'),

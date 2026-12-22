@@ -59,3 +59,24 @@ export const helpText = (
   help: {title: string; content?: string | null; translations?: Translations},
   field: 'title' | 'content',
 ): string => help.translations?.[currentLanguage()]?.[field] || help[field] || '';
+
+type NaamLike = {name: string; mantra: string; translations?: string | null};
+
+const naamIn = (naam: NaamLike): {name?: string; mantra?: string} | undefined => {
+  if (!naam.translations) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(naam.translations)?.[currentLanguage()];
+  } catch {
+    return undefined;
+  }
+};
+
+/** A naam's name in the app's language; one typed by hand is shown as it is. */
+export const naamName = (naam: NaamLike): string =>
+  naamIn(naam)?.name?.trim() || naam.name;
+
+/** A naam's script in the app's language. */
+export const naamMantra = (naam: NaamLike): string =>
+  naamIn(naam)?.mantra?.trim() || naam.mantra;

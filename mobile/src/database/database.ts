@@ -33,6 +33,12 @@ export interface Naam {
    * Whether this user naam has been synced to the server.
    */
   synced: number;
+  /**
+   * JSON text: {"ta": {"name": "...", "mantra": "..."}, ...}. Set for a naam
+   * made from a library reading, so the counter and the list can show it in
+   * the app's language. Null for a naam typed in by hand.
+   */
+  translations?: string | null;
   created_at: string;
 }
 
@@ -66,7 +72,7 @@ let activeUserId = 0;
  */
 const NAAM_SELECT = `SELECT n.id, n.name, n.mantra, n.bead_count, n.daily_goal,
   n.weekly_goal, n.monthly_goal, n.yearly_goal, n.is_selected, n.is_default,
-  n.remote_id, n.content_id, n.user_id, n.synced, n.created_at,
+  n.remote_id, n.content_id, n.user_id, n.synced, n.translations, n.created_at,
   COALESCE(p.count, 0) AS count, COALESCE(p.total_beads, 0) AS total_beads
   FROM naam n
   LEFT JOIN naam_progress p ON p.naam_id = n.id AND p.user_id = ?`;
@@ -290,6 +296,11 @@ const createTable = async (database: any) => {
     // User ID from the backend for user-specific naams. Null for admin naams.
     await database.execute('ALTER TABLE naam ADD COLUMN user_id INTEGER');
   }
+  if (!columnNames.includes('translations')) {
+    // The name and script of a naam made from a reading, in every language the
+    // reading has, so the app's language decides what is shown.
+    await database.execute('ALTER TABLE naam ADD COLUMN translations TEXT');
+  }
   if (!columnNames.includes('synced')) {
     // Whether this user naam has been synced to the server.
     await database.execute('ALTER TABLE naam ADD COLUMN synced INTEGER DEFAULT 0');
@@ -408,10 +419,12 @@ export const upsertRemoteNaams = async (remoteNaams: RemoteNaamInput[]): Promise
     if (existing.rows.length > 0) {
       await database.execute(
         `UPDATE naam
-            SET name = ?, mantra = ?, bead_count = ?, daily_goal = ?, weekly_goal = ?,
+            SET translations = CASE WHEN name = ? AND mantra = ? THEN translations ELSE NULL END,
+                name = ?, mantra = ?, bead_count = ?, daily_goal = ?, weekly_goal = ?,
                 monthly_goal = ?, yearly_goal = ?, is_default = 1
           WHERE remote_id = ?`,
-        [...values, remote.remoteId],
+        // An edited mantra drops its translations, so they are fetched again.
+        [remote.name, remote.mantra, ...values, remote.remoteId],
       );
     } else {
       await database.execute(
@@ -469,6 +482,7 @@ export const selectNaamForContent = async (input: {
   name: string;
   mantra: string;
   beadCount: number;
+  translations?: string | null;
 }): Promise<number> => {
   const database = await getDatabase();
 
@@ -481,24 +495,47 @@ export const selectNaamForContent = async (input: {
   if (existing.rows.length > 0) {
     id = existing.rows[0].id as number;
     await database.execute(
-      'UPDATE naam SET name = ?, mantra = ?, bead_count = ? WHERE id = ?',
-      [input.name, input.mantra, input.beadCount, id],
+      'UPDATE naam SET name = ?, mantra = ?, bead_count = ?, translations = COALESCE(?, translations) WHERE id = ?',
+      [input.name, input.mantra, input.beadCount, input.translations ?? null, id],
     );
   } else {
     // is_default stays 0: this naam belongs to this device, so the admin naams
     // that arrive on the next sync neither touch nor replace it.
     const inserted = await database.execute(
       `INSERT INTO naam
-         (name, mantra, bead_count, content_id, is_default, is_selected, count,
-          total_beads, created_at)
-       VALUES (?, ?, ?, ?, 0, 0, 0, 0, datetime('now'))`,
-      [input.name, input.mantra, input.beadCount, input.contentId],
+         (name, mantra, bead_count, content_id, translations, is_default,
+          is_selected, count, total_beads, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, 0, 0, 0, datetime('now'))`,
+      [input.name, input.mantra, input.beadCount, input.contentId, input.translations ?? null],
     );
     id = inserted.insertId as number;
   }
 
   await selectNaam(id);
   return id;
+};
+
+/** Ids of the naams made from a reading that have no translations yet. */
+export const getNaamsNeedingTranslations = async (): Promise<
+  {id: number; contentId: number}[]
+> => {
+  const database = await getDatabase();
+  const result = await database.execute(
+    // A naam made from a reading points at it with content_id; the admin
+    // panel's mantras are library entries too, and remote_id is their id.
+    `SELECT id, COALESCE(content_id, remote_id) AS library_id FROM naam
+      WHERE translations IS NULL
+        AND (content_id IS NOT NULL OR (remote_id IS NOT NULL AND user_id IS NULL))`,
+  );
+  return ((result.rows as {id: number; library_id: number}[]) ?? []).map(row => ({
+    id: row.id,
+    contentId: row.library_id,
+  }));
+};
+
+export const setNaamTranslations = async (id: number, translations: string): Promise<void> => {
+  const database = await getDatabase();
+  await database.execute('UPDATE naam SET translations = ? WHERE id = ?', [translations, id]);
 };
 
 export const saveNaamCount = (id: number, count: number, totalBeads: number): Promise<void> => {

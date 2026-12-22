@@ -29,6 +29,8 @@ import {
   Naam,
 } from '../../database/database';
 import {syncNaamsOnLaunch} from '../../services/api';
+import {naamMantra, naamName} from '../../services/localized';
+import {fillNaamTranslations} from '../../services/naamTranslations';
 import {useSettings} from '../../context/SettingsContext';
 import {TabParamList} from '../../navigation/types';
 import {playCompletionSound} from '../../services/sound';
@@ -214,7 +216,6 @@ const CounterScreen: React.FC = () => {
     // arrive, so wait for the startup sync before reading. It never rejects, so
     // the screen still loads when the server is unreachable.
     await syncNaamsOnLaunch();
-
     // Counts, totals and the streak are kept on this phone only, against the
     // signed-in user's id, so everything below is a local read.
     let naam = await getSelectedNaam();
@@ -233,6 +234,17 @@ const CounterScreen: React.FC = () => {
     setSelectedNaam(naam);
     setAllNaams(naams);
     setStreak(streakValue);
+
+    // Naams without translations get theirs in the background, then are read
+    // again, so the screen is never held up by the server.
+    fillNaamTranslations()
+      .then(async changed => {
+        if (changed) {
+          setSelectedNaam(await getSelectedNaam());
+          setAllNaams(await getAllNaams());
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const navigation2 = useNavigation<any>();
@@ -282,6 +294,7 @@ const CounterScreen: React.FC = () => {
       name: prefill.name,
       mantra: prefill.mantra,
       beadCount: prefill.beadCount,
+      translations: prefill.translations,
     });
   }, [prefill, navigation2]);
 
@@ -753,14 +766,14 @@ const CounterScreen: React.FC = () => {
             <View style={styles.mantraCard}>
               <Lotus width={46} />
               <CustomText variant="heading" style={styles.title}>
-                {selectedNaam.name}
+                {naamName(selectedNaam)}
               </CustomText>
 
               {/* Only the script scrolls. The name sits outside it so it stays
                   put as the reading moves. Keyed so another mantra starts again
                   at its first line. */}
-              {!!selectedNaam.mantra && (
-                <MantraLyrics key={selectedNaam.id} text={selectedNaam.mantra} />
+              {!!naamMantra(selectedNaam) && (
+                <MantraLyrics key={selectedNaam.id} text={naamMantra(selectedNaam)} />
               )}
             </View>
           )}
