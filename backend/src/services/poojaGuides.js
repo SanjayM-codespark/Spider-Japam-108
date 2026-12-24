@@ -42,7 +42,7 @@ async function guidesForDay(day) {
         .filter((row) => {
             const set = WHEN.filter((column) => row[column] !== null);
             if (row.on_date) set.push("on_date");
-            if (set.length === 0) return false;
+            // Nothing set means every day.
             return set.every((column) => (column === "on_date" ? row.on_date === day.date : row[column] === today[column]));
         })
         .map(brief);

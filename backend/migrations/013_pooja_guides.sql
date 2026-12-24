@@ -1,6 +1,6 @@
 -- Step-by-step guides for a house pooja or bhajan session, shown in the app on
 -- the days they are done. A guide is shown on a day when every "when" column
--- that is set matches that day's Panchangam (at least one is always set):
+-- that is set matches that day's Panchangam (none set = every day):
 --   weekday     0 = Sunday .. 6 = Saturday
 --   tithi       1..30: 1-15 Shukla paksha (15 Pournami), 16-30 Krishna (30 Amavasya)
 --   nakshatra   0..26, Ashwini .. Revati

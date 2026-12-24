@@ -55,7 +55,7 @@ const whenLabel = (g) => {
     if (g.nakshatra !== null && g.nakshatra !== undefined) parts.push(`${NAKSHATRAS[g.nakshatra]} nakshatra`)
     if (g.tamil_month !== null && g.tamil_month !== undefined) parts.push(`${TAMIL_MONTHS[g.tamil_month]}${g.tamil_day ? ` ${g.tamil_day}` : ''}`)
     if (g.on_date) parts.push(g.on_date)
-    return parts.join(' + ') || '—'
+    return parts.join(' + ') || 'Every day'
 }
 
 function PoojaGuides() {
@@ -234,7 +234,7 @@ function PoojaGuides() {
                             <Input id="g-duration" type="number" min="1" max="999" value={form.duration_minutes} onChange={(e) => set({ duration_minutes: e.target.value })} />
                         </FormField>
 
-                        <h4>Shown on (every field you set must match the day)</h4>
+                        <h4>Shown on (every field you set must match the day; leave all as Any to show every day)</h4>
                         <FormField label="Weekday" id="g-weekday">
                             <Select id="g-weekday" options={options(WEEKDAYS)} value={String(form.weekday)} onChange={(e) => set({ weekday: e.target.value })} />
                         </FormField>

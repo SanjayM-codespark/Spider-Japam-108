@@ -44,9 +44,6 @@ function readGuide(body) {
     if (when.tamil_day !== null && when.tamil_month === null) {
         return { error: "A Tamil day needs a Tamil month." };
     }
-    if (!onDate && Object.values(when).every((v) => v === null)) {
-        return { error: "Choose the day it is done: a weekday, tithi, nakshatra, Tamil date or a date." };
-    }
 
     const minutes = intOrNull(body?.duration_minutes, 1, 999);
     if (minutes === undefined) return { error: "Duration must be a number of minutes." };
