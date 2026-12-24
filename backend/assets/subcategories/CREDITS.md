@@ -44,3 +44,11 @@ Images are 550x550 red-gold stylised edits (colour grading, glow, gold frame) of
 | perumal-songs.jpg | [Venkateswara.jpg](https://commons.wikimedia.org/wiki/File:Venkateswara.jpg) | Ani Vincent | CC0 |
 | karuppannaswamy-songs.jpg | [Karuppanna swamy.jpg](https://commons.wikimedia.org/wiki/File:Karuppanna_swamy.jpg) | Karuppar85 | CC BY 4.0 |
 | ayyappan-songs.jpg | [Ayyappa Swamy bazaar art, c.1950's.jpg](https://commons.wikimedia.org/wiki/File:Ayyappa_Swamy_bazaar_art,_c.1950%27s.jpg) | Unknown authorUnknown author | Public domain |
+| guru-bhajans.jpg | [Statue depicting Dakshina Murthy.jpg](https://commons.wikimedia.org/wiki/File:Statue_depicting_Dakshina_Murthy.jpg) | Pavan santhosh.s | CC BY-SA 3.0 |
+| panduranga-bhajans.jpg | [Vitthal statue at Pandharpur.jpg](https://commons.wikimedia.org/wiki/File:Vitthal_statue_at_Pandharpur.jpg) | Shital06 | CC BY-SA 4.0 |
+| ayyappa-slokas.jpg | [Paintings of Ayyappan at Shree Dharmashasthagiri Ayyappa Swamy Temple, Huskuru.jpg](https://commons.wikimedia.org/wiki/File:Paintings_of_Ayyappan_at_Shree_Dharmashasthagiri_Ayyappa_Swamy_Temple,_Huskuru.jpg) | Kaartic | CC BY-SA 4.0 |
+| puja-vidhi.jpg | [Special Kolam with Agal vilakku (Oil Lamp) for Kaarthigai Deepam.jpg](https://commons.wikimedia.org/wiki/File:Special_Kolam_with_Agal_vilakku_(Oil_Lamp)_for_Kaarthigai_Deepam.jpg) | ItsShanMani | CC BY-SA 4.0 |
+| hanuman-bhajans.jpg | [Anjaneya Statue, Chirala.jpg](https://commons.wikimedia.org/wiki/File:Anjaneya_Statue,_Chirala.jpg) | Pranayraj1985 | CC BY-SA 4.0 |
+| thodayamangalam-bhajans.jpg | [Ayodhya Bala Rama Idol in Ramamandiram, Balaga, Srikakulam, A.P.jpg](https://commons.wikimedia.org/wiki/File:Ayodhya_Bala_Rama_Idol_in_Ramamandiram,_Balaga,_Srikakulam,_A.P.jpg) | K.Venkataramana | CC0 |
+| ayyappa-stotras.jpg | [Ayyappa Swamy temple kalasapadu, Temple's front view.jpg](https://commons.wikimedia.org/wiki/File:Ayyappa_Swamy_temple_kalasapadu,_Temple%27s_front_view.jpg) | Mukesh721 | CC BY-SA 4.0 |
+| ayyappa-namavalis.jpg | [Ayyapan picture.jpg](https://commons.wikimedia.org/wiki/File:Ayyapan_picture.jpg) | Divya Chinnasamy | CC0 |

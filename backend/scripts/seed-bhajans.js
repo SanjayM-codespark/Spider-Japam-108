@@ -10,6 +10,7 @@ require("dotenv").config({path: path.join(__dirname, "..", ".env")});
 
 const {pool} = require("../src/config/db");
 const {seedBhajans} = require("../seeders/lib/bhajans");
+const {applySubcategoryImages} = require("../seeders/lib/subcategoryImages");
 
 const run = async () => {
     const status = process.argv.includes("--publish") ? "published" : "draft";
@@ -18,6 +19,13 @@ const run = async () => {
         await client.query("BEGIN");
         const stats = await seedBhajans({query: (text, params) => client.query(text, params)}, {status});
         await client.query("COMMIT");
+
+        // Pictures for the subcategories this file uses, from assets/subcategories.
+        // Only ones with no picture yet are set; a missing asset is just listed.
+        const names = [...new Set(require("../seeders/data/bhajans.json").items.map((i) => i.subcategory))];
+        const images = await applySubcategoryImages(pool, {names});
+        console.log(`[seed:bhajans] subcategory images: ${images.set} set, ${images.skipped} already had one`);
+        if (images.unmatched.length) console.log(`  no asset image yet for: ${images.unmatched.join(", ")}`);
 
         console.log(`[seed:bhajans] done (new entries saved as ${status})`);
         for (const [kind, {created, existing}] of Object.entries(stats)) {
