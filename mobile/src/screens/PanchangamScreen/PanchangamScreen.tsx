@@ -8,6 +8,9 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {RootStackParamList} from '../../navigation/types';
 import {MaterialDesignIcons} from '@react-native-vector-icons/material-design-icons/static';
 import CustomText from '../../components/CustomText/CustomText';
 import {useTabBarSpace} from '../../components/AppTabBar/AppTabBar';
@@ -16,6 +19,7 @@ import {goldPalette} from '../../theme/gold';
 import {Fonts} from '../../theme/fonts';
 import {currentLanguage, t} from '../../i18n';
 import {errorMessage} from '../../services/api';
+import {guideSummary, guideTitle} from '../../services/poojaGuide';
 import {findPosition, Position, savedPosition} from '../../services/location';
 import {
   fetchPanchangam,
@@ -67,6 +71,7 @@ const PanchangamScreen: React.FC = () => {
   const {colors, isDark} = useTheme();
   const palette = goldPalette(isDark, colors);
   const space = useTabBarSpace();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const [date, setDate] = useState(todayKey());
   const [day, setDay] = useState<PanchangamDay | null>(null);
@@ -220,6 +225,34 @@ const PanchangamScreen: React.FC = () => {
 
         {!!day && !error && day.date === date && (
           <View style={loading ? styles.dim : undefined}>
+            {day.guides.length > 0 && (
+              <Card title={t('Pooja and bhajans for today')}>
+                {day.guides.map(guide => (
+                  <Pressable
+                    key={guide.id}
+                    style={styles.guideRow}
+                    onPress={() =>
+                      navigation.navigate('PoojaGuide', {guideId: guide.id, title: guideTitle(guide)})
+                    }
+                    accessibilityRole="button">
+                    <View style={styles.guideText}>
+                      <CustomText style={[styles.value, {color: palette.text, textAlign: 'left'}]}>
+                        {guideTitle(guide)}
+                      </CustomText>
+                      {!!guideSummary(guide) && (
+                        <CustomText
+                          numberOfLines={2}
+                          style={[styles.note, {color: palette.muted, textAlign: 'left'}]}>
+                          {guideSummary(guide)}
+                        </CustomText>
+                      )}
+                    </View>
+                    <MaterialDesignIcons name="chevron-right" size={26} color={palette.icon} />
+                  </Pressable>
+                ))}
+              </Card>
+            )}
+
             {day.festivals.length > 0 && (
               <Card title={t('Festivals')}>
                 {day.festivals.map(festival => (
@@ -315,6 +348,8 @@ const styles = StyleSheet.create({
   value: {fontFamily: Fonts.bold, fontSize: 15, textAlign: 'right'},
   note: {fontFamily: Fonts.regular, fontSize: 12, textAlign: 'right', marginTop: 1},
   festival: {paddingVertical: 4},
+  guideRow: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8},
+  guideText: {flex: 1},
   place: {fontFamily: Fonts.regular, fontSize: 12, textAlign: 'center', marginTop: 14},
   placeLine: {fontFamily: Fonts.medium, fontSize: 13, textAlign: 'center', marginTop: 8},
 });

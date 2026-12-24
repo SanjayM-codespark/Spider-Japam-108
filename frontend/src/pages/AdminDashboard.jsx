@@ -20,6 +20,7 @@ import AddHelp from './help/AddHelp.jsx'
 import ManageHelp from './help/ManageHelp.jsx'
 import PushNotifications from './notifications/PushNotifications.jsx'
 import Panchangam from './panchangam/Panchangam.jsx'
+import PoojaGuides from './pooja/PoojaGuides.jsx'
 import ManageUsers from './users/ManageUsers.jsx'
 import ManageUserMantras from './users/ManageUserMantras.jsx'
 import Settings from './settings/Settings.jsx'
@@ -52,6 +53,7 @@ const PAGE_TITLES = {
     dashboard: 'Dashboard',
     notifications: 'Push Notifications',
     panchangam: 'Panchangam',
+    'pooja-guides': 'Pooja Guides',
     users: 'Users',
     all: 'Active Users',
     deleted: 'Deleted Users',
@@ -137,6 +139,7 @@ const SIDEBAR_LINKS = (active) => [
         active: active === 'notifications',
     },
     { key: 'panchangam', label: 'Panchangam', icon: 'fa-calendar-days', active: active === 'panchangam' },
+    { key: 'pooja-guides', label: 'Pooja Guides', icon: 'fa-hands-praying', active: active === 'pooja-guides' },
     {
         key: 'sacred-library',
         label: 'Sacred Library',
@@ -444,6 +447,7 @@ function AdminDashboard() {
 
                     {activeLink === 'notifications' && <PushNotifications />}
                     {activeLink === 'panchangam' && <Panchangam />}
+                    {activeLink === 'pooja-guides' && <PoojaGuides />}
                     {activeLink === 'add-help' && <AddHelp />}
                     {(activeLink === 'manage-help' || activeLink === 'help') && <ManageHelp />}
 

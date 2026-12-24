@@ -22,6 +22,8 @@ export type RootStackParamList = {
   Subcategory: {categoryId: number; categoryName: string; subcategoryId: number; subcategoryName: string};
   /** One reading, reached from a category list or a search result. */
   Content: {contentId: number};
+  /** A step-by-step house pooja guide, opened from the Panchangam on the day it is done. */
+  PoojaGuide: {guideId: number; title: string};
   /** Readings saved on this phone, reached from the counter's chanting menu. */
   Saved: undefined;
   /** "About <app name>", the fixed row in Settings > About & Legal. */

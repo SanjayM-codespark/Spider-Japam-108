@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { dayPanchangam, DEFAULT_PLACE } = require("../services/panchangam");
+const { guidesForDay } = require("../services/poojaGuides");
 const { nearestCity, cityForTimeZone, isTimeZone, offsetMinutes } = require("../services/places");
 
 const LANGUAGES = ["ta", "hi", "te", "ml"];
@@ -80,7 +81,8 @@ async function readDay(req) {
         `${SELECT_FESTIVAL} WHERE festival_date = $1 ORDER BY name`,
         [date],
     );
-    return { ...dayPanchangam(date, place), festivals: festivals.rows.map(festivalOf) };
+    const day = dayPanchangam(date, place);
+    return { ...day, festivals: festivals.rows.map(festivalOf), guides: await guidesForDay(day) };
 }
 
 const fail = (res, err, what) => {

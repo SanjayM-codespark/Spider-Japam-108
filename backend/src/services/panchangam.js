@@ -270,7 +270,8 @@ function dayPanchangam(dateText, place = DEFAULT_PLACE) {
     const ends = (angle, size) => clock(nextBoundary(angle, size, sunrise), tz, dayEnd);
 
     const tithi = tithiAt(sunrise);
-    const nakshatra = NAKSHATRA[Math.floor(moonSidereal(sunrise) / (360 / 27))];
+    const nakshatraIndex = Math.floor(moonSidereal(sunrise) / (360 / 27));
+    const nakshatra = NAKSHATRA[nakshatraIndex];
     const yoga = YOGA[Math.floor(yogaAngle(sunrise) / (360 / 27))];
     const karana = karanaAt(sunrise);
 
@@ -298,6 +299,7 @@ function dayPanchangam(dateText, place = DEFAULT_PLACE) {
         },
         polar,
         weekday: WEEKDAY[weekdayIndex],
+        weekdayIndex,
         sunrise: polar ? null : timeOf(sunrise, tz),
         sunset: polar ? null : timeOf(sunset, tz),
         moonrise: timeOf(onThisDay(moonrise), tz),
@@ -309,10 +311,10 @@ function dayPanchangam(dateText, place = DEFAULT_PLACE) {
             pakshaKey: tithi.pakshaKey,
             ends: ends(elongation, 12),
         },
-        nakshatra: { name: nakshatra, ends: ends(moonSidereal, 360 / 27) },
+        nakshatra: { name: nakshatra, index: nakshatraIndex, ends: ends(moonSidereal, 360 / 27) },
         yoga: { name: yoga, ends: ends(yogaAngle, 360 / 27) },
         karana: { name: karana, ends: ends(elongation, 6) },
-        tamil: { month: tamil.month, day: tamil.day },
+        tamil: { month: tamil.month, monthIndex: tamil.monthIndex, day: tamil.day },
         rahuKalam: part(RAHU[weekdayIndex]),
         yamagandam: part(YAMA[weekdayIndex]),
         gulikai: part(GULIKA[weekdayIndex]),
@@ -325,4 +327,4 @@ function nextDay(year, month, day) {
     return [next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()];
 }
 
-module.exports = { dayPanchangam, DEFAULT_PLACE };
+module.exports = { dayPanchangam, DEFAULT_PLACE, NAKSHATRA, TITHI, AMAVASYA, TAMIL_MONTH, WEEKDAY };
