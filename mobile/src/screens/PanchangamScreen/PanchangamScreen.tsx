@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,7 +19,6 @@ import {Fonts} from '../../theme/fonts';
 import {currentLanguage, t} from '../../i18n';
 import {errorMessage} from '../../services/api';
 import {guideSummary, guideTitle} from '../../services/poojaGuide';
-import {findPosition, Position, savedPosition} from '../../services/location';
 import {
   fetchPanchangam,
   Moment,
@@ -59,11 +57,11 @@ const endsText = (ends: Moment): string =>
 
 /** "Chennai, India", "Near Pollachi, India", or a plain label when no city is near. */
 const placeLabel = (day: PanchangamDay): string => {
-  const {name, country, near} = day.place;
+  const {name, country} = day.place;
   if (!name) {
-    return t('Your location');
+    return t('Your time zone');
   }
-  const city = near ? t('Near {0}', [name]) : name;
+  const city = name;
   return country ? `${city}, ${country}` : city;
 };
 
@@ -79,60 +77,18 @@ const PanchangamScreen: React.FC = () => {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
-  // Where the user is. The last known position is used at once, then replaced
-  // by a fresh one when the phone gives it. `ready` holds the first request
-  // back until the saved position has been read, so it is not sent twice.
-  const [position, setPosition] = useState<Position | null>(null);
-  const [ready, setReady] = useState(false);
-  const [problem, setProblem] = useState<'denied' | 'unavailable' | undefined>();
-
-  const locate = useCallback(async () => {
-    const result = await findPosition();
-    setProblem(result.position && !result.problem ? undefined : result.problem);
-    if (result.position) {
-      setPosition(result.position);
-    }
-    return result;
-  }, []);
-
   useEffect(() => {
-    let active = true;
-    savedPosition()
-      .then(saved => active && saved && setPosition(saved))
-      .finally(() => {
-        if (active) {
-          setReady(true);
-          locate();
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [locate]);
-
-  useEffect(() => {
-    if (!ready) {
-      return;
-    }
     let active = true;
     setLoading(true);
     setError('');
-    fetchPanchangam(date, position)
+    fetchPanchangam(date)
       .then(result => active && setDay(result))
       .catch(err => active && setError(errorMessage(err)))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [date, attempt, position, ready]);
-
-  const useMyLocation = async () => {
-    const result = await locate();
-    // Once "don't ask again" is chosen only the phone's settings can allow it.
-    if (!result.position && result.problem === 'denied') {
-      Linking.openSettings().catch(() => {});
-    }
-  };
+  }, [date, attempt]);
 
   const go = useCallback((days: number) => setDate(current => shift(current, days)), []);
 
@@ -187,17 +143,6 @@ const PanchangamScreen: React.FC = () => {
           <CustomText style={[styles.placeLine, {color: palette.muted}]}>
             {placeLabel(day)}
           </CustomText>
-        )}
-
-        {!position && problem === 'denied' && (
-          <Pressable
-            onPress={useMyLocation}
-            style={[styles.todayButton, {borderColor: palette.border}]}
-            accessibilityRole="button">
-            <CustomText style={[styles.todayText, {color: palette.accent}]}>
-              {t('Use my location')}
-            </CustomText>
-          </Pressable>
         )}
 
         {date !== todayKey() && (
@@ -296,13 +241,6 @@ const PanchangamScreen: React.FC = () => {
             {day.polar && (
               <CustomText style={[styles.place, {color: palette.muted}]}>
                 {t('The Sun does not rise or set at this place today.')}
-              </CustomText>
-            )}
-            {!position && day.place.isDefault && (
-              <CustomText style={[styles.place, {color: palette.muted}]}>
-                {t('Showing timings for {0}. Allow location to see your own city.', [
-                  day.place.name,
-                ])}
               </CustomText>
             )}
           </View>

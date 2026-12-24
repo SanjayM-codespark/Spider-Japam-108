@@ -4,7 +4,7 @@
  */
 import {apiRequest, ApiError} from './api';
 import {t} from '../i18n';
-import {deviceTimeZone, Position} from './location';
+import {deviceTimeZone} from './timeZone';
 import type {GuideBrief} from './poojaGuide';
 
 export type Names = {en: string; ta: string; hi: string; te: string; ml: string};
@@ -53,12 +53,8 @@ export type PanchangamDay = {
 
 export const fetchPanchangam = async (
   date: string,
-  position?: Position | null,
 ): Promise<PanchangamDay> => {
   const params = [`date=${encodeURIComponent(date)}`];
-  if (position) {
-    params.push(`lat=${position.lat.toFixed(4)}`, `lon=${position.lon.toFixed(4)}`);
-  }
   const zone = deviceTimeZone();
   if (zone) {
     params.push(`tz=${encodeURIComponent(zone)}`);

@@ -33,25 +33,6 @@ function Panchangam() {
     const [saving, setSaving] = useState(false)
     const [deleteTarget, setDeleteTarget] = useState(null)
 
-    // Where the admin is, asked of the browser once. Until it answers (or if it
-    // is refused) the time zone alone picks the city.
-    const [position, setPosition] = useState(null)
-    const [located, setLocated] = useState(false)
-    useEffect(() => {
-        if (!navigator.geolocation) {
-            setLocated(true)
-            return
-        }
-        navigator.geolocation.getCurrentPosition(
-            ({ coords }) => {
-                setPosition({ lat: coords.latitude, lon: coords.longitude })
-                setLocated(true)
-            },
-            () => setLocated(true),
-            { timeout: 10000, maximumAge: 3600000 },
-        )
-    }, [])
-
     const month = date.slice(0, 7)
 
     const loadDay = useCallback(async () => {
@@ -59,10 +40,6 @@ function Panchangam() {
         setError('')
         try {
             const params = new URLSearchParams({ date })
-            if (position) {
-                params.set('lat', position.lat.toFixed(4))
-                params.set('lon', position.lon.toFixed(4))
-            }
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
             if (zone) params.set('tz', zone)
             const response = await apiFetch(`/admin/panchangam?${params}`)
@@ -75,7 +52,7 @@ function Panchangam() {
         } finally {
             setLoading(false)
         }
-    }, [date, position])
+    }, [date])
 
     const loadFestivals = useCallback(async () => {
         try {
@@ -88,8 +65,8 @@ function Panchangam() {
     }, [month])
 
     useEffect(() => {
-        if (located) loadDay()
-    }, [loadDay, located])
+        loadDay()
+    }, [loadDay])
     useEffect(() => {
         loadFestivals()
     }, [loadFestivals])
@@ -203,7 +180,7 @@ function Panchangam() {
 
     return (
         <div>
-            <Card title="Daily Panchangam" subtitle="Worked out from the Sun and Moon, the same as in the app. Timings are for your own location.">
+            <Card title="Daily Panchangam" subtitle="Worked out from the Sun and Moon, the same as in the app. Timings follow this computer's time zone.">
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                     <Button variant="ghost" onClick={() => setDate(shift(date, -1))}>
                         &lsaquo; Previous
@@ -246,9 +223,9 @@ function Panchangam() {
                         </h3>
                         <p className="demo__subtitle" style={{ marginTop: 0 }}>
                             {day.place.name
-                                ? `${day.place.near ? 'Near ' : ''}${day.place.name}, ${day.place.country}`
+                                ? `$${day.place.name}, ${day.place.country}`
                                 : 'Your location'}
-                            {day.place.isDefault && ' (default: allow location in the browser for yours)'}
+                            {day.place.isDefault && ''}
                             {day.polar && ' · The Sun does not rise or set here today.'}
                         </p>
                         {day.festivals.length > 0 && (
