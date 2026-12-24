@@ -33,6 +33,12 @@ const TABS: {name: TabName; label: string; active: IconName; inactive: IconName}
     active: 'book-open-variant',
     inactive: 'book-open-variant-outline',
   },
+  {
+    name: 'Panchangam',
+    label: 'Panchangam',
+    active: 'calendar-month',
+    inactive: 'calendar-month-outline',
+  },
   {name: 'Settings', label: 'Settings', active: 'cog', inactive: 'cog-outline'},
 ];
 
@@ -44,7 +50,7 @@ type Props = {
 };
 
 /**
- * The pill floating at the foot of the screen: four gold buttons, the selected
+ * The pill floating at the foot of the screen: five gold buttons, the selected
  * one in maroon. The tab navigator draws it, and so do the library pages that sit
  * above the tabs, so both look the same.
  */
@@ -85,7 +91,7 @@ const AppTabBar: React.FC<Props> = ({active, onSelect, backgroundColor}) => {
           <Pressable
             key={tab.name}
             // The longest name needs more room, or it is cut off in bold.
-            style={[styles.tab, tab.name === 'Library' && styles.wideTab]}
+            style={[styles.tab, (tab.name === 'Library' || tab.name === 'Panchangam') && styles.wideTab]}
             onPress={() => onSelect(tab.name)}
             accessibilityRole="tab"
             accessibilityState={{selected: focused}}

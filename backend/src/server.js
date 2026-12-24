@@ -34,6 +34,7 @@ const devicesRoutes = require("./routes/devices.routes");
 const adminUserMantrasRoutes = require("./routes/adminUserMantras.routes");
 const aiRoutes = require("./routes/ai.routes");
 const notificationsRoutes = require("./routes/notifications.routes");
+const panchangamRoutes = require("./routes/panchangam.routes");
 
 const app = express();
 
@@ -122,12 +123,14 @@ api.use("/admin", subcategoriesRoutes);
 api.use("/admin", adminUserMantrasRoutes);
 api.use("/admin", aiRoutes);
 api.use("/admin", notificationsRoutes);
+api.use("/admin", panchangamRoutes.adminRouter);
 // Help page reads for the mobile app, shown under Settings > About & Legal.
 // Unauthenticated; the admin write routes stay behind the JWT guard.
 api.use("/", helpsPublicRoutes);
 // Sacred Library reads for the mobile app. Unauthenticated, and filtered to
 // published content in active categories.
 api.use("/", libraryPublicRoutes);
+api.use("/", panchangamRoutes.publicRouter);
 // Public settings, served as /api/settings (the frontend calls this one).
 api.use("/", settingsPublicRoutes);
 // App account endpoints for the mobile app: register, login and me.

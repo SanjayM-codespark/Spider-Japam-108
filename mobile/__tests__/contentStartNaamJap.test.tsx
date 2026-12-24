@@ -159,6 +159,7 @@ describe('Start Naam Jap', () => {
       name: 'Gayatri Mantra',
       mantra: 'ॐ भूर् भुवः स्वः',
       beadCount: 108,
+      translations: expect.any(String),
     });
   });
 });

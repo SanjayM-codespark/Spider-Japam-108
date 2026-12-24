@@ -33,6 +33,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your approximate location is used to show the Panchangam timings (sunrise, sunset, Rahu Kalam) for your city.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Japam108 lets you choose a photo from your library to use as the background of the japa counter screen.</string>
 	<key>RCTNewArchEnabled</key>

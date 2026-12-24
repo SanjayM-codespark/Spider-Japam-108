@@ -52,5 +52,6 @@ export type TabParamList = {
   Counter: {prefill?: CounterPrefill} | undefined;
   Report: undefined;
   Library: undefined;
+  Panchangam: undefined;
   Settings: undefined;
 };

@@ -8,6 +8,7 @@ import AppTabBar, {TabName} from '../components/AppTabBar/AppTabBar';
 import CounterScreen from '../screens/CounterScreen/CounterScreen';
 import ReportScreen from '../screens/ReportScreen/ReportScreen';
 import SacredLibraryScreen from '../screens/SacredLibraryScreen/SacredLibraryScreen';
+import PanchangamScreen from '../screens/PanchangamScreen/PanchangamScreen';
 import SettingsScreen from '../screens/SettingsScreen/SettingsScreen';
 
 const Tab = createBottomTabNavigator();
@@ -56,6 +57,7 @@ const BottomTabNavigator: React.FC = () => {
       <Tab.Screen name="Counter" component={CounterScreen} />
       <Tab.Screen name="Report" component={ReportScreen} />
       <Tab.Screen name="Library" component={SacredLibraryScreen} />
+      <Tab.Screen name="Panchangam" component={PanchangamScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );

@@ -19,6 +19,7 @@ import { useSettings } from '../useSettings.js'
 import AddHelp from './help/AddHelp.jsx'
 import ManageHelp from './help/ManageHelp.jsx'
 import PushNotifications from './notifications/PushNotifications.jsx'
+import Panchangam from './panchangam/Panchangam.jsx'
 import ManageUsers from './users/ManageUsers.jsx'
 import ManageUserMantras from './users/ManageUserMantras.jsx'
 import Settings from './settings/Settings.jsx'
@@ -50,6 +51,7 @@ const CATEGORY_KEYS = ['category', 'add-category', 'manage-category']
 const PAGE_TITLES = {
     dashboard: 'Dashboard',
     notifications: 'Push Notifications',
+    panchangam: 'Panchangam',
     users: 'Users',
     all: 'Active Users',
     deleted: 'Deleted Users',
@@ -134,6 +136,7 @@ const SIDEBAR_LINKS = (active) => [
         icon: 'fa-bullhorn',
         active: active === 'notifications',
     },
+    { key: 'panchangam', label: 'Panchangam', icon: 'fa-calendar-days', active: active === 'panchangam' },
     {
         key: 'sacred-library',
         label: 'Sacred Library',
@@ -440,6 +443,7 @@ function AdminDashboard() {
                     )} */}
 
                     {activeLink === 'notifications' && <PushNotifications />}
+                    {activeLink === 'panchangam' && <Panchangam />}
                     {activeLink === 'add-help' && <AddHelp />}
                     {(activeLink === 'manage-help' || activeLink === 'help') && <ManageHelp />}
 
