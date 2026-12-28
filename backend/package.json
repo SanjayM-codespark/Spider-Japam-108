@@ -17,6 +17,7 @@
     "seed:extra": "node scripts/seed-extra-content.js",
     "build:pooja": "node scripts/build-pooja-data.js",
     "seed:pooja": "node scripts/seed-pooja.js",
+    "build:offline": "node scripts/build-offline-content.js",
     "build:cities": "node scripts/build-cities-data.js"
   },
   "keywords": [],

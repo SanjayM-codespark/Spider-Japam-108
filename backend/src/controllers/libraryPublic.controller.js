@@ -301,4 +301,4 @@ const recordView = async (req, res) => {
     }
 };
 
-module.exports = { getLibrary, listContents, getContent, listSubcategories, recordView };
+module.exports = { CONTENT_SELECT, getLibrary, listContents, getContent, listSubcategories, recordView };

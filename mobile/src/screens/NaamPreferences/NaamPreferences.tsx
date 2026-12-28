@@ -40,6 +40,11 @@ import {t} from '../../i18n';
 
 type Props = NativeStackNavigationProp<RootStackParamList, 'NaamPreferences'>;
 
+/** A mantra from the admin panel; a user's own one has a user_id. */
+const fromAdmin = (naam: Naam) => naam.remote_id !== null && naam.user_id == null;
+/** What this screen lists: the admin panel's mantras and the user's own. */
+const listed = (naam: Naam) => fromAdmin(naam) || naam.user_id != null;
+
 const NaamPreferencesScreen: React.FC = () => {
   const navigation = useNavigation<Props>();
   const {colors} = useTheme();
@@ -55,9 +60,7 @@ const NaamPreferencesScreen: React.FC = () => {
 
   const loadNaams = async () => {
     const data = await getAllNaams();
-    // Show only admin naams (those with remote_id, synced from Sacred Library)
-    const adminNaams = data.filter(naam => naam.remote_id !== null);
-    setNaams(adminNaams);
+    setNaams(data.filter(listed));
 
     // Naams without translations get theirs in the background, then the list
     // is read again, so it is never held up by the server.
@@ -65,7 +68,7 @@ const NaamPreferencesScreen: React.FC = () => {
       .then(async changed => {
         if (changed) {
           const fresh = await getAllNaams();
-          setNaams(fresh.filter(naam => naam.remote_id !== null));
+          setNaams(fresh.filter(listed));
         }
       })
       .catch(() => {});
@@ -78,9 +81,7 @@ const NaamPreferencesScreen: React.FC = () => {
     const result = await syncNaamsFromBackend();
     if (result.success) {
       setConnectionError(null);
-      // Only show admin naams (those with remote_id)
-      const adminNaams = (result.naams ?? []).filter((naam: Naam) => naam.remote_id !== null);
-      setNaams(adminNaams);
+      setNaams((result.naams ?? []).filter(listed));
     } else {
       setConnectionError(result.message);
     }
@@ -126,7 +127,7 @@ const NaamPreferencesScreen: React.FC = () => {
 
   // Naams that came from the admin panel (is_default = 1) are read-only.
   const handleDelete = (naam: Naam) => {
-    if (naam.is_default === 1) {
+    if (fromAdmin(naam)) {
       return;
     }
     setDeleteNaamTarget(naam);
@@ -144,6 +145,8 @@ const NaamPreferencesScreen: React.FC = () => {
     }
     setDeleteNaamTarget(null);
     await loadNaams();
+    // Tells the server now when online; a later sync does it otherwise.
+    refreshUserNaams();
   };
 
   const cancelDelete = () => {
@@ -151,7 +154,7 @@ const NaamPreferencesScreen: React.FC = () => {
   };
 
   const handleEdit = (naam: Naam) => {
-    if (naam.is_default === 1) {
+    if (fromAdmin(naam)) {
       return;
     }
     setEditingNaam(naam);
@@ -185,8 +188,8 @@ const NaamPreferencesScreen: React.FC = () => {
 
   const renderNaamItem = (naam: Naam) => {
     const isSelected = naam.is_selected === 1;
-    const isAdmin = naam.remote_id !== null; // Admin naams have remote_id
-    const isUserNaam = naam.user_id !== null; // User naams have user_id
+    const isAdmin = fromAdmin(naam);
+    const isUserNaam = naam.user_id != null;
 
     return (
       <Pressable

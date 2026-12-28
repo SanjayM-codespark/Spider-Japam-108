@@ -30,7 +30,6 @@ import usePushNotifications from '../hooks/usePushNotifications';
 import UpdateGate from '../components/UpdateGate/UpdateGate';
 import {AuthProvider, useAuth} from '../context/AuthContext';
 import {ToastProvider} from '../context/ToastContext';
-import ServerGate from '../components/ServerGate/ServerGate';
 import AlarmPermissionGate from '../components/AlarmPermissionModal/AlarmPermissionGate';
 import {syncReminderNotifications} from '../services/notifications';
 import {syncTrial, trialDaysLeft} from '../services/trial';
@@ -268,15 +267,12 @@ const AppNavigator: React.FC = () => {
   return (
     <SettingsProvider>
       <ThemeProvider>
-        {/* Outside ServerGate: an update is forced even with the server down. */}
         <UpdateGate />
-        <ServerGate>
-          <AuthProvider>
-            <ToastProvider>
-              <RootNavigator />
-            </ToastProvider>
-          </AuthProvider>
-        </ServerGate>
+        <AuthProvider>
+          <ToastProvider>
+            <RootNavigator />
+          </ToastProvider>
+        </AuthProvider>
       </ThemeProvider>
     </SettingsProvider>
   );

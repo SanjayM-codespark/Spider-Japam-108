@@ -327,4 +327,7 @@ function nextDay(year, month, day) {
     return [next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()];
 }
 
-module.exports = { dayPanchangam, DEFAULT_PLACE, NAKSHATRA, TITHI, AMAVASYA, TAMIL_MONTH, WEEKDAY };
+// The name tables, for the copy the mobile app works the day out with.
+const NAMES = { TITHI, AMAVASYA, PAKSHA, NAKSHATRA, YOGA, MOVABLE_KARANA, FIXED_KARANA, WEEKDAY, TAMIL_MONTH };
+
+module.exports = { NAMES, dayPanchangam, DEFAULT_PLACE, NAKSHATRA, TITHI, AMAVASYA, TAMIL_MONTH, WEEKDAY };

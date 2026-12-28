@@ -14,7 +14,7 @@ import InlineIcon from '../../components/InlineIcon/InlineIcon';
 import LibraryHeader from '../../components/LibraryHeader/LibraryHeader';
 import {useAuth} from '../../context/AuthContext';
 import {useTheme} from '../../context/ThemeContext';
-import {assetUrl} from '../../config/apiConfig';
+import {imageSource} from '../../services/offline/images';
 import {
   getFavoriteContentIds,
   getSetting,
@@ -289,7 +289,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
   const canCount = content.category_name === 'Mantras';
   const saveColor = canCount ? colors.primary : '#FFFFFF';
   const meaning = text(reading.meaning);
-  const image = assetUrl(content.category_image_url);
+  const image = imageSource(content.category_image_url);
   const scriptLines = parseScriptLines(body);
   const meaningParagraphs = parseMeaning(meaning);
   // The centred block below is for a mantra written to sit in the middle of the
@@ -328,7 +328,7 @@ const ContentScreen: React.FC<Props> = ({navigation, route}) => {
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {image ? (
-          <Image source={{uri: image}} style={s.hero} resizeMode="cover" />
+          <Image source={image} style={s.hero} resizeMode="cover" />
         ) : (
           <CustomText variant="heading" color={colors.secondaryTextColor} style={s.mark}>
             {contentInitial(content)}

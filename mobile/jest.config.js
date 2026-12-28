@@ -5,6 +5,8 @@ module.exports = {
   // untranspiled ESM. Without these, the first test fails to parse on an
   // `import` statement inside node_modules.
   transformIgnorePatterns: [
+    // The server code one test compares against is plain Node; leave it as it is.
+    '[/\\\\]backend[/\\\\]',
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?' +
       '|@react-navigation' +
       '|@notifee' +

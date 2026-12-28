@@ -3,7 +3,7 @@ import {Image, Pressable, StyleSheet, View} from 'react-native';
 import CustomText from '../CustomText/CustomText';
 import MarqueeText from '../MarqueeText/MarqueeText';
 import {useTheme} from '../../context/ThemeContext';
-import {assetUrl} from '../../config/apiConfig';
+import {imageSource} from '../../services/offline/images';
 import {Fonts} from '../../theme/fonts';
 import {GoldPalette, goldPalette} from '../../theme/gold';
 
@@ -33,14 +33,14 @@ const GoldTile: React.FC<Props> = ({name, imageUrl, letter, subtitle, onPress}) 
   const s = styles(palette);
   const [imageFailed, setImageFailed] = useState(false);
 
-  const image = assetUrl(imageUrl);
+  const image = imageSource(imageUrl);
   const showImage = Boolean(image) && !imageFailed;
 
   // A tile is reused when the same item is refreshed, so a picture that failed
   // once would stay a placeholder forever. Reset when the URL changes.
   useEffect(() => {
     setImageFailed(false);
-  }, [image]);
+  }, [imageUrl]);
 
   return (
     <Pressable
@@ -50,7 +50,7 @@ const GoldTile: React.FC<Props> = ({name, imageUrl, letter, subtitle, onPress}) 
       accessibilityLabel={name}>
       {showImage ? (
         <Image
-          source={{uri: image as string}}
+          source={image!}
           style={s.image}
           resizeMode="cover"
           onError={() => setImageFailed(true)}

@@ -4,7 +4,18 @@
  * The address itself lives in one place: src/config/apiConfig.ts
  */
 import {apiUrl, REQUEST_TIMEOUT_MS} from '../config/apiConfig';
-import {Naam, selectNaam, upsertRemoteNaams} from '../database/database';
+import {
+  Naam,
+  forgetDeletedMantra,
+  getActiveUser,
+  getDeletedMantraIds,
+  getLinkedMantraIds,
+  getUnsyncedUserNaams,
+  markUserNaamSynced,
+  selectNaam,
+  syncUserNaamsFromServer,
+  upsertRemoteNaams,
+} from '../database/database';
 import {loggedFetch} from './apiLog';
 import {
   reportServerFailure,
@@ -12,6 +23,7 @@ import {
   SERVER_NOT_CONNECTED_MESSAGE,
   waitForDatabase,
 } from './serverStatus';
+import {getContent} from './offline/store';
 import {t} from '../i18n';
 
 // ---------------------------------------------------------------------------
@@ -392,51 +404,21 @@ export const apiPut = async <T>(
  * admin panel. Used to build the invite message, so the link and the app name
  * can be corrected from the panel without shipping an app update.
  *
- * Rejects with an ApiError on failure; callers fall back to the constants in
- * src/config/appLinks.ts.
+ * Read from the phone's copy; callers fall back to the constants in
+ * src/config/appLinks.ts for a blank value.
  */
-export const fetchAppSettings = async (): Promise<BackendAppSettings> => {
-  const data = await apiRequest<{
-    success: boolean;
-    settings?: Partial<BackendAppSettings>;
-    message?: string;
-  }>('/settings');
-
-  if (!data.success) {
-    throw new ApiError('server', data.message || t('The server rejected the request.'));
-  }
-
-  return {
-    app_name: data.settings?.app_name ?? '',
-    playstore_link: data.settings?.playstore_link ?? '',
-    app_store_link: data.settings?.app_store_link ?? '',
-  };
-};
-
-/** The whole library is about 1 MB, too much for the normal limit on a slow phone. */
-const LIBRARY_TIMEOUT_MS = 45000;
+export const fetchAppSettings = async (): Promise<BackendAppSettings> =>
+  (await getContent()).settings;
 
 /**
  * Fetch the published Sacred Library entries the admin panel manages, which are
  * the naams offered on the preferences screen.
  *
- * The endpoint only serves published entries inside active categories, so no
- * draft filtering is needed here. Rejects with an ApiError on any failure, so
- * callers branch on `err.kind` instead of parsing message strings.
+ * Read from the phone's copy (services/offline), which holds only published
+ * entries inside active categories.
  */
-export const fetchNaamsFromBackend = async (): Promise<BackendNaamContent[]> => {
-  const data = await apiRequest<{
-    success: boolean;
-    contents?: BackendNaamContent[];
-    message?: string;
-  }>('/library/contents', undefined, LIBRARY_TIMEOUT_MS);
-
-  if (!data.success) {
-    throw new ApiError('server', data.message || t('The server rejected the request.'));
-  }
-
-  return data.contents ?? [];
-};
+export const fetchNaamsFromBackend = async (): Promise<BackendNaamContent[]> =>
+  (await getContent()).contents as unknown as BackendNaamContent[];
 
 /**
  * Load the naams from the backend and return them in the same shape the
@@ -482,10 +464,10 @@ export const syncNaamsFromBackend = async (): Promise<NaamSyncResult> => {
     if (naams.length > 0 && !naams.some(naam => naam.is_selected === 1)) {
       // Prefer the default content if one exists, otherwise fall back to first admin naam
       const defaultNaam = naams.find(n => {
-        const remote = mantraNaams.find(r => r.id === n.remote_id);
-        return remote?.is_default === true;
+        const remote = n.user_id == null && mantraNaams.find(r => r.id === n.remote_id);
+        return !!remote && remote.is_default === true;
       });
-      const fallback = defaultNaam ?? naams.find(naam => naam.remote_id !== null) ?? naams[0];
+      const fallback = defaultNaam ?? naams.find(naam => naam.remote_id !== null && naam.user_id == null) ?? naams[0];
       await selectNaam(fallback.id);
       return {
         success: true,
@@ -600,7 +582,7 @@ export const updateUserNaam = async (token: string, id: number, input: {
   yearly_goal?: number;
   is_default?: boolean;
 }): Promise<UserNaam> => {
-  const data = await apiPost<{
+  const data = await apiPut<{
     success: boolean;
     message?: string;
   }>(`/auth/mantras/${id}`, input, token);
@@ -624,7 +606,7 @@ export const deleteUserNaam = async (token: string, id: number): Promise<void> =
 };
 
 export const setUserNaamDefault = async (token: string, id: number): Promise<void> => {
-  const data = await apiPost<{
+  const data = await apiPut<{
     success: boolean;
     message?: string;
   }>(`/auth/mantras/${id}/default`, {}, token);
@@ -641,26 +623,89 @@ export interface UserNaamSyncResult {
   naams?: UserNaam[];
 }
 
-export const syncUserNaams = async (token: string): Promise<UserNaamSyncResult> => {
-  try {
-    const remoteNaams = await fetchUserNaams(token);
-
-    // Sync to local database
-    const { syncUserNaamsFromServer } = await import('../database/database');
-    await syncUserNaamsFromServer(remoteNaams);
-
-    return {
-      success: true,
-      message: `Synced ${remoteNaams.length} user mantra(s) from the server.`,
-      naams: remoteNaams,
-    };
-  } catch (err) {
-    return {
-      success: false,
-      message: err instanceof ApiError ? err.message : t('Something went wrong.'),
-      kind: err instanceof ApiError ? err.kind : 'unknown',
-    };
+/** Sends what changed on the phone, then takes what the server has. */
+const exchangeUserNaams = async (token: string): Promise<UserNaam[]> => {
+  const userId = getActiveUser();
+  if (!userId) {
+    return [];
   }
+  let remote = await fetchUserNaams(token);
+
+  for (const id of await getDeletedMantraIds(userId)) {
+    try {
+      if (remote.some(entry => entry.id === id)) {
+        await deleteUserNaam(token, id);
+      }
+      await forgetDeletedMantra(userId, id);
+    } catch {
+      // Kept, and tried again next time.
+    }
+  }
+
+  const linked = new Set(await getLinkedMantraIds(userId));
+  for (const naam of await getUnsyncedUserNaams()) {
+    const input = {
+      name: naam.name,
+      mantra: naam.mantra,
+      bead_count: naam.bead_count,
+      daily_goal: naam.daily_goal,
+      weekly_goal: naam.weekly_goal,
+      monthly_goal: naam.monthly_goal,
+      yearly_goal: naam.yearly_goal,
+    };
+    try {
+      // The server may already have it: an earlier send whose answer was never
+      // recorded. Linking to it avoids a second copy.
+      const match =
+        remote.find(entry => entry.id === naam.remote_id) ??
+        remote.find(
+          entry =>
+            !linked.has(entry.id) &&
+            entry.name === naam.name &&
+            (entry.mantra ?? '') === naam.mantra,
+        );
+      let id: number;
+      if (match) {
+        await updateUserNaam(token, match.id, input);
+        id = match.id;
+      } else {
+        id = (await createUserNaam(token, input)).id;
+      }
+      linked.add(id);
+      await markUserNaamSynced(naam, id);
+    } catch {
+      // One that cannot be sent does not hold back the others.
+    }
+  }
+
+  remote = await fetchUserNaams(token);
+  const deleted = new Set(await getDeletedMantraIds(userId));
+  remote = remote.filter(entry => !deleted.has(entry.id));
+  // Someone else may have signed in while this was running.
+  if (getActiveUser() === userId) {
+    await syncUserNaamsFromServer(userId, remote);
+  }
+  return remote;
+};
+
+// One exchange at a time, or two could send the same new mantra twice.
+let exchanging: Promise<unknown> = Promise.resolve();
+
+export const syncUserNaams = (token: string): Promise<UserNaamSyncResult> => {
+  const result = exchanging.then(async (): Promise<UserNaamSyncResult> => {
+    try {
+      const naams = await exchangeUserNaams(token);
+      return {success: true, message: `Synced ${naams.length} user mantra(s).`, naams};
+    } catch (err) {
+      return {
+        success: false,
+        message: err instanceof ApiError ? err.message : t('Something went wrong.'),
+        kind: err instanceof ApiError ? err.kind : 'unknown',
+      };
+    }
+  });
+  exchanging = result;
+  return result;
 };
 
 export const forgotPassword = async (email: string): Promise<{ success: boolean; message: string }> => {

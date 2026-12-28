@@ -1,11 +1,11 @@
 /**
- * The mobile app's view of the Sacred Library.
- *
- * Every call here is a public, unauthenticated read. The backend only serves
- * content that an admin has published inside a category that is still active,
- * so there is no draft filtering to do on the phone and no token to attach.
+ * The mobile app's view of the Sacred Library, read from the copy on the phone
+ * (services/offline) so it works with no internet. That copy holds only what an
+ * admin has published inside an active category.
  */
-import {apiRequest, ApiError} from './api';
+import {ApiError} from './api';
+import {getContent} from './offline/store';
+import {seasonRank, currentSeasons, sortBySeason} from './offline/seasons';
 import type {ReadingLanguage, Translation} from './readingLanguage';
 import {t} from '../i18n';
 import {rememberName, Translations} from './localized';
@@ -135,44 +135,40 @@ export const contentInitial = (content: LibraryContent): string =>
   text(content.category_icon) || text(content.title).charAt(0).toUpperCase();
 
 /**
- * Builds a query string, skipping empty values so the endpoint sees no
- * parameter at all rather than an empty one.
- */
-const query = (params: {categoryId?: number; subcategoryId?: number; search?: string}): string => {
-  const parts: string[] = [];
-  if (params.categoryId !== undefined) {
-    parts.push(`category_id=${encodeURIComponent(String(params.categoryId))}`);
-  }
-  if (params.subcategoryId !== undefined) {
-    parts.push(`subcategory_id=${encodeURIComponent(String(params.subcategoryId))}`);
-  }
-  const search = text(params.search);
-  if (search) {
-    parts.push(`q=${encodeURIComponent(search)}`);
-  }
-  return parts.length ? `?${parts.join('&')}` : '';
-};
-
-/**
  * The library landing screen in one call: the category tiles plus the reading of
  * the day, so the screen renders without a second round trip.
  */
 export const fetchLibrary = async (): Promise<Library> => {
-  const data = await apiRequest<{
-    success: boolean;
-    categories?: LibraryCategory[];
-    daily?: LibraryContent | null;
-    message?: string;
-  }>('/library');
-
-  if (!data.success) {
-    throw new ApiError('server', data.message || t('The server rejected the request.'));
-  }
-
-  const categories = data.categories ?? [];
+  const {categories, contents} = await getContent();
   categories.forEach(category => rememberName(category.name, category.translations));
-  return {categories, daily: data.daily ?? null};
+
+  // The reading of the day rotates once per day and stays put all day.
+  const byId = [...contents].sort((a, b) => a.id - b.id);
+  const daily = byId.length ? byId[Math.floor(Date.now() / 86400000) % byId.length] : null;
+
+  // In a festival season the categories with the most readings for it come first.
+  const seasons = currentSeasons();
+  const hits: Record<number, number> = {};
+  if (seasons.length) {
+    contents.forEach(c => {
+      if (seasonRank(seasons, c.subcategory_name, c.deity, c.title) !== null) {
+        hits[c.category_id] = (hits[c.category_id] ?? 0) + 1;
+      }
+    });
+  }
+  return {
+    categories: [...categories].sort((a, b) => (hits[b.id] ?? 0) - (hits[a.id] ?? 0)),
+    daily,
+  };
 };
+
+/** Whether any text shown for a reading, in any language, holds the term. */
+const matches = (content: LibraryContent, term: string): boolean =>
+  [content, ...Object.values(content.translations ?? {})].some(entry =>
+    Object.values(entry ?? {}).some(
+      value => typeof value === 'string' && value.toLowerCase().includes(term),
+    ),
+  );
 
 /**
  * A list of published entries, for the category screen and the search box on
@@ -184,36 +180,28 @@ export const fetchLibraryContents = async (params: {
   subcategoryId?: number;
   search?: string;
 } = {}): Promise<LibraryContent[]> => {
-  const data = await apiRequest<{
-    success: boolean;
-    contents?: LibraryContent[];
-    message?: string;
-  }>(`/library/contents${query(params)}`);
-
-  if (!data.success) {
-    throw new ApiError('server', data.message || t('The server rejected the request.'));
-  }
-
-  return rememberNames(data.contents ?? []);
+  const {categoryId, subcategoryId} = params;
+  const search = text(params.search).toLowerCase();
+  const found = (await getContent()).contents.filter(
+    c =>
+      (categoryId === undefined || c.category_id === categoryId) &&
+      (subcategoryId === undefined || c.subcategory_id === subcategoryId) &&
+      (!search || matches(c, search)),
+  );
+  // Without a search, readings for the festival season come first.
+  return rememberNames(
+    search ? found : sortBySeason(found, c => [c.subcategory_name, c.deity, c.title]),
+  );
 };
 
-/**
- * One entry for the detail screen. A draft, an entry in an inactive category
- * and an unknown id all come back as a 404, so a draft cannot be opened by
- * guessing its id.
- */
+/** One entry for the detail screen. */
 export const fetchLibraryContent = async (id: number): Promise<LibraryContent> => {
-  const data = await apiRequest<{
-    success: boolean;
-    content?: LibraryContent;
-    message?: string;
-  }>(`/library/contents/${encodeURIComponent(String(id))}`);
-
-  if (!data.success || !data.content) {
-    throw new ApiError('server', data.message || t('This content could not be opened.'));
+  const content = (await getContent()).contents.find(c => c.id === id);
+  if (!content) {
+    throw new ApiError('server', t('This content could not be opened.'));
   }
 
-  return rememberNames([data.content])[0];
+  return rememberNames([content])[0];
 };
 
 /**
@@ -221,17 +209,10 @@ export const fetchLibraryContent = async (id: number): Promise<LibraryContent> =
  * category tile is tapped.
  */
 export const fetchLibrarySubcategories = async (categoryId: number): Promise<LibrarySubcategory[]> => {
-  const data = await apiRequest<{
-    success: boolean;
-    subcategories?: LibrarySubcategory[];
-    message?: string;
-  }>(`/library/subcategories?category_id=${encodeURIComponent(String(categoryId))}`);
-
-  if (!data.success) {
-    throw new ApiError('server', data.message || t('The server rejected the request.'));
-  }
-
-  const subcategories = data.subcategories ?? [];
+  const subcategories = sortBySeason(
+    (await getContent()).subcategories.filter(s => s.category_id === categoryId),
+    s => [s.name],
+  );
   subcategories.forEach(sub => {
     rememberName(sub.name, sub.translations);
     rememberName(sub.category_name, sub.category_translations);

@@ -8,7 +8,8 @@
  * Every call here is a public, unauthenticated read. The write endpoints live on
  * a separate router behind the admin guard and are deliberately not reachable
  * from the phone.
- */import {apiRequest, ApiError} from './api';
+ */import {ApiError} from './api';
+import {getContent} from './offline/store';
 import {t} from '../i18n';
 import type {Translations} from './localized';
 
@@ -36,31 +37,14 @@ export interface Help extends HelpSummary {
  * The body is not included: the Settings screen only needs a label per row, and
  * a page is only fetched once it is actually opened.
  */
-export const fetchHelps = async (): Promise<HelpSummary[]> => {
-  const data = await apiRequest<{
-    success: boolean;
-    helps?: HelpSummary[];
-    message?: string;
-  }>('/helps');
-
-  if (!data.success) {
-    throw new ApiError('server', data.message || t('The server rejected the request.'));
-  }
-
-  return data.helps ?? [];
-};
+export const fetchHelps = async (): Promise<HelpSummary[]> =>
+  (await getContent()).helps.map(({id, title, translations}) => ({id, title, translations}));
 
 /** One help page, for the screen that shows it. */
 export const fetchHelp = async (id: number): Promise<Help> => {
-  const data = await apiRequest<{
-    success: boolean;
-    help?: Help;
-    message?: string;
-  }>(`/helps/${encodeURIComponent(String(id))}`);
-
-  if (!data.success || !data.help) {
-    throw new ApiError('server', data.message || t('This page could not be opened.'));
+  const help = (await getContent()).helps.find(entry => entry.id === id);
+  if (!help) {
+    throw new ApiError('server', t('This page could not be opened.'));
   }
-
-  return data.help;
+  return help;
 };

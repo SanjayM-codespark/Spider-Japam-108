@@ -2,7 +2,8 @@
  * Step-by-step house pooja guides, shown on the days they are done.
  * Each carries its words in the app's other languages; the app picks when it draws.
  */
-import {apiRequest, ApiError} from './api';
+import {ApiError} from './api';
+import {getContent} from './offline/store';
 import {currentLanguage, t} from '../i18n';
 
 type Lang = 'ta' | 'hi' | 'te' | 'ml';
@@ -75,11 +76,9 @@ export const bhajanTitle = (bhajan: PoojaGuide['bhajans'][number]): string => {
 };
 
 export const fetchPoojaGuide = async (id: number): Promise<PoojaGuide> => {
-  const data = await apiRequest<{success: boolean; guide?: PoojaGuide; message?: string}>(
-    `/pooja-guides/${encodeURIComponent(String(id))}`,
-  );
-  if (!data.success || !data.guide) {
-    throw new ApiError('server', data.message || t('This guide could not be opened.'));
+  const guide = (await getContent()).guides.find(entry => entry.id === id);
+  if (!guide) {
+    throw new ApiError('server', t('This guide could not be opened.'));
   }
-  return data.guide;
+  return guide;
 };

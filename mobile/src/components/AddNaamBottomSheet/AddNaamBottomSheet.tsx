@@ -14,8 +14,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTheme} from '../../context/ThemeContext';
 import {Fonts} from '../../theme/fonts';
 import {useAuth} from '../../context/AuthContext';
-import {Naam, addUserNaam, updateUserNaam, markUserNaamSynced} from '../../database/database';
-import {createUserNaam, updateUserNaam as updateUserNaamApi} from '../../services/api';
+import {Naam, addUserNaam, updateUserNaam} from '../../database/database';
+import {syncUserNaams} from '../../services/api';
 import {t} from '../../i18n';
 
 const BEAD_OPTIONS = [108, 1008, 10008];
@@ -84,25 +84,8 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
         monthlyGoalNum,
         yearlyGoalNum,
       );
-      // Update on server
-      if (token) {
-        try {
-          await updateUserNaamApi(token, editingNaam.id, {
-            name: naam.trim(),
-            mantra: mantra.trim(),
-            bead_count: beadCountNum,
-            daily_goal: dailyGoalNum,
-            weekly_goal: weeklyGoalNum,
-            monthly_goal: monthlyGoalNum,
-            yearly_goal: yearlyGoalNum,
-          });
-        } catch (err) {
-          console.warn('Failed to update user naam on server:', err);
-        }
-      }
     } else {
-      // Create locally first to get local ID
-      const localId = await addUserNaam(
+      await addUserNaam(
         // 0 while nobody is logged in.
         user?.id ?? 0,
         naam.trim(),
@@ -113,26 +96,12 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
         monthlyGoalNum,
         yearlyGoalNum,
       );
-      // Create on server
-      if (token) {
-        try {
-          const remoteNaam = await createUserNaam(token, {
-            name: naam.trim(),
-            mantra: mantra.trim(),
-            bead_count: beadCountNum,
-            daily_goal: dailyGoalNum,
-            weekly_goal: weeklyGoalNum,
-            monthly_goal: monthlyGoalNum,
-            yearly_goal: yearlyGoalNum,
-          });
-          // Mark local record as synced with remote ID
-          await markUserNaamSynced(localId, remoteNaam.id);
-        } catch (err) {
-          console.warn('Failed to create user naam on server:', err);
-        }
-      }
     }
 
+    // Saved on the phone already; sent now, or by a later sync when offline.
+    if (token) {
+      syncUserNaams(token);
+    }
     onClose();
   };
 
@@ -208,7 +177,7 @@ const AddNaamBottomSheet: React.FC<AddNaamBottomSheetProps> = ({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag">
           {renderInput('Title', naam, setNaam, t('Enter title'), {
-            editable: editingNaam?.is_default !== 1,
+            editable: !editingNaam || editingNaam.user_id !== null,
           })}
 
           {renderInput('Content', mantra, setMantra, t('Enter mantra text'), {

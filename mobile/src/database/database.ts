@@ -110,7 +110,7 @@ export const setActiveUser = async (userId: number | null): Promise<void> => {
 /** Remove everything counted by one account, e.g. when the account is deleted. */
 export const clearUserData = async (userId: number): Promise<void> => {
   const database = await getDatabase();
-  for (const table of ['count_daily', 'sessions', 'naam_progress']) {
+  for (const table of ['count_daily', 'sessions', 'naam_progress', 'deleted_mantra']) {
     await database.execute(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
   }
 };
@@ -317,8 +317,27 @@ const createTable = async (database: any) => {
     // them has to be marked now or they would read as real counting.
     await database.execute('UPDATE count_daily SET from_backfill = 1');
   }
+  if (!columnNames.includes('updated_at')) {
+    // When the server last changed a user's own mantra.
+    await database.execute('ALTER TABLE naam ADD COLUMN updated_at TEXT');
+  }
+  // remote_id is a library id on the admin panel's naams and a mantra id on a
+  // user's own. The server numbers the two separately, so each is unique only
+  // among its own kind.
+  await database.execute('DROP INDEX IF EXISTS idx_naam_remote_id');
   await database.execute(
-    'CREATE UNIQUE INDEX IF NOT EXISTS idx_naam_remote_id ON naam(remote_id)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_naam_library_id ON naam(remote_id) WHERE user_id IS NULL',
+  );
+  await database.execute(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_naam_mantra_id ON naam(user_id, remote_id) WHERE user_id IS NOT NULL',
+  );
+  // Mantras deleted on the phone that the server has not been told about yet.
+  await database.execute(
+    `CREATE TABLE IF NOT EXISTS deleted_mantra (
+      user_id INTEGER NOT NULL,
+      remote_id INTEGER NOT NULL,
+      PRIMARY KEY (user_id, remote_id)
+    )`,
   );
 
   // Counting used to be shared by everyone using the phone. Give the daily log
@@ -402,7 +421,7 @@ export const upsertRemoteNaams = async (remoteNaams: RemoteNaamInput[]): Promise
   const database = await getDatabase();
 
   for (const remote of remoteNaams) {
-    const existing = await database.execute('SELECT id FROM naam WHERE remote_id = ?', [
+    const existing = await database.execute('SELECT id FROM naam WHERE remote_id = ? AND user_id IS NULL', [
       remote.remoteId,
     ]);
 
@@ -422,7 +441,7 @@ export const upsertRemoteNaams = async (remoteNaams: RemoteNaamInput[]): Promise
             SET translations = CASE WHEN name = ? AND mantra = ? THEN translations ELSE NULL END,
                 name = ?, mantra = ?, bead_count = ?, daily_goal = ?, weekly_goal = ?,
                 monthly_goal = ?, yearly_goal = ?, is_default = 1
-          WHERE remote_id = ?`,
+          WHERE remote_id = ? AND user_id IS NULL`,
         // An edited mantra drops its translations, so they are fetched again.
         [remote.name, remote.mantra, ...values, remote.remoteId],
       );
@@ -648,7 +667,44 @@ export const updateUserNaam = async (
 
 export const deleteUserNaam = async (id: number): Promise<void> => {
   const database = await getDatabase();
+  // Remembered first, so the next sync removes it from the server too.
+  await database.execute(
+    `INSERT OR IGNORE INTO deleted_mantra (user_id, remote_id)
+     SELECT user_id, remote_id FROM naam
+      WHERE id = ? AND user_id IS NOT NULL AND remote_id IS NOT NULL`,
+    [id],
+  );
   await database.execute('DELETE FROM naam WHERE id = ? AND user_id IS NOT NULL', [id]);
+};
+
+export const getActiveUser = (): number => activeUserId;
+
+/** Server ids of mantras deleted here that the server still has to be told of. */
+export const getDeletedMantraIds = async (userId: number): Promise<number[]> => {
+  const database = await getDatabase();
+  const result = await database.execute(
+    'SELECT remote_id FROM deleted_mantra WHERE user_id = ?',
+    [userId],
+  );
+  return (result.rows as {remote_id: number}[]).map(row => row.remote_id);
+};
+
+export const forgetDeletedMantra = async (userId: number, remoteId: number): Promise<void> => {
+  const database = await getDatabase();
+  await database.execute('DELETE FROM deleted_mantra WHERE user_id = ? AND remote_id = ?', [
+    userId,
+    remoteId,
+  ]);
+};
+
+/** Server ids this user's mantras on the phone are already linked to. */
+export const getLinkedMantraIds = async (userId: number): Promise<number[]> => {
+  const database = await getDatabase();
+  const result = await database.execute(
+    'SELECT remote_id FROM naam WHERE user_id = ? AND remote_id IS NOT NULL',
+    [userId],
+  );
+  return (result.rows as {remote_id: number}[]).map(row => row.remote_id);
 };
 
 export const setUserNaamDefault = async (userId: number, id: number): Promise<void> => {
@@ -657,9 +713,38 @@ export const setUserNaamDefault = async (userId: number, id: number): Promise<vo
   await database.execute('UPDATE naam SET is_default = 1 WHERE id = ? AND user_id = ?', [id, userId]);
 };
 
-export const markUserNaamSynced = async (id: number, remoteId: number): Promise<void> => {
+/**
+ * Records that `sent` reached the server as `remoteId`. A mantra edited while it
+ * was on its way stays unsynced, and one deleted meanwhile is queued for
+ * deletion, so neither change is lost.
+ */
+export const markUserNaamSynced = async (sent: Naam, remoteId: number): Promise<void> => {
   const database = await getDatabase();
-  await database.execute('UPDATE naam SET remote_id = ?, synced = 1 WHERE id = ?', [remoteId, id]);
+  const current = await database.execute('SELECT id FROM naam WHERE id = ?', [sent.id]);
+  if (current.rows.length === 0) {
+    await database.execute(
+      'INSERT OR IGNORE INTO deleted_mantra (user_id, remote_id) VALUES (?, ?)',
+      [sent.user_id, remoteId],
+    );
+    return;
+  }
+  await database.execute(
+    `UPDATE naam SET remote_id = ?,
+       synced = (name = ? AND mantra = ? AND bead_count = ? AND daily_goal = ?
+         AND weekly_goal = ? AND monthly_goal = ? AND yearly_goal = ?)
+     WHERE id = ?`,
+    [
+      remoteId,
+      sent.name,
+      sent.mantra,
+      sent.bead_count,
+      sent.daily_goal,
+      sent.weekly_goal,
+      sent.monthly_goal,
+      sent.yearly_goal,
+      sent.id,
+    ],
+  );
 };
 
 export const getUnsyncedUserNaams = async (): Promise<Naam[]> => {
@@ -690,16 +775,20 @@ export const syncUserNaamsFromServer = async (userId: number, remoteNaams: {
   for (const remote of remoteNaams) {
     // Check if this remote naam already exists locally
     const existing = await database.execute(
-      'SELECT id FROM naam WHERE remote_id = ? AND user_id = ?',
+      'SELECT id, synced FROM naam WHERE remote_id = ? AND user_id = ?',
       [remote.id, userId]
     );
 
     if (existing.rows.length > 0) {
-      // Update existing
+      if (!existing.rows[0].synced) {
+        // Changed on the phone and not sent yet, so the phone's copy stands.
+        continue;
+      }
+      // The default is chosen on the phone, so it is left as it is.
       await database.execute(
         `UPDATE naam
          SET name = ?, mantra = ?, bead_count = ?, daily_goal = ?, weekly_goal = ?,
-             monthly_goal = ?, yearly_goal = ?, is_default = ?, synced = 1, updated_at = ?
+             monthly_goal = ?, yearly_goal = ?, synced = 1, updated_at = ?
          WHERE remote_id = ? AND user_id = ?`,
         [
           remote.name,
@@ -709,7 +798,6 @@ export const syncUserNaamsFromServer = async (userId: number, remoteNaams: {
           remote.weekly_goal,
           remote.monthly_goal,
           remote.yearly_goal,
-          remote.is_default ? 1 : 0,
           remote.updated_at,
           remote.id,
           userId,
@@ -740,18 +828,15 @@ export const syncUserNaamsFromServer = async (userId: number, remoteNaams: {
     }
   }
 
-  // Delete local user naams that no longer exist on server
+  // Mantras deleted elsewhere. One with unsent changes is kept.
   const remoteIds = remoteNaams.map(r => r.id);
-  if (remoteIds.length > 0) {
-    const placeholders = remoteIds.map(() => '?').join(', ');
-    await database.execute(
-      `DELETE FROM naam WHERE user_id = ? AND remote_id IS NOT NULL AND remote_id NOT IN (${placeholders})`,
-      [userId, ...remoteIds]
-    );
-  } else {
-    // No remote naams - delete all synced user naams
-    await database.execute('DELETE FROM naam WHERE user_id = ? AND remote_id IS NOT NULL', [userId]);
-  }
+  const gone = remoteIds.length
+    ? ` AND remote_id NOT IN (${remoteIds.map(() => '?').join(', ')})`
+    : '';
+  await database.execute(
+    `DELETE FROM naam WHERE user_id = ? AND remote_id IS NOT NULL AND synced = 1${gone}`,
+    [userId, ...remoteIds],
+  );
 };
 
 export const getSelectedNaam = async (): Promise<Naam | null> => {

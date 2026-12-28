@@ -134,6 +134,8 @@ api.use("/", helpsPublicRoutes);
 api.use("/", libraryPublicRoutes);
 api.use("/", panchangamRoutes.publicRouter);
 api.use("/", poojaGuidesRoutes.publicRouter);
+// All public content in one package, for the app to use offline.
+api.use("/", require("./routes/offline.routes"));
 // Public settings, served as /api/settings (the frontend calls this one).
 api.use("/", settingsPublicRoutes);
 // App account endpoints for the mobile app: register, login and me.

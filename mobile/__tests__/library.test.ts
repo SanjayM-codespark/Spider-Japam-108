@@ -1,6 +1,6 @@
 /**
- * Covers the Sacred Library service: the URLs it builds, how it maps a
- * response, and how it reports a missing entry.
+ * Covers the Sacred Library service: how it filters and searches the
+ * copy kept on the phone, and how it reports a missing entry.
  */
 import {
   categoryInitial,
@@ -38,109 +38,76 @@ const content: LibraryContent = {
   bead_count: 108,
 };
 
-/** Replies with `body` and records the URL that was asked for. */
-const replyWith = (body: unknown, status = 200) => {
-  const fetchMock = jest.fn().mockResolvedValue({
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  });
-  (globalThis as unknown as {fetch: jest.Mock}).fetch = fetchMock;
-  return fetchMock;
+/** What the phone holds. */
+let mockContents: LibraryContent[] = [];
+jest.mock('../src/services/offline/store', () => ({
+  getContent: jest.fn(async () => ({
+    categories: [{...category, id: 8}],
+    subcategories: [{id: 3, category_id: 8, name: 'Short', description: null, icon: null, image_url: null}],
+    contents: mockContents,
+  })),
+}));
+jest.mock('../src/services/offline/seasons', () => ({
+  currentSeasons: () => [],
+  seasonRank: () => null,
+  sortBySeason: (rows: unknown[]) => rows,
+}));
+
+const other: LibraryContent = {
+  ...content,
+  id: 13,
+  title: 'Gayatri Mantra',
+  category_id: 2,
+  subcategory_id: 5,
+  deity: 'Savitur',
+  content: 'ॐ भूर्',
+  meaning: null,
+  translations: {ta: {title: 'காயத்ரி'}},
 };
 
-const urlOf = (fetchMock: jest.Mock): string => fetchMock.mock.calls[0][0];
-
-afterEach(() => {
-  jest.clearAllMocks();
+beforeEach(() => {
+  mockContents = [content, other];
 });
 
 describe('fetchLibrary', () => {
-  it('asks for /library and returns categories with the daily reading', async () => {
-    const fetchMock = replyWith({success: true, categories: [category], daily: content});
-
+  it('reads the categories and a reading of the day from the phone', async () => {
     const result = await fetchLibrary();
 
-    expect(urlOf(fetchMock)).toMatch(/\/api\/library$/);
     expect(result.categories).toEqual([category]);
-    expect(result.daily).toEqual(content);
+    expect(mockContents).toContain(result.daily);
   });
 
-  it('treats a missing list or daily entry as empty rather than undefined', async () => {
-    replyWith({success: true});
+  it('has no daily reading when nothing is stored', async () => {
+    mockContents = [];
 
-    const result = await fetchLibrary();
-
-    expect(result.categories).toEqual([]);
-    expect(result.daily).toBeNull();
-  });
-
-  it('raises a readable error when the server says it failed', async () => {
-    replyWith({success: false, message: 'Not allowed.'});
-
-    await expect(fetchLibrary()).rejects.toThrow('Not allowed.');
+    expect((await fetchLibrary()).daily).toBeNull();
   });
 });
 
 describe('fetchLibraryContents', () => {
-  it('sends no parameters at all when neither filter is set', async () => {
-    const fetchMock = replyWith({success: true, contents: [content]});
-
-    const result = await fetchLibraryContents();
-
-    expect(urlOf(fetchMock)).toMatch(/\/api\/library\/contents$/);
-    expect(result).toEqual([content]);
+  it('returns everything when neither filter is set', async () => {
+    expect(await fetchLibraryContents()).toEqual([content, other]);
+    expect(await fetchLibraryContents({search: '   '})).toEqual([content, other]);
   });
 
-  it('sends the category on its own', async () => {
-    const fetchMock = replyWith({success: true, contents: []});
-
-    await fetchLibraryContents({categoryId: 8});
-
-    expect(urlOf(fetchMock)).toMatch(/\/api\/library\/contents\?category_id=8$/);
+  it('filters by category and by subcategory', async () => {
+    expect(await fetchLibraryContents({categoryId: 8})).toEqual([content]);
+    expect(await fetchLibraryContents({subcategoryId: 5})).toEqual([other]);
   });
 
-  it('encodes a search term so spaces and symbols cannot break the query', async () => {
-    const fetchMock = replyWith({success: true, contents: []});
-
-    await fetchLibraryContents({search: '108 names & ॐ'});
-
-    // No category was asked for, so no category_id should appear at all.
-    expect(urlOf(fetchMock)).toMatch(/\/api\/library\/contents\?q=108%20names%20%26%20%E0%A5%90$/);
-  });
-
-  it('combines the category and the search term', async () => {
-    const fetchMock = replyWith({success: true, contents: []});
-
-    await fetchLibraryContents({categoryId: 8, search: 'shiva'});
-
-    const url = urlOf(fetchMock);
-    expect(url).toContain('category_id=8');
-    expect(url).toContain('q=shiva');
-  });
-
-  it('ignores a blank search instead of sending an empty one', async () => {
-    const fetchMock = replyWith({success: true, contents: []});
-
-    await fetchLibraryContents({search: '   '});
-
-    expect(urlOf(fetchMock)).toMatch(/\/api\/library\/contents$/);
+  it('searches without regard to case, in every language', async () => {
+    expect(await fetchLibraryContents({search: 'SHIVA'})).toEqual([content]);
+    expect(await fetchLibraryContents({search: 'காயத்ரி'})).toEqual([other]);
+    expect(await fetchLibraryContents({categoryId: 8, search: 'savitur'})).toEqual([]);
   });
 });
 
 describe('fetchLibraryContent', () => {
   it('reads one entry by id', async () => {
-    const fetchMock = replyWith({success: true, content});
-
-    const result = await fetchLibraryContent(12);
-
-    expect(urlOf(fetchMock)).toMatch(/\/api\/library\/contents\/12$/);
-    expect(result).toEqual(content);
+    expect(await fetchLibraryContent(12)).toEqual(content);
   });
 
-  it('turns a 404 into a server error, so a draft cannot be opened', async () => {
-    replyWith({success: false, message: 'Content not found.'}, 404);
-
+  it('raises a readable error for an entry the phone does not have', async () => {
     await expect(fetchLibraryContent(99)).rejects.toBeInstanceOf(ApiError);
   });
 });

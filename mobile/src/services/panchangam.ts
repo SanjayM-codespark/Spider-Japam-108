@@ -1,9 +1,10 @@
 /**
- * The daily Panchangam, worked out by the server. Each name arrives in all five
- * languages and the app picks one when it draws.
+ * The daily Panchangam, worked out on the phone so it needs no internet. Each
+ * name comes in all five languages and the app picks one when it draws.
  */
-import {apiRequest, ApiError} from './api';
-import {t} from '../i18n';
+import {dayPanchangam} from './offline/panchangamMath';
+import {getContent, type OfflineGuide} from './offline/store';
+import data from '../assets/offline/panchangam.json';
 import {deviceTimeZone} from './timeZone';
 import type {GuideBrief} from './poojaGuide';
 
@@ -51,22 +52,44 @@ export type PanchangamDay = {
   guides: GuideBrief[];
 };
 
-export const fetchPanchangam = async (
-  date: string,
-): Promise<PanchangamDay> => {
-  const params = [`date=${encodeURIComponent(date)}`];
-  const zone = deviceTimeZone();
-  if (zone) {
-    params.push(`tz=${encodeURIComponent(zone)}`);
-  }
-  const data = await apiRequest<{
-    success: boolean;
-    panchangam?: PanchangamDay;
-    message?: string;
-  }>(`/panchangam?${params.join('&')}`);
+const CITIES: Record<string, {name: string; country: string; lat: number; lon: number}> =
+  data.cities;
+/** Used when the phone's zone is not known: Chennai, on India's clock. */
+const INDIA_MINUTES = 330;
 
-  if (!data.success || !data.panchangam) {
-    throw new ApiError('server', data.message || t('Could not load the Panchangam.'));
-  }
-  return data.panchangam;
+/** Whether a guide belongs to the day: every condition it sets agrees. */
+const isFor = (guide: OfflineGuide, day: ReturnType<typeof dayPanchangam>) =>
+  (
+    [
+      [guide.weekday, day.weekdayIndex],
+      [guide.tithi, day.tithi.number],
+      [guide.nakshatra, day.nakshatra.index],
+      [guide.tamil_month, day.tamil.monthIndex],
+      [guide.tamil_day, day.tamil.day],
+      [guide.on_date, day.date],
+    ] as const
+  ).every(([wanted, value]) => wanted === null || wanted === value);
+
+export const fetchPanchangam = async (date: string): Promise<PanchangamDay> => {
+  const zone = deviceTimeZone();
+  const city = zone ? CITIES[zone] : undefined;
+  // The place is the phone's own zone, so the phone's clock rules apply to it.
+  const day = city
+    ? dayPanchangam(date, {...city, tz: zone!}, at => -at.getTimezoneOffset())
+    : dayPanchangam(date, {...data.defaultPlace, isDefault: true}, () => INDIA_MINUTES);
+  const {festivals, guides} = await getContent();
+  return {
+    ...day,
+    festivals: festivals.filter(festival => festival.date === date),
+    guides: guides
+      .filter(guide => isFor(guide, day))
+      .map(guide => ({
+        id: guide.id,
+        title: guide.title,
+        deity: guide.deity,
+        summary: guide.summary,
+        durationMinutes: guide.duration_minutes,
+        translations: guide.translations,
+      })),
+  };
 };
