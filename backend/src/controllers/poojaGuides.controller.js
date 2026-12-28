@@ -258,4 +258,13 @@ async function getPublic(req, res) {
     }
 }
 
-module.exports = { list, get, create, update, remove, bhajans, generate, getPublic };
+/** Writes the missing standard guides now, a few at a time (the job also does this by itself). */
+async function autoRun(req, res) {
+    const result = await require("../services/poojaAuto").run();
+    if (result.error && !result.created) {
+        return res.status(502).json({ success: false, message: result.error });
+    }
+    return res.json({ success: true, created: result.created, missing: result.missing, message: result.error || undefined });
+}
+
+module.exports = { autoRun, list, get, create, update, remove, bhajans, generate, getPublic };

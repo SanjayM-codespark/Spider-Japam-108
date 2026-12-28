@@ -149,28 +149,33 @@ async function generateGuide({ apiKey, prompt, bhajanTitles }) {
         throw new AiError("DeepSeek's reply was missing the steps. Try again.");
     }
 
+    // The translation must have as many materials and steps as the English; the
+    // model sometimes merges or splits one, so a short result is tried again.
     let translations = {};
-    try {
-        const second = await call(apiKey, {
-            thinking: { type: "disabled" },
-            response_format: { type: "json_object" },
-            messages: [
-                { role: "system", content: TRANSLATE },
-                {
-                    role: "user",
-                    content: JSON.stringify({
-                        title: guide.title,
-                        summary: guide.summary,
-                        materials: guide.materials,
-                        steps: guide.steps,
-                    }),
-                },
-            ],
-        });
-        translations = cleanTranslations(parseReply(second.choice?.message?.content || ""), guide);
-    } catch (err) {
-        // The English guide is worth keeping; the admin can add the rest by hand.
-        console.error("Pooja translation error:", err.message);
+    for (let attempt = 0; attempt < 3 && Object.keys(translations).length < LANGUAGES.length; attempt++) {
+        try {
+            const second = await call(apiKey, {
+                thinking: { type: "disabled" },
+                response_format: { type: "json_object" },
+                messages: [
+                    { role: "system", content: TRANSLATE },
+                    {
+                        role: "user",
+                        content: JSON.stringify({
+                            title: guide.title,
+                            summary: guide.summary,
+                            materials: guide.materials,
+                            steps: guide.steps,
+                        }) + `\nKeep exactly ${guide.materials.length} materials and ${guide.steps.length} steps.`,
+                    },
+                ],
+            });
+            const found = cleanTranslations(parseReply(second.choice?.message?.content || ""), guide);
+            if (Object.keys(found).length > Object.keys(translations).length) translations = found;
+        } catch (err) {
+            // The English guide is worth keeping; the admin can add the rest by hand.
+            console.error("Pooja translation error:", err.message);
+        }
     }
     return { guide, translations };
 }
