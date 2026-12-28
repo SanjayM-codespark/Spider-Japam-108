@@ -14,6 +14,7 @@
     "apply:subcategory-images": "node scripts/apply-subcategory-images.js",
     "build:bhajans": "node scripts/build-bhajans-data.js",
     "seed:bhajans": "node scripts/seed-bhajans.js",
+    "seed:extra": "node scripts/seed-extra-content.js",
     "build:cities": "node scripts/build-cities-data.js"
   },
   "keywords": [],
