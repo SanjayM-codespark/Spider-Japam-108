@@ -34,7 +34,7 @@ const makeTable = () => {
         return {rows: rows.filter(r => r.content_id === params[0])};
       }
       if (statement.includes('UPDATE naam SET name = ?')) {
-        const [name, mantra, beadCount, id] = params;
+        const [name, mantra, beadCount, , id] = params;
         rows.forEach(r => {
           if (r.id === id) {
             Object.assign(r, {name, mantra, bead_count: beadCount});

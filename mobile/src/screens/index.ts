@@ -14,3 +14,4 @@ export {default as SettingsScreen} from './SettingsScreen/SettingsScreen';
 export {default as NaamPreferencesScreen} from './NaamPreferences/NaamPreferences';
 export {default as AboutScreen} from './AboutScreen/AboutScreen';
 export {default as HelpScreen} from './HelpScreen/HelpScreen';
+export {default as PoojaGuideScreen} from './PoojaGuideScreen/PoojaGuideScreen';

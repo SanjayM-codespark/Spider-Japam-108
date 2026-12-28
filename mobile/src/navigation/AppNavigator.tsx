@@ -20,6 +20,7 @@ import {
   SavedScreen,
   AboutScreen,
   HelpScreen,
+  PoojaGuideScreen,
 } from '../screens';
 import BottomTabNavigator from './BottomTabNavigator';
 import {SettingsProvider, useSettings} from '../context/SettingsContext';
@@ -234,6 +235,11 @@ const RootNavigator: React.FC = () => {
           <Stack.Screen
             name="Content"
             component={ContentScreen}
+            options={{animation: 'slide_from_right'}}
+          />
+          <Stack.Screen
+            name="PoojaGuide"
+            component={PoojaGuideScreen}
             options={{animation: 'slide_from_right'}}
           />
           <Stack.Screen
