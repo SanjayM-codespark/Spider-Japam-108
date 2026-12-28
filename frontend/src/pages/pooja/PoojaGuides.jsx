@@ -70,8 +70,6 @@ function PoojaGuides() {
     const [deleteTarget, setDeleteTarget] = useState(null)
     const [bhajans, setBhajans] = useState([])
     const [bhajanFilter, setBhajanFilter] = useState('')
-    const [autoBusy, setAutoBusy] = useState(false)
-    const [autoNote, setAutoNote] = useState('')
 
     const load = useCallback(async () => {
         setLoading(true)
@@ -90,25 +88,6 @@ function PoojaGuides() {
             .then((d) => d.success && setBhajans(d.bhajans))
             .catch(() => {})
     }, [load])
-
-    // The server also does this by itself every few hours; this is to do it now.
-    const runAuto = async () => {
-        setAutoBusy(true)
-        setAutoNote('')
-        try {
-            const data = await (await apiFetch('/admin/pooja-guides/auto-run', { method: 'POST' })).json()
-            setAutoNote(
-                data.success
-                    ? `${data.created} guide(s) written. ${data.missing} standard guide(s) still to write${data.message ? ` (${data.message})` : ''}.`
-                    : data.message || 'Could not write the guides.',
-            )
-            load()
-        } catch {
-            setAutoNote('No answer from the server. It may still be writing; check the list in a minute.')
-        } finally {
-            setAutoBusy(false)
-        }
-    }
 
     const generate = async () => {
         if (!prompt.trim()) return setGenerateError('Describe the pooja first.')
@@ -222,15 +201,9 @@ function PoojaGuides() {
 
             <Card
                 title="Pooja guides"
-                subtitle="Shown in the app's Panchangam on the days they match. The server writes the standard weekly, monthly and festival guides by itself; only Active guides are shown."
-                actions={
-                    <>
-                        <Button variant="ghost" onClick={runAuto} loading={autoBusy}>Write standard guides now</Button>{' '}
-                        <Button onClick={() => openForm(null)}>Add Guide</Button>
-                    </>
-                }
+                subtitle="Shown in the app's Panchangam on the days they match. Only Active guides are shown."
+                actions={<Button onClick={() => openForm(null)}>Add Guide</Button>}
             >
-                {autoNote && <p className="demo__subtitle" role="status">{autoNote}</p>}
                 <Table columns={columns} data={guides} loading={loading} emptyMessage="No guides yet. Generate one above." />
             </Card>
 

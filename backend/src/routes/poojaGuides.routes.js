@@ -9,7 +9,6 @@ const adminRouter = express.Router();
 adminRouter.get("/pooja-guides", requireAuth, controller.list);
 // Before /:id, or these would be read as ids.
 adminRouter.get("/pooja-guides/bhajans", requireAuth, controller.bhajans);
-adminRouter.post("/pooja-guides/auto-run", requireAuth, controller.autoRun);
 adminRouter.post("/pooja-guides/generate", requireAuth, controller.generate);
 adminRouter.post("/pooja-guides", requireAuth, controller.create);
 adminRouter.get("/pooja-guides/:id", requireAuth, controller.get);

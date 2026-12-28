@@ -244,7 +244,6 @@ app.listen(PORT, () => {
 
     console.log("[db] connecting...");
     dbStartup.start();
-    require("./services/poojaAuto").start();
 });
 
 process.on("unhandledRejection", (reason) => {
