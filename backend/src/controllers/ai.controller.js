@@ -1,7 +1,7 @@
 const { query } = require("../config/db");
 const { generateEntry, AiError } = require("../services/aiContent");
 const { addSubcategoryImage } = require("../services/subcategoryImage");
-const { detectLanguage, toOtherScripts } = require("../../seeders/lib/transliterate");
+const { detectLanguage, toOtherScripts, toSouthernScripts } = require("../../seeders/lib/transliterate");
 
 const MAX_PROMPT = 2000;
 
@@ -98,7 +98,7 @@ async function findOrCreateSubcategory(categoryId, name) {
 
 /**
  * The language the generated text is written in, and for Tamil or Hindi the
- * same words in the other two scripts. English is left alone: converting
+ * same words in the other scripts, Malayalam and Telugu included. English is left alone: converting
  * sounds only works for sacred text, not for English sentences.
  */
 function languageVersions(title, content, categoryName) {
@@ -110,6 +110,14 @@ function languageVersions(title, content, categoryName) {
         const contents = toOtherScripts(content, language, options);
         for (const other of Object.keys(titles)) {
             translations[other] = { title: titles[other], content: contents[other] };
+        }
+        // Malayalam and Telugu too, so the form shows them as added like the rest.
+        const southern = (text, others) =>
+            toSouthernScripts(language === "ta" ? { tamil: text } : { devanagari: language === "hi" ? text : others.hi });
+        const southernTitle = southern(title, titles);
+        const southernContent = southern(content, contents);
+        for (const other of ["ml", "te"]) {
+            translations[other] = { title: southernTitle[other], content: southernContent[other] };
         }
     }
     return { language, translations };
