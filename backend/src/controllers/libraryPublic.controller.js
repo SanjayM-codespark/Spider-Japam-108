@@ -1,5 +1,6 @@
 const { query } = require("../config/db");
 const { withScripts } = require("../utils/contentLanguages");
+const { currentSeasons, sortBySeason, rank } = require("../services/seasons");
 
 /**
  * Public, unauthenticated read-only endpoints for the mobile app's Sacred
@@ -104,9 +105,29 @@ const getLibrary = async (req, res) => {
             daily = dailyResult.rows[0] ? listEntry(dailyResult.rows[0]) : null;
         }
 
+        // In a festival season the categories with the most readings for it come first.
+        const seasons = currentSeasons();
+        let categories = categoriesResult.rows;
+        if (seasons.length) {
+            const hits = await query(
+                `SELECT sl.category_id, sc.name AS subcategory, sl.deity, sl.title
+                 FROM sacred_library sl
+                 LEFT JOIN subcategories sc ON sc.id = sl.subcategory_id
+                 WHERE sl.status = 'published'`,
+            );
+            const count = new Map();
+            for (const row of hits.rows) {
+                if (rank(seasons, row.subcategory, row.deity, row.title) !== null) {
+                    count.set(row.category_id, (count.get(row.category_id) || 0) + 1);
+                }
+            }
+            categories = [...categories].sort((a, b) => (count.get(b.id) || 0) - (count.get(a.id) || 0));
+        }
+
         return res.json({
             success: true,
-            categories: categoriesResult.rows,
+            categories,
+            season: seasons[0]?.name || null,
             daily,
         });
     } catch (err) {
@@ -170,7 +191,9 @@ const listContents = async (req, res) => {
             params,
         );
 
-        return res.json({ success: true, contents: result.rows.map(listEntry) });
+        // Without a search, readings for the festival season come first.
+        const rows = search ? result.rows : sortBySeason(result.rows, currentSeasons(), (r) => [r.subcategory_name, r.deity, r.title]);
+        return res.json({ success: true, contents: rows.map(listEntry) });
     } catch (err) {
         console.error("listContents error:", err.message);
         return res.status(500).json({ success: false, message: "Could not load the content list." });
@@ -233,7 +256,8 @@ const listSubcategories = async (req, res) => {
             [Number(categoryId)],
         );
 
-        return res.json({ success: true, subcategories: result.rows });
+        const subcategories = sortBySeason(result.rows, currentSeasons(), (r) => [r.name]);
+        return res.json({ success: true, subcategories });
     } catch (err) {
         console.error("listSubcategories error:", err.message);
         return res.status(500).json({ success: false, message: "Could not load the subcategories." });
